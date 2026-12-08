@@ -5,20 +5,133 @@ type StoryAtlas = {
 };
 declare const StoryAtlas: import("svelte").Component<{
     /**
-     * khaosd's Story Atlas v1; null until it has been read.
+     * Khaos Engine's atlas, `GET /v0/stories/{id}/atlas` (Engine 0.11.1); null until it has been read.
      */
     atlas?: {
         lenses: Record<"scene" | "location" | "character" | "all", {
-            nodes: readonly any[];
-            edges: readonly any[];
+            nodes: readonly {
+                /**
+                 * The character's, place's or scene's id.
+                 */
+                id: string;
+                /**
+                 * What the node is.
+                 */
+                kind: "character" | "location" | "scene";
+                /**
+                 * The name, or the scene's heading.
+                 */
+                label: string;
+                /**
+                 * A scene's place in the story, from 1; 0 for a character or a place.
+                 */
+                number: number;
+                /**
+                 * A scene's extraction; always `unknown` for a character or a place.
+                 */
+                state: "current" | "missing" | "failed" | "unknown";
+                /**
+                 * Why the state is what it is.
+                 */
+                reasons: readonly string[];
+                /**
+                 * Engine's measured facts. A character's `scene_count` counts the scenes where it speaks; a place's, the scenes set there. `slugline` is a scene's heading; `kind` is a place's scene type.
+                 */
+                raw: {
+                    scene_count: number;
+                    dialogue_lines: number;
+                    slugline: string;
+                    kind: string;
+                    aliases: readonly string[];
+                };
+            }[];
+            edges: readonly {
+                /**
+                 * One end's node id.
+                 */
+                source: string;
+                /**
+                 * The other end's node id.
+                 */
+                target: string;
+                /**
+                 * What connects them, as Engine names it.
+                 */
+                kind: string;
+                /**
+                 * Engine's support for it: a scene heading, a count or a fixed phrase.
+                 */
+                evidence: string;
+            }[];
         }>;
         neighborhoods: Record<string, {
-            nodes: readonly any[];
-            edges: readonly any[];
+            nodes: readonly {
+                /**
+                 * The character's, place's or scene's id.
+                 */
+                id: string;
+                /**
+                 * What the node is.
+                 */
+                kind: "character" | "location" | "scene";
+                /**
+                 * The name, or the scene's heading.
+                 */
+                label: string;
+                /**
+                 * A scene's place in the story, from 1; 0 for a character or a place.
+                 */
+                number: number;
+                /**
+                 * A scene's extraction; always `unknown` for a character or a place.
+                 */
+                state: "current" | "missing" | "failed" | "unknown";
+                /**
+                 * Why the state is what it is.
+                 */
+                reasons: readonly string[];
+                /**
+                 * Engine's measured facts. A character's `scene_count` counts the scenes where it speaks; a place's, the scenes set there. `slugline` is a scene's heading; `kind` is a place's scene type.
+                 */
+                raw: {
+                    scene_count: number;
+                    dialogue_lines: number;
+                    slugline: string;
+                    kind: string;
+                    aliases: readonly string[];
+                };
+            }[];
+            edges: readonly {
+                /**
+                 * One end's node id.
+                 */
+                source: string;
+                /**
+                 * The other end's node id.
+                 */
+                target: string;
+                /**
+                 * What connects them, as Engine names it.
+                 */
+                kind: string;
+                /**
+                 * Engine's support for it: a scene heading, a count or a fixed phrase.
+                 */
+                evidence: string;
+            }[];
         }>;
         locationGroups: readonly {
+            /**
+             * The group's id.
+             */
             id: string;
+            /**
+             * The place's name.
+             */
             label: string;
+            /**
+             * The ids of the nodes in it.
+             */
             memberIds: readonly string[];
         }[];
     } | null;
@@ -163,20 +276,133 @@ declare const StoryAtlas: import("svelte").Component<{
 }, {}, "">;
 type Props = {
     /**
-     * khaosd's Story Atlas v1; null until it has been read.
+     * Khaos Engine's atlas, `GET /v0/stories/{id}/atlas` (Engine 0.11.1); null until it has been read.
      */
     atlas?: {
         lenses: Record<"scene" | "location" | "character" | "all", {
-            nodes: readonly any[];
-            edges: readonly any[];
+            nodes: readonly {
+                /**
+                 * The character's, place's or scene's id.
+                 */
+                id: string;
+                /**
+                 * What the node is.
+                 */
+                kind: "character" | "location" | "scene";
+                /**
+                 * The name, or the scene's heading.
+                 */
+                label: string;
+                /**
+                 * A scene's place in the story, from 1; 0 for a character or a place.
+                 */
+                number: number;
+                /**
+                 * A scene's extraction; always `unknown` for a character or a place.
+                 */
+                state: "current" | "missing" | "failed" | "unknown";
+                /**
+                 * Why the state is what it is.
+                 */
+                reasons: readonly string[];
+                /**
+                 * Engine's measured facts. A character's `scene_count` counts the scenes where it speaks; a place's, the scenes set there. `slugline` is a scene's heading; `kind` is a place's scene type.
+                 */
+                raw: {
+                    scene_count: number;
+                    dialogue_lines: number;
+                    slugline: string;
+                    kind: string;
+                    aliases: readonly string[];
+                };
+            }[];
+            edges: readonly {
+                /**
+                 * One end's node id.
+                 */
+                source: string;
+                /**
+                 * The other end's node id.
+                 */
+                target: string;
+                /**
+                 * What connects them, as Engine names it.
+                 */
+                kind: string;
+                /**
+                 * Engine's support for it: a scene heading, a count or a fixed phrase.
+                 */
+                evidence: string;
+            }[];
         }>;
         neighborhoods: Record<string, {
-            nodes: readonly any[];
-            edges: readonly any[];
+            nodes: readonly {
+                /**
+                 * The character's, place's or scene's id.
+                 */
+                id: string;
+                /**
+                 * What the node is.
+                 */
+                kind: "character" | "location" | "scene";
+                /**
+                 * The name, or the scene's heading.
+                 */
+                label: string;
+                /**
+                 * A scene's place in the story, from 1; 0 for a character or a place.
+                 */
+                number: number;
+                /**
+                 * A scene's extraction; always `unknown` for a character or a place.
+                 */
+                state: "current" | "missing" | "failed" | "unknown";
+                /**
+                 * Why the state is what it is.
+                 */
+                reasons: readonly string[];
+                /**
+                 * Engine's measured facts. A character's `scene_count` counts the scenes where it speaks; a place's, the scenes set there. `slugline` is a scene's heading; `kind` is a place's scene type.
+                 */
+                raw: {
+                    scene_count: number;
+                    dialogue_lines: number;
+                    slugline: string;
+                    kind: string;
+                    aliases: readonly string[];
+                };
+            }[];
+            edges: readonly {
+                /**
+                 * One end's node id.
+                 */
+                source: string;
+                /**
+                 * The other end's node id.
+                 */
+                target: string;
+                /**
+                 * What connects them, as Engine names it.
+                 */
+                kind: string;
+                /**
+                 * Engine's support for it: a scene heading, a count or a fixed phrase.
+                 */
+                evidence: string;
+            }[];
         }>;
         locationGroups: readonly {
+            /**
+             * The group's id.
+             */
             id: string;
+            /**
+             * The place's name.
+             */
             label: string;
+            /**
+             * The ids of the nodes in it.
+             */
             memberIds: readonly string[];
         }[];
     } | null;

@@ -1,4 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { render, screen, fireEvent } from '@testing-library/svelte'
 import StoryAtlasToolbar from '@khaos-machine/khaotik-ui/components/svelte/StoryAtlasToolbar.svelte'
 import StoryAtlasRelationship from '@khaos-machine/khaotik-ui/components/svelte/StoryAtlasRelationship.svelte'
@@ -71,5 +73,33 @@ describe('Story Atlas activity, absent means hidden (A6)', () => {
     expect(screen.queryByRole('complementary', { name: 'Story activity' })).toBeNull()
     expect(screen.queryByRole('button', { name: /activity/i })).toBeNull()
     expect(container.textContent).not.toMatch(/khaosd/i)
+  })
+})
+
+// X3, A7: the atlas input is typed from Khaos Engine's definition (`GET /v0/stories/{id}/atlas`),
+// not `any[]`, in the declaration a TypeScript host compiles against.
+describe('Story Atlas typedefs follow the Engine atlas (A7)', () => {
+  const root = join(import.meta.dirname, '../../../..', 'components/svelte')
+  const dts = readFileSync(join(root, 'StoryAtlas.svelte.d.ts'), 'utf8')
+  const atlasProp = dts.slice(dts.indexOf('atlas?:'), dts.indexOf('portraitUrls?:'))
+  it('types the nodes, edges and groups, with no any', () => {
+    expect(atlasProp).toMatch(/nodes: readonly/)
+    expect(atlasProp).not.toMatch(/\bany\b/)
+  })
+  it.each([
+    'id: string', 'kind: "character" | "location" | "scene"', 'label: string', 'number: number',
+    'state: "current" | "missing" | "failed" | "unknown"', 'reasons: readonly string[]',
+    'scene_count: number', 'dialogue_lines: number', 'slugline: string', 'aliases: readonly string[]',
+    'source: string', 'target: string', 'evidence: string', 'memberIds: readonly string[]',
+  ])('declares %s as Engine sends it', (field) => {
+    expect(atlasProp).toContain(field)
+  })
+  it('declares no count Engine does not send', () => {
+    expect(atlasProp).not.toMatch(/word_count|line_count/)
+  })
+  it('cites the Engine atlas read, not the khaosd graph', () => {
+    const src = readFileSync(join(root, 'StoryAtlas.svelte'), 'utf8')
+    expect(src).not.toMatch(/khaosd's story graph|khaosd's Story Atlas/)
+    expect(src).toMatch(/GET \/v0\/stories\/\{id\}\/atlas/)
   })
 })

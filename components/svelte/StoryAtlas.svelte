@@ -1,6 +1,6 @@
 <script>
-  // The Story Atlas: khaosd's story graph (Story Atlas v1) laid out in five arrangements and four
-  // lenses, drawn by StoryAtlasCanvas, with a selection inspector, a connection inspector
+  // The Story Atlas: Khaos Engine's atlas read (`GET /v0/stories/{id}/atlas`, Engine 0.11.1) laid
+  // out in five arrangements and four lenses, drawn by StoryAtlasCanvas, with a selection inspector, a connection inspector
   // (StoryAtlasRelationship) and the story's activity. It imports Pixi through the canvas, so it is
   // not in the barrel: a host imports it lazily from story-atlas.js. Moved from Khaos App (catalog
   // app-coverage plan, T7).
@@ -25,8 +25,39 @@
   /** @typedef {'location-clusters' | 'entity-regions' | 'constellation' | 'scene-spine' | 'neighborhood'} AtlasLayout */
 
   /**
+   * A node of Khaos Engine's atlas (`GET /v0/stories/{id}/atlas`, Engine 0.11.1): a character, a
+   * place or a scene. Engine sends no `word_count` or `line_count` in `raw`, because it measures
+   * neither.
+   * @typedef {Object} AtlasNode
+   * @property {string} id The character's, place's or scene's id.
+   * @property {'character' | 'location' | 'scene'} kind What the node is.
+   * @property {string} label The name, or the scene's heading.
+   * @property {number} number A scene's place in the story, from 1; 0 for a character or a place.
+   * @property {'current' | 'missing' | 'failed' | 'unknown'} state A scene's extraction; always `unknown` for a character or a place.
+   * @property {readonly string[]} reasons Why the state is what it is.
+   * @property {{ scene_count: number, dialogue_lines: number, slugline: string, kind: string, aliases: readonly string[] }} raw Engine's measured facts. A character's `scene_count` counts the scenes where it speaks; a place's, the scenes set there. `slugline` is a scene's heading; `kind` is a place's scene type.
+   */
+  /**
+   * A connection between two nodes of Khaos Engine's atlas (`GET /v0/stories/{id}/atlas`, Engine
+   * 0.11.1).
+   * @typedef {Object} AtlasEdge
+   * @property {string} source One end's node id.
+   * @property {string} target The other end's node id.
+   * @property {string} kind What connects them, as Engine names it.
+   * @property {string} evidence Engine's support for it: a scene heading, a count or a fixed phrase.
+   */
+  /**
+   * A place Khaos Engine's atlas clusters by (`GET /v0/stories/{id}/atlas`, Engine 0.11.1).
+   * @typedef {Object} AtlasGroup
+   * @property {string} id The group's id.
+   * @property {string} label The place's name.
+   * @property {readonly string[]} memberIds The ids of the nodes in it.
+   */
+  /** @typedef {{ nodes: readonly AtlasNode[], edges: readonly AtlasEdge[] }} AtlasGraph */
+
+  /**
    * @typedef {Object} Props
-   * @property {{ lenses: Record<AtlasLens, { nodes: readonly any[], edges: readonly any[] }>, neighborhoods: Record<string, { nodes: readonly any[], edges: readonly any[] }>, locationGroups: readonly { id: string, label: string, memberIds: readonly string[] }[] } | null} [atlas] khaosd's Story Atlas v1; null until it has been read.
+   * @property {{ lenses: Record<AtlasLens, AtlasGraph>, neighborhoods: Record<string, AtlasGraph>, locationGroups: readonly AtlasGroup[] } | null} [atlas] Khaos Engine's atlas, `GET /v0/stories/{id}/atlas` (Engine 0.11.1); null until it has been read.
    * @property {Record<string, string>} [portraitUrls] Resolved portrait URLs, keyed by node id.
    * @property {string} [error] Why the atlas could not be read, or ''.
    * @property {boolean} [refreshing] The atlas is being read.
