@@ -21,6 +21,7 @@ import objects from './data/engine-v0/objects.json'
 import objectItems from './data/engine-v0/object-items.json'
 import candidates from './data/engine-v0/candidates.json'
 import review from './data/engine-v0/review.json'
+import atlas from './data/engine-v0/atlas.json'
 
 export {
   capture,
@@ -37,6 +38,7 @@ export {
   objectItems,
   candidates,
   review,
+  atlas,
 }
 
 /** @param {string | symbol} key */

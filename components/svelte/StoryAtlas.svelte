@@ -239,10 +239,10 @@
             <SectionHeader eyebrow={selected.kind === 'scene' ? `Scene ${selected.number}` : selected.kind} title={selected.label} />
             <StatusPill tone={tones[selected.state]} text={stateLabel[selected.state]} />
             {#each selected.reasons as reason, index (index)}<p>{reason}</p>{/each}
-            <div class="ui-story-atlas__metrics" data-ui-id="story.atlas.metrics">
-              {#if selected.kind === 'scene'}<MetricCard value={String(selected.raw.word_count)} label="Words" /><MetricCard value={String(selected.raw.line_count)} label="Lines" />
-              {:else}<MetricCard value={String(selected.raw.scene_count)} label="Scenes" />{#if selected.kind === 'character'}<MetricCard value={String(selected.raw.dialogue_lines)} label="Dialogue lines" />{/if}{/if}
-            </div>
+            <!-- Engine measures no word or line count for a scene (A1), so a scene has no cards. -->
+            {#if selected.kind !== 'scene'}<div class="ui-story-atlas__metrics" data-ui-id="story.atlas.metrics">
+                <MetricCard value={String(selected.raw.scene_count)} label="Scenes" />{#if selected.kind === 'character'}<MetricCard value={String(selected.raw.dialogue_lines)} label="Dialogue lines" />{/if}
+              </div>{/if}
             {#if selected.kind === 'scene'}<p>{selected.raw.slugline}</p>{/if}
             <div class="ui-story-atlas__actions" data-ui-id="story.atlas.actions">
               {#if selected.kind === 'location' && onDesignPlace}<Button icon="paint-brush" onclick={() => onDesignPlace(selected.id)}>Design place…</Button>{/if}

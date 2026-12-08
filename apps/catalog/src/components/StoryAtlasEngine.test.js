@@ -1,0 +1,72 @@
+import { describe, it, expect } from 'vitest'
+import { render, cleanup, screen, within } from '@testing-library/svelte'
+import StoryAtlas from '@khaos-machine/khaotik-ui/components/svelte/StoryAtlas.svelte'
+import { createLayouts } from '@khaos-machine/khaotik-ui/components/svelte/lib/atlas/layout.js'
+import { atlas, missingPaths, recorder } from '../engine-capture.js'
+import { ENGINE_OPTIONAL } from '../engine-optional.js'
+
+// Khaos Engine's `GET /v0/stories/{id}/atlas`, captured as src/data/engine-v0/atlas.json
+// (Engine 0.11.1). jsdom runs StoryAtlas, its inspector and `lib/atlas/layout.js`; it does not
+// run Pixi, so `pixi-atlas.js`'s reads are not recorded here (the helpers in `appearance.js` that
+// feed it are tested on captured nodes instead).
+
+const VARIANTS = ['A', 'B', 'C', 'D', 'E']
+const LENSES = ['character', 'location']
+const firstOf = (kind) => atlas.lenses.all.nodes.find((n) => n.kind === kind)
+
+describe('the Story Atlas reads what Engine sends', () => {
+  it('reads only keys the captured atlas holds', () => {
+    // The empty-input guard: a run over nothing records nothing and would pass vacuously.
+    const picks = ['scene', 'character', 'location'].map(firstOf)
+    expect(picks.every(Boolean)).toBe(true)
+    const { paths, wrap } = recorder()
+    const wrapped = wrap(atlas)
+    // F6: the cards render only for a selected node, so each kind is selected in turn.
+    for (const node of picks) {
+      for (const lens of ['all', ...LENSES, 'scene']) {
+        render(StoryAtlas, { props: { atlas: wrapped, lens, selectedRecordId: node.id } })
+        cleanup()
+      }
+    }
+    const layouts = createLayouts(wrapped)
+    for (const v of VARIANTS) layouts.withSequence(layouts.layout(v, picks[0].id))
+    layouts.withSequence(layouts.sequenceLayout())
+    for (const kind of LENSES) layouts.contributionLayout(kind)
+    expect(paths.size).toBeGreaterThan(0)
+    expect(missingPaths([atlas], paths, 'atlas', ENGINE_OPTIONAL)).toEqual([])
+  })
+})
+
+describe("every arrangement lays out Engine's atlas (M8)", () => {
+  const layouts = createLayouts(atlas)
+  it.each(VARIANTS)('arrangement %s', (variant) => {
+    const graph = layouts.withSequence(layouts.layout(variant, firstOf('character').id))
+    expect(graph.nodes.length).toBeGreaterThan(0)
+    expect(graph.nodes.every((n) => Number.isFinite(n.x) && Number.isFinite(n.y))).toBe(true)
+  })
+  it('the scene sequence', () => {
+    expect(layouts.withSequence(layouts.sequenceLayout()).nodes).toHaveLength(atlas.lenses.scene.nodes.length)
+  })
+  it.each(LENSES)('the %s lens', (kind) => {
+    expect(layouts.contributionLayout(kind).nodes).toHaveLength(atlas.lenses[kind].nodes.length)
+  })
+})
+
+const inspector = () => screen.getByRole('complementary', { name: 'Atlas selection' })
+
+describe('no undefined cards (A1)', () => {
+  it.each(['scene', 'character', 'location'])('a captured %s renders no "undefined" or "NaN"', (kind) => {
+    const node = firstOf(kind)
+    expect(node).toBeTruthy()
+    render(StoryAtlas, { props: { atlas, selectedRecordId: node.id } })
+    expect(inspector().textContent).not.toMatch(/undefined|NaN/)
+  })
+  it('a captured scene renders no Words or Lines card', () => {
+    const node = firstOf('scene')
+    expect(node).toBeTruthy()
+    render(StoryAtlas, { props: { atlas, selectedRecordId: node.id } })
+    const cards = within(inspector())
+    expect(cards.queryByText('Words')).toBeNull()
+    expect(cards.queryByText('Lines')).toBeNull()
+  })
+})
