@@ -70,3 +70,22 @@ describe('no undefined cards (A1)', () => {
     expect(cards.queryByText('Lines')).toBeNull()
   })
 })
+
+describe('speaking scenes (A2)', () => {
+  it('labels a captured character\'s card "Speaking scenes"', () => {
+    const node = firstOf('character')
+    expect(node).toBeTruthy()
+    render(StoryAtlas, { props: { atlas, selectedRecordId: node.id } })
+    const cards = within(inspector())
+    expect(cards.getByText('Speaking scenes')).toBeInTheDocument()
+    expect(cards.queryByText('Scenes')).toBeNull()
+  })
+  it('keeps "Scenes" on a captured place\'s card', () => {
+    const node = firstOf('location')
+    expect(node).toBeTruthy()
+    render(StoryAtlas, { props: { atlas, selectedRecordId: node.id } })
+    const cards = within(inspector())
+    expect(cards.getByText('Scenes')).toBeInTheDocument()
+    expect(cards.queryByText('Speaking scenes')).toBeNull()
+  })
+})

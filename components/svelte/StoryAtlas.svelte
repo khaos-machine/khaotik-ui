@@ -241,7 +241,7 @@
             {#each selected.reasons as reason, index (index)}<p>{reason}</p>{/each}
             <!-- Engine measures no word or line count for a scene (A1), so a scene has no cards. -->
             {#if selected.kind !== 'scene'}<div class="ui-story-atlas__metrics" data-ui-id="story.atlas.metrics">
-                <MetricCard value={String(selected.raw.scene_count)} label="Scenes" />{#if selected.kind === 'character'}<MetricCard value={String(selected.raw.dialogue_lines)} label="Dialogue lines" />{/if}
+                <MetricCard value={String(selected.raw.scene_count)} label={selected.kind === 'character' ? 'Speaking scenes' : 'Scenes'} />{#if selected.kind === 'character'}<MetricCard value={String(selected.raw.dialogue_lines)} label="Dialogue lines" />{/if}
               </div>{/if}
             {#if selected.kind === 'scene'}<p>{selected.raw.slugline}</p>{/if}
             <div class="ui-story-atlas__actions" data-ui-id="story.atlas.actions">

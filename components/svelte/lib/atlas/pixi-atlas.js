@@ -7,7 +7,7 @@ import 'pixi.js/accessibility'
 import { Viewport } from 'pixi-viewport'
 import { texture, iconFont, onTap, createLabelFitter } from './drawing.js'
 import { drawEdges, focusConnection } from './edges.js'
-import { nodeSize, stateLabel, tones, edgeKey, kindHues, kindTint, outline } from './appearance.js'
+import { nodeSize, tones, edgeKey, kindHues, kindTint, outline, nodeTitle, sceneCountCaption } from './appearance.js'
 
 /** App-owned WebGL renderer. All story facts come from the canonical engine read. */
 export async function createAtlas(element, callbacks) {
@@ -335,7 +335,7 @@ export async function createAtlas(element, callbacks) {
     group.accessibleType = 'button'
     group.tabIndex = 0
     group.accessiblePointerEvents = 'none'
-    group.accessibleTitle = `${node.kind}: ${node.label}. ${node.kind === 'scene' ? `Scene ${node.number}` : `${node.raw.scene_count} ${node.raw.scene_count === 1 ? 'scene' : 'scenes'}`}. ${stateLabel[node.state] ?? node.state}`
+    group.accessibleTitle = nodeTitle(node)
     const body = new Sprite(orb)
     body.anchor.set(0.5)
     body.width = body.height = radius * 1.72
@@ -368,7 +368,7 @@ export async function createAtlas(element, callbacks) {
     })
     label.anchor.set(0.5, 0)
     const count = new Text({
-      text: `${node.raw.scene_count} ${node.raw.scene_count === 1 ? 'scene' : 'scenes'}`,
+      text: sceneCountCaption(node),
       style: { fontFamily: 'system-ui', fontSize: 11, fill: palette('--text-secondary') },
     })
     count.anchor.set(0.5, 0)
@@ -460,8 +460,8 @@ export async function createAtlas(element, callbacks) {
       if (node) {
         record.node = node
         paintPortrait(record,next.portraits?.[node.id] ?? '')
-        record.group.accessibleTitle = node.label
-        record.count.text = `${node.raw.scene_count} ${node.raw.scene_count === 1 ? 'scene' : 'scenes'}`
+        record.group.accessibleTitle = nodeTitle(node)
+        record.count.text = sceneCountCaption(node)
       }
     }
     if (next.selectedEdge && edgeKey(next.selectedEdge) !== edgeKey(previousEdge)) focusEdge(next.selectedEdge)

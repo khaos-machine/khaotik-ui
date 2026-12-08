@@ -17,6 +17,29 @@ export const stateLabel = {
   unknown: 'State unavailable',
 }
 export const nodeSize = (node) => node.size ?? 66
+
+/**
+ * Whether a node's state is shown (PA-2, A3). Khaos Engine sends `unknown` for every character and
+ * place, which says nothing, so it is hidden for those kinds; a scene shows every state.
+ */
+export const showsState = (node) => node.kind === 'scene' || node.state !== 'unknown'
+
+/**
+ * A node's scene count as its caption reads it (PA-1, A2). A character's `scene_count` counts only
+ * the scenes where it speaks, so it reads "speaking scenes"; any other kind reads "scenes".
+ */
+export function sceneCountCaption(node) {
+  const n = node.raw.scene_count
+  const noun = node.kind === 'character' ? 'speaking scene' : 'scene'
+  return `${n} ${noun}${n === 1 ? '' : 's'}`
+}
+
+/** A node's accessible title on the canvas: what it is, its count or number, and its state when shown. */
+export function nodeTitle(node) {
+  const measure = node.kind === 'scene' ? `Scene ${node.number}` : sceneCountCaption(node)
+  const state = showsState(node) ? ` ${stateLabel[node.state] ?? node.state}` : ''
+  return `${node.kind}: ${node.label}. ${measure}.${state}`
+}
 // Each kind's hue, mixed lightly into the node's fill so a type reads at a glance. Not a tone:
 // tones carry analysis state, which the selected rim shows.
 export const kindHues = { character: '--blue-200', location: '--violet-150', scene: '--orange-450' }
