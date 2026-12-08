@@ -192,6 +192,15 @@ save analysis.json analyse show "$STORY_ID"
 save candidates.json story candidates "$STORY_ID"
 save review.json review list --story "$STORY_ID"   # the default kind, character
 
+# ---- the story atlas (X3) ------------------------------------------------------
+#
+# `GET /v0/stories/{id}/atlas`. An atlas whose lens `all` holds no nodes, or no
+# node list, is the wrong story or one never extracted: refuse it, as an empty
+# scenes list is refused, so the catalog's atlas is never drawn from nothing.
+save atlas.json story atlas "$STORY_ID"
+jq_true '(.lenses.all.nodes | type) == "array" and (.lenses.all.nodes | length) > 0' "$STAGE/atlas.json" \
+  || die "atlas.json: lenses.all.nodes is empty or not a list: the wrong story, or one never extracted"
+
 # ---- one story version -------------------------------------------------------
 #
 # Every document read at the story's head carries the story's version. One
