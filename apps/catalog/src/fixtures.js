@@ -124,7 +124,6 @@ import { composedExamples } from './editor/demo-document.js'
 // locations. (This said 289 dialogue lines, which was one character's count
 // rather than the project's.)
 import scenesData from './data/scenes.json'
-import legacyCoverage from './data/coverage.json'
 import dialoguesData from './data/dialogues.json'
 import charactersData from './data/characters.json'
 import placeBuilderStates from './data/place-builder-states.json'
@@ -1349,34 +1348,41 @@ const readinessBlocked = {
     : v),
   modelsMissing: [readinessModel],
 }
+// The Run examples' `maxCalls` are khaosd's preflight (story-overview.json): Engine's capture has
+// no preflight, and those examples are illustrative.
 const overviewPreflight = storyOverview['story-analysis/preflight']
+// The premise, shape and coverage are Khaos Engine's (engine-v0/analysis.json,
+// `GET /v0/stories/{id}/analysis`): each entry's `analysis`, and the structure's `madeBy` beside
+// it. Journeys and relationships are not yet taken from Engine.
 const overviewReads = {
-  premise: { kind: 'loaded', data: storyOverview.premise.premise },
-  structure: { kind: 'loaded', data: storyOverview.structure },
-  coverage: { kind: 'loaded', data: storyOverview['coverage/report'] },
+  premise: { kind: 'loaded', data: engineAnalysis.premise.analysis },
+  structure: { kind: 'loaded', data: engineAnalysis.structure.analysis },
+  coverage: { kind: 'loaded', data: engineAnalysis.coverage.analysis },
 }
-const { names: _unnamedTurns, ...overviewUnnamed } = storyOverview.structure
-// ILLUSTRATIVE SCHEMA PROJECTIONS, authorized for cloud#181: the capture has no acts,
-// journeys or pairs. Act boundaries/measures are examples of KSPD's optional shapes,
-// not measurements of B4P. Coverage scene entries come from coverage.json; its legacy
-// duration in seconds is projected to durationMs here. The capture itself is untouched.
-// No journey content is invented: the capture gap stays explicit; rendered tests cover it.
-// KSPD go/kspdprotocol/v0.136.1: analysis/structure.schema.json:432;
-// coverage-report.schema.json:422, :450.
-const overviewPeople = storyOverview['coverage/report'].characters.slice(0, 2).map((c, i) => ({ id: `illustrative-character-${i}`, name: c.name }))
+const overviewMadeBy = engineAnalysis.structure.madeBy
+const { names: _unnamedTurns, ...overviewUnnamed } = engineAnalysis.structure.analysis
+// ILLUSTRATIVE (D62/D74). Everything here is Engine's capture except three values:
+// - the structure's acts and coverage's acts, examples of KSPD's optional shapes (KSPD
+//   go/kspdprotocol/v0.136.1 analysis/structure.schema.json:432, coverage-report.schema.json:422),
+//   not measurements of this story. Engine sends structure acts only for an author-declared or
+//   inferred fit, and this capture's fit is undetermined, so Engine would not send these;
+// - the one relationship, a skipped pair in khaosd's shape (`pairKey`, `characters`), which the
+//   kit still takes. Its two names are the first two of Engine's coverage characters, its ids are
+//   invented, and its skip is the reason and weights Engine sent for its first captured pair.
+// The coverage scene entries are Engine's own.
+const overviewPeople = engineAnalysis.coverage.analysis.characters.slice(0, 2).map((c, i) => ({ id: `illustrative-character-${i}`, name: c.name }))
 const overviewStage3Reads = {
   ...overviewReads,
-  structure: { kind: 'loaded', data: { ...storyOverview.structure, acts: [{ name: 'Act 1', startIndex: 0, endIndex: 3, fraction: 0.25 }, { name: 'Act 2', startIndex: 4, endIndex: 9, fraction: 0.75 }] } },
+  structure: { kind: 'loaded', data: { ...engineAnalysis.structure.analysis, acts: [{ name: 'Act 1', startIndex: 0, endIndex: 3, fraction: 0.25 }, { name: 'Act 2', startIndex: 4, endIndex: 9, fraction: 0.75 }] } },
   coverage: { kind: 'loaded', data: {
-    ...storyOverview['coverage/report'],
-    structure: { ...storyOverview['coverage/report'].structure, acts: [{ name: 'Act 1', percentage: 0.25, sceneCount: 4, durationMs: 90000 }, { name: 'Act 2' }] },
-    scenes: legacyCoverage.scenes.slice(0, 2).map((scene) => ({ slugline: scene.slugline, summary: scene.summary, narrativeRole: scene.narrativeRole, characters: scene.characters, durationMs: { ...scene.duration, value: scene.duration.value * 1000 } })),
+    ...engineAnalysis.coverage.analysis,
+    structure: { ...engineAnalysis.coverage.analysis.structure, acts: [{ name: 'Act 1', percentage: 0.25, sceneCount: 4, durationMs: 90000 }, { name: 'Act 2' }] },
   } },
-  relationships: { kind: 'loaded', data: [{ pairKey: 'illustrative-pair', characters: overviewPeople, analysis: { skip: { reason: 'co-appearance weight 1 is below the minimum of 2', weight: 1, min_weight: 2 } } }] },
+  relationships: { kind: 'loaded', data: [{ pairKey: 'illustrative-pair', characters: overviewPeople, analysis: { skip: engineAnalysis.relationships[0].analysis.skip } }] },
 }
 
 const overviewStrip = {
-  coverage: { verdict: storyOverview['coverage/report'].rubric.verdict.value },
+  coverage: { verdict: engineAnalysis.coverage.analysis.rubric.verdict.value },
   budget: { kind: 'loaded', usd: '10.00', spentUsd: '3.20', remainingUsd: '6.80' },
   review: 7,
   next: { label: 'Find relationships', icon: 'sparkle' },
@@ -1437,7 +1443,7 @@ const placePanes = [
     examples: [
       { label: 'B4P (captured)', props: { title: 'B4P', ...overviewReads, onselect: () => {} } },
       { label: 'Acts, scene entries and skipped pairs (illustrative schema projections)', props: { title: 'B4P', ...overviewStage3Reads, selected: { kind: 'relationship', index: 0 }, onselect: () => {}, showStructureActs: true, showCoverageActs: true, showSceneEntries: true, showSkippedPairs: true } },
-      { label: 'B4P, Advanced (captured)', props: { title: 'B4P', ...overviewReads, advanced: true, onselect: () => {} } },
+      { label: 'B4P, Advanced (captured)', props: { title: 'B4P', ...overviewReads, structureMadeBy: overviewMadeBy, advanced: true, onselect: () => {} } },
       { label: 'A turn selected (captured)', props: { title: 'B4P', ...overviewReads, selected: { kind: 'turn', index: 0 }, onselect: () => {} } },
       { label: 'Turns not named yet (captured, names removed)', props: { title: 'B4P', ...overviewReads, structure: { kind: 'loaded', data: overviewUnnamed } } },
       { label: 'Nothing made yet', props: { title: 'B4P', premise: { kind: 'missing' }, structure: { kind: 'missing' }, coverage: { kind: 'missing' } } },
@@ -1471,7 +1477,7 @@ const placePanes = [
     id: 'story-overview-screen', name: 'StoryOverviewScreen', kind: 'screen', section: 'screens', group: 'drafts', component: StoryOverviewScreen,
     examples: [
       { label: 'B4P (captured), strip spend and next step (illustrative)', props: { title: 'B4P', ...overviewReads, strip: overviewStrip, onRevealScene: () => {}, onProjectSettings: () => {} } },
-      { label: 'B4P, a character selected (captured)', props: { title: 'B4P', ...overviewReads, strip: overviewStrip, selected: { kind: 'character', index: storyOverview['coverage/report'].characters.findIndex((c) => c.name === 'DESMOND') } } },
+      { label: 'B4P, a character selected (captured)', props: { title: 'B4P', ...overviewReads, strip: overviewStrip, selected: { kind: 'character', index: engineAnalysis.coverage.analysis.characters.findIndex((c) => c.name === 'DESMOND') } } },
       { label: 'Reading', props: { title: 'B4P', strip: overviewStrip } },
       { label: 'Empty', props: {} },
     ],
@@ -1481,7 +1487,7 @@ const placePanes = [
     examples: [
       { label: 'Skipped pair (illustrative)', props: { ...overviewStage3Reads, selected: { kind: 'relationship', index: 0 }, showSkippedPairs: true } },
       { label: 'A turn (captured)', props: { ...overviewReads, selected: { kind: 'turn', index: 0 }, onRevealScene: () => {} } },
-      { label: 'A character (captured)', props: { ...overviewReads, selected: { kind: 'character', index: storyOverview['coverage/report'].characters.findIndex((c) => c.strengths.value.length > 0) } } },
+      { label: 'A character (captured)', props: { ...overviewReads, selected: { kind: 'character', index: engineAnalysis.coverage.analysis.characters.findIndex((c) => c.strengths.value.length > 0) } } },
       { label: 'Empty', props: { ...overviewReads } },
     ],
   },

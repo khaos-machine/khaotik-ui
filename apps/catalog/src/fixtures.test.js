@@ -441,6 +441,29 @@ describe('a view that changes with the setup path shows each state', () => {
     expect(checked).toBeGreaterThanOrEqual(2)
   })
 
+  // A1 review's lesson, applied to the Overview: an example labelled as captured shows only what
+  // Engine's capture holds, so each premise, shape and coverage it draws is Engine's own document,
+  // and who named the turns is the structure entry's own `madeBy`.
+  it("draws the Overview's captured examples from Engine's documents alone", () => {
+    const { names: _names, ...unnamed } = engineAnalysis.structure.analysis
+    let checked = 0
+    for (const f of fixtures.filter((x) => x.name.startsWith('StoryOverview'))) {
+      for (const e of f.examples) {
+        if (!e.label.includes('captured') || e.label.includes('illustrative')) continue
+        for (const part of ['premise', 'structure', 'coverage']) {
+          const read = e.props?.[part]
+          if (read?.kind !== 'loaded') continue
+          const where = `${f.name}: ${e.label}: ${part}`
+          if (part === 'structure' && e.label.includes('names removed')) expect(read.data, where).toEqual(unnamed)
+          else expect(read.data, where).toBe(engineAnalysis[part].analysis)
+          checked += 1
+        }
+        if ('structureMadeBy' in (e.props ?? {})) expect(e.props.structureMadeBy, `${f.name}: ${e.label}`).toBe(engineAnalysis.structure.madeBy)
+      }
+    }
+    expect(checked).toBeGreaterThanOrEqual(3)
+  })
+
   it('offers on-device engines on the launcher only on Advanced, and Clone only with Git sync', () => {
     const welcome = fixtures.find((f) => f.name === 'WelcomeWindow')
     const props = (label) => welcome.examples.find((e) => e.label === label).props

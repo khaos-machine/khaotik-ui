@@ -35,9 +35,10 @@
   /**
    * @typedef {Object} Props
    * @property {string} [title] The project's title.
-   * @property {import('./lib/story-overview.js').SectionRead<import('./lib/story-overview.js').StoryPremise>} [premise] `GET /api/v1/premise`'s `premise`.
-   * @property {import('./lib/story-overview.js').SectionRead<import('./lib/story-overview.js').StoryStructure>} [structure] `GET /api/v1/structure`.
-   * @property {import('./lib/story-overview.js').SectionRead<Record<string, any>>} [coverage] `GET /api/v1/coverage/report`.
+   * @property {import('./lib/story-overview.js').SectionRead<import('./lib/story-overview.js').StoryPremise>} [premise] The `premise` entry's `analysis` in Khaos Engine's `GET /v0/stories/{id}/analysis`.
+   * @property {import('./lib/story-overview.js').SectionRead<import('./lib/story-overview.js').StoryStructure>} [structure] The `structure` entry's `analysis` in the same read.
+   * @property {import('./lib/scene-analysis.js').AnalysisMadeBy | null} [structureMadeBy] Who named the turns: the `structure` entry's `madeBy`. Advanced's shape details name its model, and leave it out without one.
+   * @property {import('./lib/story-overview.js').SectionRead<Record<string, any>>} [coverage] The `coverage` entry's `analysis` in the same read.
    * @property {import('./lib/story-overview.js').SectionRead<readonly Record<string, any>[]>} [journeys] `GET /api/v1/journeys`'s `journeys`: each character's journey, in story order.
    * @property {import('./lib/story-overview.js').SectionRead<readonly Record<string, any>[]>} [relationships] `GET /api/v1/relationships`'s `relationships`: each pair, read or skipped.
    * @property {boolean} [advanced] Advanced mode: models, confidence, lens scores and warnings.
@@ -59,7 +60,7 @@
    */
 
   /** @type {Props} */
-  let { title = '', premise = { kind: 'loading' }, structure = { kind: 'loading' }, coverage = { kind: 'loading' }, journeys = { kind: 'loading' }, relationships = { kind: 'loading' }, advanced = false, selected = null, onselect = undefined, runs = {}, onrun = undefined, onsetbudget = undefined, showSkippedPairs = false, showStructureActs = false, showCoverageActs = false, showSceneEntries = false, showMeasuredStructure = false, showPassStates = false, showEmptyResults = false, sceneOrder = [], onRevealScene = undefined, showEvidenceScenes = false } = $props()
+  let { title = '', premise = { kind: 'loading' }, structure = { kind: 'loading' }, structureMadeBy = null, coverage = { kind: 'loading' }, journeys = { kind: 'loading' }, relationships = { kind: 'loading' }, advanced = false, selected = null, onselect = undefined, runs = {}, onrun = undefined, onsetbudget = undefined, showSkippedPairs = false, showStructureActs = false, showCoverageActs = false, showSceneEntries = false, showMeasuredStructure = false, showPassStates = false, showEmptyResults = false, sceneOrder = [], onRevealScene = undefined, showEvidenceScenes = false } = $props()
 
   const LOADING = "Reading this story's analyses…"
   /** @param {Sourced | undefined} f */
@@ -328,7 +329,7 @@
             {#if showEmptyResults}<PropertyRow label={l.id} value={[l.score === undefined ? '' : `score ${l.score.toFixed(2)}`, l.p === undefined ? '' : `p ${l.p.toFixed(3)}`].filter(Boolean).join(' · ') || 'Not scored'} />
             {:else if l.score !== undefined && l.p !== undefined}<PropertyRow label={l.id} value="score {l.score.toFixed(2)} · p {l.p.toFixed(3)}" />{/if}
           {/each}
-          {#if shape._provenance?.made_by?.model}<PropertyRow label="Turns named by" value={shape._provenance.made_by.model} />{/if}
+          {#if structureMadeBy?.model}<PropertyRow label="Turns named by" value={structureMadeBy.model} />{/if}
         </InspectorSection>
       {/if}
     {/if}
