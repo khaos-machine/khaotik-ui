@@ -67,6 +67,16 @@ describe('characterAnalysisView', () => {
     })
   })
 
+  // D62: every label Madison's captured prose cites is in her `_scenes`, so the label the
+  // analysis does not explain is made by leaving S2 out of her captured `_scenes`; the prose is
+  // her first relationship's, as captured.
+  it('leaves a label the analysis does not explain as written', () => {
+    const { S2: _, ...scenes } = madison.analysis._scenes
+    const development = characterAnalysisView({ ...madison.analysis, _scenes: scenes })?.relationships[0].development
+    expect(development).toContain('she needs him (Sc 1).')
+    expect(development).toContain('knocks him out with the empty can (S2).')
+  })
+
   // D62: every captured relationship carries a name, so the one without is Madison's first
   // with its name removed.
   it('keeps the label only when no name was stored', () => {

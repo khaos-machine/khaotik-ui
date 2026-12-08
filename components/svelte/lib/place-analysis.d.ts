@@ -17,7 +17,7 @@ export type Mention = {
      */
     wording: string;
     /**
-     * `means`: "This place", "Part of this place", "Another place", "Elsewhere: the street", "Not a place" or "Cannot tell". `decidedBy`: "Both readers 0.88", "Analysis" or "Decision model 0.96".
+     * `means`: "This place", "Part of this place", another place's name, or "Another place" when the reading carries no name, "Elsewhere: the street", "Not a place" or "Cannot tell". `decidedBy`: "Both readers 0.88", "Analysis" or "Decision model 0.96".
      */
     readings: {
         means: string;

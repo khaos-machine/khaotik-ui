@@ -4,8 +4,8 @@
 // mentions, and counts the facts itself. Nothing is inferred here: a part the engine did not
 // write is empty, and facts it did not send are null, never 0. A wording's `why` is left out, as
 // a tie's is: it argues the mentions call's own reading where the decision model read the line
-// otherwise. Engine names a connection's places by id alone, and keeps a place's own checks in
-// its provenance, which `/analysis` does not serve, so neither is shown. Moved from Khaos App's
+// otherwise. Engine names a connection's places by id alone, so connections are not shown, and
+// keeps a place's own checks in its provenance, which `/analysis` does not serve. Moved from Khaos App's
 // `src/app/place-analysis.ts` (catalog app-coverage plan, T4); measured against Engine 0.4.0's
 // capture (#80).
 
@@ -19,7 +19,7 @@ import { dict, list, madeBy, sceneLabels, str, strs } from './analysis-labels.js
  * What the script's loose wording in this place's scenes means.
  * @typedef {Object} Mention
  * @property {string} wording "the kitchen", "his brownstone".
- * @property {{ means: string, decidedBy: string, lines: { scene: string, text: string }[] }[]} readings `means`: "This place", "Part of this place", "Another place", "Elsewhere: the street", "Not a place" or "Cannot tell". `decidedBy`: "Both readers 0.88", "Analysis" or "Decision model 0.96".
+ * @property {{ means: string, decidedBy: string, lines: { scene: string, text: string }[] }[]} readings `means`: "This place", "Part of this place", another place's name, or "Another place" when the reading carries no name, "Elsewhere: the street", "Not a place" or "Cannot tell". `decidedBy`: "Both readers 0.88", "Analysis" or "Decision model 0.96".
  */
 
 /**
@@ -107,8 +107,9 @@ export function placeAnalysisView(analysis, by = null) {
         wording: str(w['wording']) || str(w['record']),
         readings: list(w['readings']).map(dict).map((r) => {
           const reading = str(r['reading'])
+          const name = str(r['name'])
           return {
-            means: [MEANS[reading] ?? reading, reading === 'elsewhere' ? str(r['name']) : ''].filter(Boolean).join(': '),
+            means: reading === 'other_place' ? name || MEANS[reading] : [MEANS[reading] ?? reading, reading === 'elsewhere' ? name : ''].filter(Boolean).join(': '),
             decidedBy: decidedBy(r),
             lines: strs(r['lines']).map((label) => {
               const l = dict(lines.get(label))

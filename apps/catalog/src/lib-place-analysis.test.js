@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { placeAnalysisView } from '@khaos-machine/khaotik-ui/components/svelte/lib/place-analysis.js'
-import { analysis, missingPaths, recorder } from './engine-capture.js'
+import { analysis, locations, missingPaths, recorder } from './engine-capture.js'
 import { ENGINE_OPTIONAL } from './engine-optional.js'
 
 // Khaos Engine's `GET /v0/stories/{id}/analysis`, `places[]`: each entry carries the place's
@@ -89,10 +89,25 @@ describe('placeAnalysisView', () => {
   it('names a place elsewhere by the words Engine stores, and another place by what it is', () => {
     const readings = entries.flatMap((e) => placeAnalysisView(e.analysis)?.mentions.flatMap((m) => m.readings) ?? [])
     expect(readings.map((r) => r.means)).toContain('Elsewhere: the park')
-    // Engine stores another place's id (`location_id`), not its name, so the reading is named
+    // Engine stores a place the story lists by id alone (`location_id`), so the reading is named
     // by what it is.
     expect(readings.map((r) => r.means)).toContain('Another place')
     expect(readings.every((r) => r.means !== '')).toBe(true)
+  })
+
+  // D62: a place the story does not list, Engine keeps by the name the script gives it
+  // (khaos-engine `src/analysis/place/names.rs`, `other_place`), and the capture holds no such
+  // reading. This is the first captured `other_place` reading with its `location_id` replaced
+  // by a `name`: the captured name of the place that id stands for (engine-v0/locations.json).
+  it("names another place by the name Engine stores, when it stores one", () => {
+    const owner = /** @type {(typeof entries)[number]} */ (entries.find((e) => e.analysis.mentions.wordings?.some((w) => w.readings.some((r) => r.reading === 'other_place'))))
+    const wording = owner.analysis.mentions.wordings.find((w) => w.readings.some((r) => r.reading === 'other_place'))
+    const captured = wording.readings.find((r) => r.reading === 'other_place')
+    const name = locations.locations.find((l) => l.id === captured.location_id)?.name
+    expect(name).toBeTruthy()
+    const { location_id: _, ...unlisted } = { ...captured, name }
+    const named = { ...owner.analysis, mentions: { wordings: [{ ...wording, readings: [unlisted] }] } }
+    expect(placeAnalysisView(named)?.mentions[0].readings[0].means).toBe(name)
   })
 
   it('shows no connections and no engine checks: Engine serves neither the names nor the checks', () => {
