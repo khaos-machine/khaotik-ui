@@ -178,6 +178,9 @@ import SceneDetail from '@khaos-machine/khaotik-ui/components/svelte/SceneDetail
 import SceneSide from '@khaos-machine/khaotik-ui/components/svelte/SceneSide.svelte'
 import SceneTable from '@khaos-machine/khaotik-ui/components/svelte/SceneTable.svelte'
 import scenesDestination from './data/scenes-destination.json'
+import engineAnalysis from './data/engine-v0/analysis.json'
+import engineCharacters from './data/engine-v0/characters.json'
+import engineLocations from './data/engine-v0/locations.json'
 import LocationHeadings from '@khaos-machine/khaotik-ui/components/svelte/LocationHeadings.svelte'
 import ObjectDetail from '@khaos-machine/khaotik-ui/components/svelte/ObjectDetail.svelte'
 import ObjectSide from '@khaos-machine/khaotik-ui/components/svelte/ObjectSide.svelte'
@@ -1205,7 +1208,8 @@ const characterPanes = [
 
 // The Scenes destination's panes (catalog app-coverage plan, T3), on the first scene, "Eviction
 // Notice", as khaosd serves it (scenes-destination.json, composition.json, staleness.json): its
-// row, text, analysis and standing, and the places and objects its accounts name. The read
+// row, text and standing, and the places and objects its accounts name. Its analysis is Khaos
+// Engine's (below). The read
 // timeline, the line inspector and the reads are those panes' own fixtures, passed as snippets.
 // The one captured read (scene-read.json) is of another scene, so the examples that show it say so.
 const sceneRecords = scenesDestination.scenes
@@ -1225,14 +1229,22 @@ const uncountedEviction = withoutCounts(evictionRecord)
 const scenesOneUncounted = sceneRecords.map((s) => (s.id === evictionRecord?.id ? withoutCounts(s) : s))
 const sceneStandings = Object.fromEntries(stalenessData.scenes.map((s) => [s.scene_id, { state: s.state, reasons: s.reasons, details: s.details }]))
 const staleSceneId = stalenessData.scenes.find((s) => s.state === 'stale')?.scene_id ?? ''
-const storyNames = [...charactersDestination.characters, ...scenesDestination.objects, ...scenesDestination.locations]
+// The scene analysis is Khaos Engine's (engine-v0/analysis.json, `GET /v0/stories/{id}/analysis`):
+// its first scene, INT. INDUSTRIAL ARTIST SPACE - DAY, the scene khaosd's capture calls Eviction
+// Notice and Engine titles Eviction and a Call for Help, with the `madeBy` beside it. A suggestion
+// binds to a character or a place, so Engine's character and location lists name the target.
+// Its standing is Engine's own, the entry's `state` (current). Until the scene item moves to Engine, the composition's events carry khaosd's ids, which
+// Engine's evidence does not cite, so an evidence line shows its event id.
+const engineEviction = engineAnalysis.scenes[0]
+const engineNames = [...engineCharacters.characters, ...engineLocations.locations]
 const sceneLists = { characters: charactersDestination.characters, locations: scenesDestination.locations, objects: scenesDestination.objects }
 const evictionDetail = {
   scene: evictionRecord,
   segment: evictionSegment ?? null,
-  analysis: scenesDestination.focus.analysis,
-  names: storyNames,
-  standing: sceneStandings[scenesDestination.focus.id],
+  analysis: engineEviction.analysis,
+  madeBy: engineEviction.madeBy,
+  names: engineNames,
+  standing: engineEviction.state,
   onselectline: () => {},
 }
 const scenePanes = [
@@ -1251,8 +1263,16 @@ const scenePanes = [
   {
     id: 'scene-analysis', name: 'SceneAnalysis', kind: 'component', section: 'screens', group: 'scenes', component: SceneAnalysis,
     examples: [
-      { label: 'Eviction Notice (captured)', props: { analysis: scenesDestination.focus.analysis, names: storyNames, events: evictionSegment?.events ?? [], standing: sceneStandings[scenesDestination.focus.id] } },
-      { label: 'Stale (captured standing)', props: { analysis: scenesDestination.focus.analysis, names: storyNames, events: evictionSegment?.events ?? [], standing: sceneStandings[staleSceneId] } },
+      { label: 'Eviction and a Call for Help (Engine capture)', props: { analysis: engineEviction.analysis, madeBy: engineEviction.madeBy, names: engineNames, standing: engineEviction.state } },
+      // ILLUSTRATIVE (D62, as D74 widened it): every scene in Engine's capture is current, so no
+      // Engine standing is stale. The analysis, `madeBy` and names are Engine's; the standing is
+      // NOT: it is khaosd's captured standing of this same scene (staleness.json), which khaosd
+      // marks stale and Engine's capture marks current.
+      { label: 'Stale (illustrative: khaosd standing)', props: { analysis: engineEviction.analysis, madeBy: engineEviction.madeBy, names: engineNames, standing: sceneStandings[scenesDestination.focus.id] } },
+      // ILLUSTRATIVE (D62, as D74 widened it): every scene in Engine's capture carries a
+      // `madeBy`, so a host that passes none is shown by leaving it out: no Made by section.
+      // Everything else is Engine's capture, the standing included.
+      { label: 'No madeBy (illustrative)', props: { analysis: engineEviction.analysis, names: engineNames, standing: engineEviction.state } },
       { label: 'Refused (illustrative)', props: { analysis: null, standing: { state: 'none', refusal: 'scene 2 is not analysed: the nth scene process is not approved; scene analysis stops after scene 1' } } },
       { label: 'Empty', props: { analysis: null } },
     ],

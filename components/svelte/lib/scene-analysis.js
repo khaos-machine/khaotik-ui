@@ -1,8 +1,9 @@
-// A scene's Stage 2 analysis as the Scenes detail shows it. Pure: the artifact khaosd serves on
-// the scene's detail (`/api/dashboard/detail`, `.analysis`) in, the view out. Nothing is
-// inferred: a field the engine did not write is empty, and the model that made the analysis is
-// null when the artifact does not record one. Moved from Khaos App's `src/app/scene-analysis.ts`
-// (catalog app-coverage plan, T3).
+// A scene's Stage 2 analysis as the Scenes detail shows it. Pure: Khaos Engine's scene analysis
+// in (`GET /v0/stories/{id}/analysis`, a `scenes[]` entry's `analysis`, with the `madeBy` beside
+// it), the view out. Nothing is inferred: a field the engine did not write is empty, and what
+// Engine does not serve (the prompt, the Stage 1 input, the fingerprint) is null. Moved from
+// Khaos App's `src/app/scene-analysis.ts` (catalog app-coverage plan, T3); measured against
+// Engine 0.4.0's capture (#79).
 
 import { dict, list, str, strs } from './analysis-labels.js'
 
@@ -36,11 +37,21 @@ import { dict, list, str, strs } from './analysis-labels.js'
  */
 
 /**
+ * What made an analysis, as Engine serves it beside the analysis in each `/analysis` entry
+ * (`GET /v0/stories/{id}/analysis`, Engine 0.4.0).
+ * @typedef {Object} AnalysisMadeBy
+ * @property {string} provider The provider the model ran on.
+ * @property {string} model The model.
+ * @property {string} run The analysis run that wrote it. Not shown.
+ * @property {string} [producer_version] Not shown.
+ */
+
+/**
  * @typedef {Object} Provenance
- * @property {string} process The prompt that made it, id and version.
- * @property {string | null} model The model that made it and the provider it ran on (`made_by`); null on an analysis from before it was recorded.
- * @property {string} storyDataChange The Stage 1 ledger change the analysis was shown.
- * @property {string} fingerprint
+ * @property {string | null} process The prompt that made it; null, because Engine does not serve it.
+ * @property {string | null} model The model that made it and the provider it ran on, from `madeBy`; null when `madeBy` names neither.
+ * @property {string | null} storyDataChange The Stage 1 data the analysis was shown; null, because Engine does not serve it.
+ * @property {string | null} fingerprint Null, because Engine does not serve it.
  */
 
 /**
@@ -56,7 +67,7 @@ import { dict, list, str, strs } from './analysis-labels.js'
  * @property {Interaction[]} interactions
  * @property {ArcMoment[]} arcMoments
  * @property {SuggestionView[]} suggestions Every suggestion the engine reviewed, accepted or not. Suggestions, never decisions.
- * @property {Provenance | null} provenance
+ * @property {Provenance | null} provenance Null when the host passes no `madeBy`.
  */
 
 /**
@@ -85,25 +96,31 @@ export function suggestionWords(suggestion, bindTo, names) {
 }
 
 /**
- * @param {Record<string, unknown> | undefined | null} analysis
+ * A theme or plot beat's words. Engine writes each as `{text, anchor_event_id,
+ * evidence_event_ids}`; the anchor and evidence are not read.
+ * @param {unknown} v
+ * @returns {string[]}
+ */
+const texts = (v) => list(v).map((x) => str(dict(x)['text'])).filter(Boolean)
+
+/**
+ * @param {Record<string, unknown> | undefined | null} analysis The entry's `analysis`.
  * @param {ViewLookup} lookup
+ * @param {AnalysisMadeBy | Record<string, unknown> | null} [madeBy] The entry's `madeBy`.
  * @returns {SceneAnalysisView | null}
  */
-export function sceneAnalysisView(analysis, lookup) {
+export function sceneAnalysisView(analysis, lookup, madeBy = null) {
   if (!analysis) return null
   const narrative = dict(analysis['narrative'])
-  const input = dict(dict(analysis['_provenance'])['input'])
-  const prompt = dict(input['prompt'])
-  const madeBy = dict(dict(analysis['_provenance'])['made_by'])
-  const hasProvenance = analysis['_provenance'] !== undefined
+  const by = madeBy ? dict(madeBy) : null
   return {
     title: str(analysis['title']),
     summary: str(analysis['summary']),
     pacing: str(analysis['pacing']),
     tone: str(narrative['emotional_tone']),
     role: str(narrative['story_role']),
-    themes: strs(narrative['themes']),
-    beats: strs(narrative['plot_beats']),
+    themes: texts(narrative['themes']),
+    beats: texts(narrative['plot_beats']),
     speakers: list(analysis['speaking_characters']).map(dict).map((s) => ({
       name: str(s['name']),
       goal: str(s['goal']),
@@ -132,12 +149,12 @@ export function sceneAnalysisView(analysis, lookup) {
       reason: str(s['reason']),
       evidence: strs(s['evidence_event_ids']).map((id) => lookup.lines.get(id) ?? id),
     })),
-    provenance: hasProvenance
+    provenance: by
       ? {
-          process: [str(prompt['id']), str(prompt['version'])].filter(Boolean).join(' '),
-          model: [str(madeBy['model']), str(madeBy['provider'])].filter(Boolean).join(' · ') || null,
-          storyDataChange: str(dict(input['story_data'])['change_id']),
-          fingerprint: str(dict(analysis['_provenance'])['fingerprint']),
+          process: null,
+          model: [str(by['model']), str(by['provider'])].filter(Boolean).join(' · ') || null,
+          storyDataChange: null,
+          fingerprint: null,
         }
       : null,
   }

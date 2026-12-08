@@ -1,9 +1,9 @@
 <script>
   // A scene's Analysis view: everything the engine's scene analysis wrote, its standing and
   // what made it; the suggestions it made for pending records, each with the engine's verdict
-  // and reason, and no control to decide them: character analysis settles them. Takes the
-  // analysis record khaosd serves on the scene's detail; `lib/scene-analysis.js` reads it.
-  // Moved from Khaos App (catalog app-coverage plan, T3).
+  // and reason, and no control to decide them: character analysis settles them. Takes a scene
+  // entry of Khaos Engine's `/analysis` read, its `analysis` and its `madeBy`;
+  // `lib/scene-analysis.js` reads them. Moved from Khaos App (catalog app-coverage plan, T3).
   import AnalysisStale from './AnalysisStale.svelte'
   import EmptyState from './EmptyState.svelte'
   import InspectorSection from './InspectorSection.svelte'
@@ -17,16 +17,17 @@
 
   /**
    * @typedef {Object} Props
-   * @property {Record<string, unknown> | null} [analysis] The analysis record from khaosd's `/api/dashboard/detail` (`.analysis`); null when there is none.
+   * @property {Record<string, unknown> | null} [analysis] The scene's analysis: Khaos Engine's `GET /v0/stories/{id}/analysis`, a `scenes[]` entry's `analysis` (Engine 0.4.0); null when there is none.
+   * @property {import('./lib/scene-analysis.js').AnalysisMadeBy | null} [madeBy] What made it: the same entry's `madeBy`. The Made by section shows its model and provider, and is left out without it.
    * @property {readonly { id: string, name: string }[]} [names] Characters, objects and places, to name a suggestion's bind target.
    * @property {readonly { elementId: string, text?: string }[]} [events] The scene's composition events, to quote a suggestion's evidence.
    * @property {SceneStanding | undefined} [standing] The analysis's standing; undefined for a scene the engine has not analysed.
    */
 
   /** @type {Props} */
-  let { analysis = null, names = [], events = [], standing = undefined } = $props()
+  let { analysis = null, madeBy = null, names = [], events = [], standing = undefined } = $props()
 
-  const view = $derived(sceneAnalysisView(analysis, { names, lines: new Map(events.map((e) => [e.elementId, e.text ?? ''])) }))
+  const view = $derived(sceneAnalysisView(analysis, { names, lines: new Map(events.map((e) => [e.elementId, e.text ?? ''])) }, madeBy))
   const stale = $derived(
     standing ? { state: standing.state, reasons: standing.reasons ?? [], details: standing.details ?? [] } : undefined,
   )
@@ -105,7 +106,7 @@
 
     {#if view.provenance}
       <InspectorSection title="Made by" uiId="story.analysis.provenance">
-        <PropertyRow label="Process" value={view.provenance.process} />
+        {#if view.provenance.process}<PropertyRow label="Process" value={view.provenance.process} />{/if}
         <PropertyRow label="Model" value={view.provenance.model ?? 'Not recorded in the analysis'} />
         {#if view.provenance.storyDataChange}<PropertyRow label="Stage 1 data" value={view.provenance.storyDataChange} />{/if}
         {#if view.provenance.fingerprint}<PropertyRow label="Fingerprint" value={view.provenance.fingerprint} />{/if}

@@ -11,6 +11,7 @@ import {
 } from './fixtures.js'
 import engineData from './data/engine.json'
 import scenesDestination from './data/scenes-destination.json'
+import engineAnalysis from './data/engine-v0/analysis.json'
 import * as kit from '@khaos-machine/khaotik-ui/components/svelte'
 import { componentSources } from './editor/props-schema.js'
 
@@ -422,6 +423,22 @@ describe('a view that changes with the setup path shows each state', () => {
     expect(table.filter((s) => s.id !== focus.id)).toEqual(scenesDestination.scenes.filter((s) => s.id !== focus.id))
     expect(example('SceneSide', 'No word or line count (illustrative)').scene).toEqual(stripped)
     expect('word_count' in focus && 'line_count' in focus).toBe(true)
+  })
+
+  // A1 review, B-1: Engine's analysis drawn under khaosd's stale standing claimed a state Engine's
+  // capture does not hold. An example not declared illustrative takes Engine's own `state`.
+  it("draws Engine's scene analysis with Engine's own standing unless the example is illustrative", () => {
+    const entry = engineAnalysis.scenes[0]
+    let checked = 0
+    for (const f of fixtures.filter((x) => x.name === 'SceneAnalysis' || x.name === 'SceneDetail')) {
+      for (const e of f.examples) {
+        if (e.props?.analysis !== entry.analysis || e.label.includes('illustrative')) continue
+        expect(e.props.standing, `${f.name}: ${e.label}`).toBe(entry.state)
+        checked += 1
+      }
+    }
+    // SceneAnalysis's captured example and SceneDetail's captured examples, at least.
+    expect(checked).toBeGreaterThanOrEqual(2)
   })
 
   it('offers on-device engines on the launcher only on Advanced, and Clone only with Git sync', () => {
