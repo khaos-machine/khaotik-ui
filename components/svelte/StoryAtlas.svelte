@@ -43,12 +43,12 @@
    * @property {(placeId: string) => void} [onDesignPlace] Offered on a place when set.
    * @property {() => void} [onready] Called once the renderer has started.
    * @property {boolean} [diagnostics] Shows the renderer's diagnostics.
-   * @property {boolean} [activityOpen] Shows the activity panel.
+   * @property {boolean} [activityOpen] Shows the activity panel, when `activity` is given.
    * @property {(open: boolean) => void} [onActivityChange] Reports the activity panel opened or closed.
    * @property {() => void} [onOpenActivity] Asks for the activity window.
    * @property {readonly { id: string, type: string, status: string, progress?: { completed: number, total: number }, error?: string }[]} [jobs] The story's jobs.
    * @property {boolean} [jobsStale] The jobs feed is reconnecting.
-   * @property {{ kind: 'loading' } | { kind: 'missing' } | { kind: 'failed', message: string } | { kind: 'unsupported' } | { kind: 'loaded' }} [activity] The committed-changes read. `unsupported`: this khaosd cannot read the history a page at a time, with or without a query (#46).
+   * @property {{ kind: 'loading' } | { kind: 'missing' } | { kind: 'failed', message: string } | { kind: 'unsupported' } | { kind: 'loaded' }} [activity] The committed-changes read. Absent, no activity panel is drawn, its jobs included: Khaos Engine serves no activity. `unsupported`: this khaosd cannot read the history a page at a time, with or without a query (#46).
    * @property {readonly any[]} [events] The committed changes, as EventLog takes them.
    * @property {import('./lib/activity.js').ActivityFeed} [activityFeed] Pages the committed changes (#40): `events` are the loaded rows, counts come from the feed's totals. Absent: `events` is the whole log, as before.
    * @property {string} [activityQuery] The khaosd search the loaded changes answer, or ''.
@@ -81,7 +81,7 @@
     onOpenActivity = undefined,
     jobs = [],
     jobsStale = false,
-    activity = { kind: 'loading' },
+    activity = undefined,
     events = [],
     activityFeed = undefined,
     activityQuery = '',
@@ -246,7 +246,7 @@
       {/key}
     </aside>
   {/if}
-  {#if activityOpen}
+  {#if activityOpen && activity}
     <aside class="ui-story-atlas__activity" aria-label="Story activity">
       <SectionHeader title="Activity" />
       <Button onclick={() => onOpenActivity?.()}>Open activity window</Button>

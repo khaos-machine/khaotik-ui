@@ -93,7 +93,7 @@ declare const StoryAtlas: import("svelte").Component<{
      */
     diagnostics?: boolean;
     /**
-     * Shows the activity panel.
+     * Shows the activity panel, when `activity` is given.
      */
     activityOpen?: boolean;
     /**
@@ -122,7 +122,7 @@ declare const StoryAtlas: import("svelte").Component<{
      */
     jobsStale?: boolean;
     /**
-     * The committed-changes read. `unsupported`: this khaosd cannot read the history a page at a time, with or without a query (#46).
+     * The committed-changes read. Absent, no activity panel is drawn, its jobs included: Khaos Engine serves no activity. `unsupported`: this khaosd cannot read the history a page at a time, with or without a query (#46).
      */
     activity?: {
         kind: "loading";
@@ -251,7 +251,7 @@ type Props = {
      */
     diagnostics?: boolean;
     /**
-     * Shows the activity panel.
+     * Shows the activity panel, when `activity` is given.
      */
     activityOpen?: boolean;
     /**
@@ -280,7 +280,7 @@ type Props = {
      */
     jobsStale?: boolean;
     /**
-     * The committed-changes read. `unsupported`: this khaosd cannot read the history a page at a time, with or without a query (#46).
+     * The committed-changes read. Absent, no activity panel is drawn, its jobs included: Khaos Engine serves no activity. `unsupported`: this khaosd cannot read the history a page at a time, with or without a query (#46).
      */
     activity?: {
         kind: "loading";

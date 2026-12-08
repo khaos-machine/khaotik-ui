@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/svelte'
 import StoryAtlasToolbar from '@khaos-machine/khaotik-ui/components/svelte/StoryAtlasToolbar.svelte'
 import StoryAtlasRelationship from '@khaos-machine/khaotik-ui/components/svelte/StoryAtlasRelationship.svelte'
+import StoryAtlas from '@khaos-machine/khaotik-ui/components/svelte/StoryAtlas.svelte'
 
 describe('Story Atlas controls', () => {
   it('reports a lens change and recenter request without owning the graph', async () => {
@@ -53,5 +54,22 @@ describe('Story Atlas toolbar, as Khaos App uses it', () => {
   it('draws no Recenter for a host whose canvas has its own', () => {
     render(StoryAtlasToolbar, { props: { lens: 'all', onLensChange: vi.fn() } })
     expect(screen.queryByRole('button', { name: 'Recenter' })).toBeNull()
+  })
+})
+
+// X3, A6: Engine serves no activity, so a host that passes none gets no panel. The panel's
+// copy, including the khaosd-only `unsupported` text, is reachable only from a host that
+// passes `activity`.
+describe('Story Atlas activity, absent means hidden (A6)', () => {
+  it('draws no activity panel when the host opens it without an activity read', () => {
+    render(StoryAtlas, { props: { atlas: null, activityOpen: true } })
+    expect(screen.queryByRole('complementary', { name: 'Story activity' })).toBeNull()
+    expect(screen.queryByText('Reading activity…')).toBeNull()
+  })
+  it('draws no activity panel, control or khaosd copy with no props', () => {
+    const { container } = render(StoryAtlas, { props: {} })
+    expect(screen.queryByRole('complementary', { name: 'Story activity' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /activity/i })).toBeNull()
+    expect(container.textContent).not.toMatch(/khaosd/i)
   })
 })
