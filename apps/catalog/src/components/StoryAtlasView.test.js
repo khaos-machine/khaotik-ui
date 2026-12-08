@@ -45,7 +45,7 @@ describe('the Story Atlas', () => {
   it('says why there is no graph, and offers Try again on a failed read', async () => {
     const onRetry = vi.fn()
     const { unmount } = render(StoryAtlas, { props: { atlas: null } })
-    expect(screen.getByText('Your story has no Atlas nodes yet')).toBeInTheDocument()
+    expect(screen.getByText('Nothing to map yet')).toBeInTheDocument()
     unmount()
     render(StoryAtlas, { props: { atlas: null, error: 'khaosd is not running.', onRetry } })
     await fireEvent.click(screen.getByRole('button', { name: 'Try again' }))

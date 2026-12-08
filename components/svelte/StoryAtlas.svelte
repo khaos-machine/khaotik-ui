@@ -144,7 +144,10 @@
   ]
   /** @type {AtlasLens[]} */
   const lensKeys = ['all', 'character', 'location', 'scene']
-  const layouts = $derived(atlas ? createLayouts(atlas) : null)
+  // An atlas with no nodes is empty (A5): a length read on one list. It is checked before any
+  // layout, because an empty atlas must never reach createLayouts.
+  const hasNodes = $derived(!!atlas && atlas.lenses.all.nodes.length > 0)
+  const layouts = $derived(hasNodes && atlas ? createLayouts(atlas) : null)
   const nodes = $derived(layouts?.nodes ?? [])
   const selected = $derived(nodes.find((n) => n.id === selectedId))
   const hovered = $derived(nodes.find((n) => n.id === hoveredId))
@@ -205,7 +208,7 @@
         {error}
         <Button onclick={() => onRetry?.()}>Try again</Button>
       </div>{/if}
-    {#if graph}
+    {#if hasNodes}
       <StoryAtlasCanvas
         {active}
         {onready}
@@ -228,7 +231,7 @@
         <EmptyState title="Reading your story…" icon="circle-notch" />
       </div>
     {:else if !error}<div class="ui-story-atlas__empty">
-        <EmptyState title="Your story has no Atlas nodes yet" description="Import a screenplay to explore its characters, locations and scenes." icon="graph" />
+        <EmptyState title="Nothing to map yet" description="The atlas fills in once the script is extracted." icon="graph" />
       </div>{/if}
     {#if hovered && hovered.id !== selectedId}<div class="ui-story-atlas__hover" role="status">
         <b>{hovered.label}</b>{#if showsState(hovered)}<span>{stateLabel[hovered.state]}</span>{/if}

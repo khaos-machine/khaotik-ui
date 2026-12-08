@@ -142,3 +142,40 @@ describe("a scene's heading is shown once (m1, A14)", () => {
     expect(within(inspector()).getByText(slugline)).toBeInTheDocument()
   })
 })
+
+// A5 (PA-3, "Use the draft (Recommended)"): an atlas with nothing in it says why, in the product's
+// words, never "Atlas nodes" or "Import a screenplay". A D62 atlas: Engine's shape, every list empty.
+const noGraph = { nodes: [], edges: [] }
+const emptyAtlas = { ...atlas, lenses: { all: noGraph, character: noGraph, location: noGraph, scene: noGraph }, neighborhoods: {}, locationGroups: [] }
+const expectEmptyState = (container) => {
+  expect(screen.getByText('Nothing to map yet')).toBeInTheDocument()
+  expect(screen.getByText('The atlas fills in once the script is extracted.')).toBeInTheDocument()
+  expect(container.textContent).not.toMatch(/Atlas nodes|Import a screenplay/)
+  expect(container.querySelector('[data-ui-id="story.atlas.canvas"]')).toBeNull()
+}
+
+describe('an empty atlas says why (A5)', () => {
+  it('an atlas with no nodes shows the empty state, not a canvas', () => {
+    const { container } = render(StoryAtlas, { props: { atlas: emptyAtlas } })
+    expectEmptyState(container)
+  })
+  it('no atlas shows the same empty state', () => {
+    const { container } = render(StoryAtlas, { props: { atlas: null } })
+    expectEmptyState(container)
+  })
+  it('an atlas with nodes keeps its canvas while it is read again', () => {
+    const { container } = render(StoryAtlas, { props: { atlas, refreshing: true } })
+    expect(container.querySelector('[data-ui-id="story.atlas.canvas"]')).not.toBeNull()
+    expect(screen.queryByText('Reading your story…')).toBeNull()
+  })
+  it('an empty atlas being read says so, and no empty state', () => {
+    render(StoryAtlas, { props: { atlas: emptyAtlas, refreshing: true } })
+    expect(screen.getByText('Reading your story…')).toBeInTheDocument()
+    expect(screen.queryByText('Nothing to map yet')).toBeNull()
+  })
+  it('an empty atlas that could not be read shows the error, and no empty state', () => {
+    render(StoryAtlas, { props: { atlas: emptyAtlas, error: 'The story could not be read.' } })
+    expect(screen.getByRole('alert')).toHaveTextContent('The story could not be read.')
+    expect(screen.queryByText('Nothing to map yet')).toBeNull()
+  })
+})
