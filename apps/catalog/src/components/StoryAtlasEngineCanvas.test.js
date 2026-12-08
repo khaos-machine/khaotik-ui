@@ -72,3 +72,37 @@ describe('a known state is shown on every kind (A3 guards)', () => {
     expect(within(screen.getAllByRole('complementary', { name: 'Atlas selection' }).at(-1)).getByText(stateLabel[state])).toBeInTheDocument()
   })
 })
+
+const edgeOf = (lens, kind) => atlas.lenses[lens].edges.find((e) => (kind ? e.kind === kind : !['Shared scenes', 'Next scene'].includes(e.kind)))
+const nameOf = (id) => atlas.lenses.all.nodes.find((n) => n.id === id).label
+
+/** Renders the atlas under `lens`, chooses `edge` through the canvas's own callback, and returns the panel. */
+async function choose(lens, edge) {
+  render(StoryAtlas, { props: { atlas, lens } })
+  await tick()
+  expect(createAtlas).toHaveBeenCalled()
+  canvas.callbacks.onSelectEdge(edge)
+  await tick()
+  return within(inspector())
+}
+
+describe('a connection shows the evidence Engine sends (C1)', () => {
+  it('khaos-engine #196: a captured "Shared scenes" edge shows its label and both ends, with no evidence', async () => {
+    const edge = edgeOf('character', 'Shared scenes')
+    expect(edge).toBeTruthy()
+    const panel = await choose('character', edge)
+    expect(panel.getByText('Shared scenes')).toBeInTheDocument()
+    expect(panel.getByRole('button', { name: nameOf(edge.source) })).toBeInTheDocument()
+    expect(panel.getByRole('button', { name: nameOf(edge.target) })).toBeInTheDocument()
+    expect(panel.queryByText(edge.evidence)).toBeNull()
+  })
+  it.each([
+    ['a captured "Next scene" edge', 'scene', 'Next scene'],
+    ['a captured relation edge', 'character', undefined],
+  ])('khaos-engine #196: %s keeps its evidence as Engine sends it', async (_, lens, kind) => {
+    const edge = edgeOf(lens, kind)
+    expect(edge).toBeTruthy()
+    const panel = await choose(lens, edge)
+    expect(panel.getByText(edge.evidence)).toBeInTheDocument()
+  })
+})

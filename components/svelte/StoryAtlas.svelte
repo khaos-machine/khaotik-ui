@@ -158,6 +158,11 @@
   const edgeSource = $derived(nodes.find((n) => n.id === selectedEdge?.source))
   const edgeTarget = $derived(nodes.find((n) => n.id === selectedEdge?.target))
 
+  // khaos-engine #196: a "Shared scenes" edge's evidence says "{n} shared scenes" but counts only
+  // the scenes where both characters speak, so it is not shown. This goes when #196 ships.
+  /** @param {AtlasEdge} edge */
+  const sharesEvidence = (edge) => edge.kind !== 'Shared scenes'
+
   /** @param {{ kind: string }} node @returns {AtlasReveal['destination']} */
   const destinationOf = (node) => (node.kind === 'character' ? 'characters' : node.kind === 'location' ? 'places' : 'scenes')
 
@@ -269,7 +274,7 @@
               source={{ id: edgeSource.id, label: edgeSource.label, kind: edgeSource.kind }}
               target={{ id: edgeTarget.id, label: edgeTarget.label, kind: edgeTarget.kind }}
               label={selectedEdge.kind}
-              evidence={selectedEdge.evidence}
+              evidence={sharesEvidence(selectedEdge) ? selectedEdge.evidence : undefined}
               onSelectEndpoint={select}
               onClear={clear} />
           {/if}
