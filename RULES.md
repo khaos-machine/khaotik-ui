@@ -68,8 +68,8 @@ this file conflicts with another root document.
 - Never hand-edit `components/svelte/**/*.svelte.d.ts` or `index.d.ts`; edit
   component source and run `npm run build-types`.
 - The catalog's committed JSON is its build-time data. Regenerate captured data
-  from the live daemon with the catalog scripts; never fabricate values to fill
-  a gap.
+  from the live source each capture names, Khaos Engine or the khaosd daemon,
+  with the catalog scripts; never fabricate values to fill a gap.
 - D62 allows illustrative fixture rows using real engine format/payload shapes
   and never by altering captured data. **D74 widened its scope** from state
   matrices to *states the capture cannot reach, including layout thresholds it

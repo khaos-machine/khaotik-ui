@@ -51,8 +51,9 @@ enforced by a gate or a test; where they are not, that is noted.
   `24px`. `validate()` rejects a length and no inspector control can produce
   one. That is what lets a later change to the scale reach every existing
   document with no migration.
-- **Real data, never fabricated.** Demo data is fetched from the live khaosd
-  daemon. A collection or entity prop gets a binding picker and no text field;
+- **Real data, never fabricated.** Story data is captured from Khaos Engine,
+  and the data Engine does not serve from the live khaosd daemon. A collection
+  or entity prop gets a binding picker and no text field;
   `validate()` refuses a literal array that arrives another way. **Gaps are
   reported, not papered over** — see "Real data" below for what is deliberately
   not captured.
@@ -205,11 +206,11 @@ standalone.
   `package.json` — the catalog reports the library version it was built with,
   so there is nothing to bump here.
 
-### Real data — the khaosd API
+### Real data — Khaos Engine and the khaosd API
 
-`scripts/fetch-kspd.sh` is the single source of truth for the **captured**
-`src/data/*.json` — every file there except the two named under "Not captured"
-below. It
+Each capture script owns its own disjoint set of files in `src/data/`, and no
+file has two writers. `scripts/fetch-engine.sh` writes only `src/data/engine-v0/`
+(below). `scripts/fetch-kspd.sh` writes the khaosd captures. It
 reads the **live khaosd API** (the running daemon on `~/.khaos/runtime.json`'s
 port) — **not** the KSPD files, which were stale (old layout, old counts). It
 no longer calls `khaos-tools`. `fetch-voices.sh` does the same for `voices.json` and
@@ -233,6 +234,38 @@ bash scripts/fetch-all.sh     # both, in order
   time). Regenerate + commit the **captured** files with
   `scripts/fetch-all.sh`; the daemon is only needed at that export step, never
   at runtime.
+
+#### The Khaos Engine capture
+
+`scripts/fetch-engine.sh` captures one story's Engine `/v0` read bodies into
+`src/data/engine-v0/`, a directory no khaosd script writes. **K runs it, per
+release**, with the `khaos` CLI signed in; under Engine ruling 213 no agent
+calls the deployed API. An agent runs only its self-test,
+`scripts/fetch-engine_test.sh`, which serves canned bodies from a stub `khaos`.
+
+```bash
+khaos version                                          # "server unknown": run khaos auth login
+bash scripts/fetch-engine.sh STORY-ID [--profile NAME]
+```
+
+It writes 14 files: `capture.json` (the Engine version, CLI version, build,
+profile, `baseUrl`, story ID and capture time), `story-entry.json` (the story's
+list entry only), `story.json`, `analysis.json`, `candidates.json`,
+`review.json`, and for scenes, characters, locations and objects the list
+(`scenes.json`) and its items (`scene-items.json`). The items in
+`scene-items.json` are the route bodies: the `analysis`, `analysisState` and
+`analysisVersion` members `story scene --json` joins in are removed.
+
+It refuses, and leaves the committed capture byte-identical, on any call that
+exits non-zero, any body with a top-level `outcome`, an unknown server version,
+a story missing from the list, a scene whose analysis read failed or was taken
+at another version, any document whose `version` differs from `story.json`'s,
+or an empty scenes, characters or locations list. An empty objects, candidates
+or review list is reported in its summary, not refused.
+
+The khaosd captures stay, and `fetch-kspd.sh` keeps regenerating them, until no
+helper reads them; the change that moves a file's last reader to Engine removes
+that file and its write.
 
 #### Not captured — two files in `src/data/` that no script writes
 

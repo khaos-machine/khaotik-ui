@@ -98,8 +98,9 @@ stale version, and an agent cites it with full confidence.
 - **D52 accessibility encoding**: a `div` + sibling buttons + `aria-hidden`,
   never a `<title>` (the cross-engine convention the atoms use).
 - **Ark UI** (framework-agnostic) + Svelte bindings. No React.
-- **Real data, never fabricated**: the catalog's demo data is fetched from the
-  live khaosd daemon; gaps are reported, not papered over.
+- **Real data, never fabricated**: the catalog's story data is captured from
+  Khaos Engine, and the data Engine does not serve from the live khaosd daemon;
+  gaps are reported, not papered over.
 
 ## Working
 
@@ -118,6 +119,9 @@ cd apps/catalog && npm run dev        # or: npm test, npm run build
 
 # regenerate demo data (requires the khaosd daemon on 127.0.0.1)
 apps/catalog/scripts/fetch-all.sh
+
+# capture Engine story data (K runs it, per release, with the khaos CLI signed in)
+bash apps/catalog/scripts/fetch-engine.sh STORY-ID [--profile NAME]
 
 # tokens
 python3 tokens/build-tokens.py        # tokens.json -> tokens.css
