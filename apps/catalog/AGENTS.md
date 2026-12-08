@@ -248,11 +248,12 @@ khaos version                                          # "server unknown": run k
 bash scripts/fetch-engine.sh STORY-ID [--profile NAME]
 ```
 
-It writes 14 files: `capture.json` (the Engine version, CLI version, build,
+It writes 15 files: `capture.json` (the Engine version, CLI version, build,
 profile, `baseUrl`, story ID and capture time), `story-entry.json` (the story's
 list entry only), `story.json`, `analysis.json`, `candidates.json`,
-`review.json`, and for scenes, characters, locations and objects the list
-(`scenes.json`) and its items (`scene-items.json`). The items in
+`review.json`, `atlas.json` (the story atlas, `khaos story atlas`), and for
+scenes, characters, locations and objects the list (`scenes.json`) and its
+items (`scene-items.json`). The items in
 `scene-items.json` are the route bodies: the `analysis`, `analysisState` and
 `analysisVersion` members `story scene --json` joins in are removed.
 
@@ -260,7 +261,8 @@ It refuses, and leaves the committed capture byte-identical, on any call that
 exits non-zero, any body with a top-level `outcome`, an unknown server version,
 a story missing from the list, a scene whose analysis read failed or was taken
 at another version, any document whose `version` differs from `story.json`'s,
-or an empty scenes, characters or locations list. An empty objects, candidates
+an empty scenes, characters or locations list, or an atlas whose
+`lenses.all.nodes` is empty or not a list. An empty objects, candidates
 or review list is reported in its summary, not refused.
 
 The khaosd captures stay, and `fetch-kspd.sh` keeps regenerating them, while
