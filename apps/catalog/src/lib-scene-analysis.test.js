@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { sceneAnalysisView, suggestionWords } from '@khaos-machine/khaotik-ui/components/svelte/lib/scene-analysis.js'
-import { analysis, missingPaths, recorder } from './engine-capture.js'
+import { analysis, characters, locations, missingPaths, recorder, sceneItems } from './engine-capture.js'
 import { ENGINE_OPTIONAL } from './engine-optional.js'
 
 // Khaos Engine's `GET /v0/stories/{id}/analysis`, `scenes[]`: each entry carries the scene's
@@ -8,10 +8,6 @@ import { ENGINE_OPTIONAL } from './engine-optional.js'
 const entries = analysis.scenes
 const first = entries[0]
 
-const lookup = {
-  names: [{ id: 'object_lock', name: 'lock' }],
-  lines: new Map([['action_1', 'There is a chain and lock on the door.']]),
-}
 const noLookup = { names: [], lines: new Map() }
 
 describe('sceneAnalysisView reads what Engine sends', () => {
@@ -67,28 +63,41 @@ describe('sceneAnalysisView reads what Engine sends', () => {
   })
 
   it('is absent when the engine sends no analysis', () => {
-    expect(sceneAnalysisView(undefined, lookup)).toBeNull()
+    expect(sceneAnalysisView(undefined, noLookup)).toBeNull()
   })
 })
 
 // The guards' reviews of the model's suggestions, as Engine keeps them under
-// `_pending_suggestions`, trimmed to two that show each outcome.
-const reviewed = {
-  ...first.analysis,
-  _pending_suggestions: [
-    { record_id: 'appear_1', suggestion: 'bind', bind_to: 'object_lock', evidence_event_ids: ['action_1'], kind: 'object appearance', outcome: 'accepted' },
-    { record_id: 'ref_2', suggestion: 'new', bind_to: '', evidence_event_ids: ['action_9'], kind: 'reference', outcome: 'rejected', reason: 'evidence outside this scene' },
-  ],
+// `_pending_suggestions`, untrimmed: the captured scene 54 (index 54, DESMOND'S CAR) holds both
+// an accepted bind and one the guards rejected. Its events are the capture's scene item, keyed
+// by Engine's event ids, and the bind targets are named from Engine's character and location lists.
+const reviewedScene = entries[54]
+const reviewedItem = sceneItems.find((s) => s.id === reviewedScene.sceneId)
+const engineLookup = {
+  names: [...characters.characters, ...locations.locations],
+  lines: new Map((reviewedItem?.events ?? []).map((e) => [e.id, e.text ?? ''])),
 }
 
 describe('sceneAnalysisView suggestions', () => {
   it('lists every reviewed suggestion with its outcome and reason, and its evidence line', () => {
-    const [accepted, rejected] = sceneAnalysisView(reviewed, lookup)?.suggestions ?? []
-    expect(accepted).toMatchObject({ recordId: 'appear_1', kind: 'object appearance', words: 'bind to lock', outcome: 'accepted', reason: '' })
-    expect(accepted.evidence).toEqual(['There is a chain and lock on the door.'])
-    expect(rejected).toMatchObject({ recordId: 'ref_2', words: 'new', outcome: 'rejected', reason: 'evidence outside this scene' })
-    // An event the scene does not hold is named by its id, never dropped.
-    expect(rejected.evidence).toEqual(['action_9'])
+    const suggestions = sceneAnalysisView(reviewedScene.analysis, engineLookup, reviewedScene.madeBy)?.suggestions ?? []
+    expect(suggestions).toHaveLength(reviewedScene.analysis._pending_suggestions.length)
+    const accepted = suggestions.find((s) => s.recordId === 'appear_01M99FP8TFQ8SB1Z27SG000005')
+    expect(accepted).toMatchObject({ kind: 'character appearance', words: 'bind to DESMOND', outcome: 'accepted', reason: '' })
+    expect(accepted?.evidence).toEqual(['Des sits in his car in the hospital parking lot. He been trying to reach Fifth for the last 5 minutes.'])
+    const rejected = suggestions.find((s) => s.recordId === 'appear_01M99FP8TFQ8SB1Z27SG000023')
+    expect(rejected).toMatchObject({
+      kind: 'object appearance',
+      words: "bind to DESMOND'S CAR",
+      outcome: 'rejected',
+      reason: '"location_01M99FM0MGT0ZEFW158Z7JC3T9" is not among the targets offered for this record',
+    })
+    expect(rejected?.evidence).toEqual(['Moments later Jetta is already in the car and their off to the airport.'])
+  })
+
+  it('names an evidence event the host does not hold by its id, never dropping it', () => {
+    const rejected = sceneAnalysisView(reviewedScene.analysis, noLookup)?.suggestions.find((s) => s.recordId === 'appear_01M99FP8TFQ8SB1Z27SG000023')
+    expect(rejected?.evidence).toEqual(['action_01M99FM0PAYBZE33V6WZ9CZ3ZR'])
   })
 })
 

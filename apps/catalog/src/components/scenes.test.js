@@ -12,22 +12,21 @@ import { analysis as engineAnalysis } from '../engine-capture.js'
 // for what it reports and for its empty state; the host's models stay in the app. The
 // SceneAnalysis cases are fed the analysis Khaos Engine serves rather than its view.
 
-// Engine's first captured scene analysis (`GET /v0/stories/{id}/analysis`, `scenes[0]`), with
-// its suggestions trimmed to one the guards rejected.
+// Engine's first captured scene analysis (`GET /v0/stories/{id}/analysis`, `scenes[0]`), as sent.
 const engineScene = engineAnalysis.scenes[0]
-const artifact = {
-  ...engineScene.analysis,
-  _pending_suggestions: [
-    { record_id: 'ref_2', suggestion: 'new', bind_to: '', evidence_event_ids: ['action_9'], kind: 'reference', outcome: 'rejected', reason: 'evidence outside this scene' },
-  ],
-}
+const artifact = engineScene.analysis
+// The first captured scene with a suggestion the guards rejected, as sent.
+const rejectedScene = /** @type {typeof engineScene} */ (
+  engineAnalysis.scenes.find((s) => s.analysis._pending_suggestions.some((p) => p.outcome === 'rejected'))
+)
+const rejection = rejectedScene.analysis._pending_suggestions.find((p) => p.outcome === 'rejected')
 
 describe('SceneAnalysis', () => {
   it('renders a served suggestion with its reason and no control to decide it', () => {
-    render(SceneAnalysis, { props: { analysis: artifact, standing: { state: 'current', reasons: [], details: [] } } })
+    render(SceneAnalysis, { props: { analysis: rejectedScene.analysis, standing: rejectedScene.state } })
     const section = /** @type {HTMLElement} */ (document.querySelector('[data-ui-id^="story.analysis.suggestions"]'))
-    expect(within(section).getByText('evidence outside this scene')).toBeTruthy()
-    expect(within(section).getByText('rejected')).toBeTruthy()
+    expect(within(section).getAllByText(/** @type {string} */ (rejection?.reason)).length).toBeGreaterThan(0)
+    expect(within(section).getAllByText('rejected').length).toBeGreaterThan(0)
     expect(within(section).queryAllByRole('button').filter((b) => !b.getAttribute('aria-expanded'))).toEqual([])
   })
 

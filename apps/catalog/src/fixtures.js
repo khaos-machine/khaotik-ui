@@ -1233,7 +1233,7 @@ const staleSceneId = stalenessData.scenes.find((s) => s.state === 'stale')?.scen
 // its first scene, INT. INDUSTRIAL ARTIST SPACE - DAY, the scene khaosd's capture calls Eviction
 // Notice and Engine titles Eviction and a Call for Help, with the `madeBy` beside it. A suggestion
 // binds to a character or a place, so Engine's character and location lists name the target.
-// Until the scene item moves to Engine, the composition's events carry khaosd's ids, which
+// Its standing is Engine's own, the entry's `state` (current). Until the scene item moves to Engine, the composition's events carry khaosd's ids, which
 // Engine's evidence does not cite, so an evidence line shows its event id.
 const engineEviction = engineAnalysis.scenes[0]
 const engineNames = [...engineCharacters.characters, ...engineLocations.locations]
@@ -1244,7 +1244,7 @@ const evictionDetail = {
   analysis: engineEviction.analysis,
   madeBy: engineEviction.madeBy,
   names: engineNames,
-  standing: sceneStandings[scenesDestination.focus.id],
+  standing: engineEviction.state,
   onselectline: () => {},
 }
 const scenePanes = [
@@ -1263,13 +1263,16 @@ const scenePanes = [
   {
     id: 'scene-analysis', name: 'SceneAnalysis', kind: 'component', section: 'screens', group: 'scenes', component: SceneAnalysis,
     examples: [
-      { label: 'Eviction and a Call for Help (Engine capture)', props: { analysis: engineEviction.analysis, madeBy: engineEviction.madeBy, names: engineNames, standing: sceneStandings[scenesDestination.focus.id] } },
-      // ILLUSTRATIVE (D62, as D74 widened it): every scene in Engine's capture is current, so
-      // the stale state is khaosd's captured standing of another scene, beside Engine's analysis.
-      { label: 'Stale (illustrative: khaosd standing)', props: { analysis: engineEviction.analysis, madeBy: engineEviction.madeBy, names: engineNames, standing: sceneStandings[staleSceneId] } },
+      { label: 'Eviction and a Call for Help (Engine capture)', props: { analysis: engineEviction.analysis, madeBy: engineEviction.madeBy, names: engineNames, standing: engineEviction.state } },
+      // ILLUSTRATIVE (D62, as D74 widened it): every scene in Engine's capture is current, so no
+      // Engine standing is stale. The analysis, `madeBy` and names are Engine's; the standing is
+      // NOT: it is khaosd's captured standing of this same scene (staleness.json), which khaosd
+      // marks stale and Engine's capture marks current.
+      { label: 'Stale (illustrative: khaosd standing)', props: { analysis: engineEviction.analysis, madeBy: engineEviction.madeBy, names: engineNames, standing: sceneStandings[scenesDestination.focus.id] } },
       // ILLUSTRATIVE (D62, as D74 widened it): every scene in Engine's capture carries a
-      // `madeBy`, so a host that passes none is shown by leaving it out. No Made by section.
-      { label: 'No madeBy (illustrative)', props: { analysis: engineEviction.analysis, names: engineNames, standing: sceneStandings[scenesDestination.focus.id] } },
+      // `madeBy`, so a host that passes none is shown by leaving it out: no Made by section.
+      // Everything else is Engine's capture, the standing included.
+      { label: 'No madeBy (illustrative)', props: { analysis: engineEviction.analysis, names: engineNames, standing: engineEviction.state } },
       { label: 'Refused (illustrative)', props: { analysis: null, standing: { state: 'none', refusal: 'scene 2 is not analysed: the nth scene process is not approved; scene analysis stops after scene 1' } } },
       { label: 'Empty', props: { analysis: null } },
     ],
