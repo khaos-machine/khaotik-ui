@@ -11,7 +11,8 @@
   import SectionHeader from './SectionHeader.svelte'
   import SelectableRow from './SelectableRow.svelte'
   import StatusPill from './StatusPill.svelte'
-  import { ARCS, MEASURED, OUTCOMES, VERDICTS, coverageReads, incompleteLabel, journeyName, journeysRead, listItems, namedPoints, pairName, productionFlags, relationshipsRead, shapeReads, timelineTurns, fittingLenses, pacing, journeyLanes, relationshipGraph, rubricRadar } from './lib/story-overview.js'
+  import { ARCS, MEASURED, OUTCOMES, VERDICTS, coverageReads, incompleteLabel, journeyName, journeysRead, laneNoteShows, listItems, namedPoints, pairName, productionFlags, relationshipsRead, shapeReads, timelineTurns, fittingLenses, pacing, journeyLanes, relationshipGraph, rubricRadar } from './lib/story-overview.js'
+  import { namesById } from './lib/analysis-labels.js'
   import StoryTimeline from './internal/StoryTimeline.svelte'
   import RubricRadar from './internal/RubricRadar.svelte'
   import RelationshipGraph from './internal/RelationshipGraph.svelte'
@@ -39,8 +40,9 @@
    * @property {import('./lib/story-overview.js').SectionRead<import('./lib/story-overview.js').StoryStructure>} [structure] The `structure` entry's `analysis` in the same read (Engine 0.4.0).
    * @property {import('./lib/scene-analysis.js').AnalysisMadeBy | null} [structureMadeBy] Who named the turns: the `structure` entry's `madeBy` (Engine 0.4.0). Advanced's shape details name its model, and leave it out without one.
    * @property {import('./lib/story-overview.js').SectionRead<Record<string, any>>} [coverage] The `coverage` entry's `analysis` in the same read (Engine 0.4.0).
-   * @property {import('./lib/story-overview.js').SectionRead<readonly Record<string, any>[]>} [journeys] `GET /api/v1/journeys`'s `journeys`: each character's journey, in story order.
-   * @property {import('./lib/story-overview.js').SectionRead<readonly Record<string, any>[]>} [relationships] `GET /api/v1/relationships`'s `relationships`: each pair, read or skipped.
+   * @property {import('./lib/story-overview.js').SectionRead<readonly Record<string, any>[]>} [journeys] The `journeys` in Khaos Engine's `GET /v0/stories/{id}/analysis`, as sent (Engine 0.4.0): each `{id, name, analysis, madeBy}`, in Engine's order. A journey whose `analysis` is null is not made yet, and gets no row and no lane.
+   * @property {import('./lib/story-overview.js').SectionRead<readonly Record<string, any>[]>} [relationships] The `relationships` in the same read, as sent: each pair `{key, a, b, analysis, madeBy}`, read (a synthesis) or skipped, its ends named through `characterList`.
+   * @property {readonly { id: string, name: string | null }[] | null} [characterList] The `characters` in the same read (Engine 0.4.0): every character, in Engine's order. It names a pair's ends by id and places the relationship graph's nodes. A host must pass it for pairs to render: without it (`undefined` or `null`), the Relationships card says it couldn't read them.
    * @property {boolean} [advanced] Advanced mode: models, confidence, lens scores and warnings.
    * @property {OverviewSelection | null} [selected] The selected turn, character, journey or relationship, including skipped pairs.
    * @property {(item: OverviewSelection) => void} [onselect] Reports the selected entity's original list index.
@@ -53,14 +55,14 @@
    * @property {boolean} [showSceneEntries] Coverage's scene entries.
    * @property {boolean} [showMeasuredStructure] Coverage's Structure measured section.
    * @property {boolean} [showPassStates] A partial or failed journeys or relationships pass (`runs.journeys`, `runs.relationships`), and failed turn naming, each said in its section.
-   * @property {readonly string[]} [sceneOrder] Every scene id in story order, so the journeys can be drawn across the story. Empty: the Journeys card shows its arc count only.
+   * @property {readonly string[]} [sceneOrder] Every scene id in Engine's story order, so the journeys can be drawn across the story: the same read's `scenes[].sceneId`, or `GET /v0/stories/{id}/scenes`. Empty: no lane is drawn, and the Journeys card lists the journeys instead.
    * @property {(sceneId: string) => void} [onRevealScene] Asked with an evidence scene's id from the chosen journey's or pair's detail in its card.
    * @property {boolean} [showEvidenceScenes] Every evidence scene in that detail, as StoryOverviewSide takes it. Off: a journey turning point reveals its first scene only.
    * @property {boolean} [showEmptyResults] Says when nothing was scored or named: "No dimension was scored.", a lens's "Not scored", "No turning points were named.". Off: those parts draw nothing, or "haven't been named yet", as in 0.178.5.
    */
 
   /** @type {Props} */
-  let { title = '', premise = { kind: 'loading' }, structure = { kind: 'loading' }, structureMadeBy = null, coverage = { kind: 'loading' }, journeys = { kind: 'loading' }, relationships = { kind: 'loading' }, advanced = false, selected = null, onselect = undefined, runs = {}, onrun = undefined, onsetbudget = undefined, showSkippedPairs = false, showStructureActs = false, showCoverageActs = false, showSceneEntries = false, showMeasuredStructure = false, showPassStates = false, showEmptyResults = false, sceneOrder = [], onRevealScene = undefined, showEvidenceScenes = false } = $props()
+  let { title = '', premise = { kind: 'loading' }, structure = { kind: 'loading' }, structureMadeBy = null, coverage = { kind: 'loading' }, journeys = { kind: 'loading' }, relationships = { kind: 'loading' }, advanced = false, selected = null, onselect = undefined, runs = {}, onrun = undefined, onsetbudget = undefined, showSkippedPairs = false, showStructureActs = false, showCoverageActs = false, showSceneEntries = false, showMeasuredStructure = false, showPassStates = false, showEmptyResults = false, sceneOrder = [], characterList = null, onRevealScene = undefined, showEvidenceScenes = false } = $props()
 
   const LOADING = "Reading this story's analyses…"
   /** @param {Sourced | undefined} f */
@@ -75,10 +77,14 @@
   const flags = $derived(productionFlags(report))
   const characters = $derived((report?.characters ?? []).map((/** @type {Record<string, any>} */ c, /** @type {number} */ index) => ({ index, name: c.name, sceneCount: c.sceneCount, dialogueWeight: c.dialogueWeight?.value })))
   const journeyList = $derived(journeys.kind === 'loaded' && journeysRead(journeys.data) ? journeys.data : null)
-  const pairList = $derived(relationships.kind === 'loaded' && relationshipsRead(relationships.data) ? relationships.data : null)
+  /** Whether any journey is made: one not made yet is not listed, so none made reads as none yet. */
+  const listed = $derived(!!journeyList?.some((j) => j.analysis))
+  // A pair names its ends by id, so without the list of characters it cannot be read.
+  const pairList = $derived(relationships.kind === 'loaded' && characterList != null && relationshipsRead(relationships.data) ? relationships.data : null)
+  const nameOf = $derived(namesById(characterList ?? []))
   const readPairs = $derived((pairList ?? []).map((/** @type {Record<string, any>} */ r, /** @type {number} */ index) => ({ ...r, index })).filter((r) => r.analysis.synthesis))
-  const pairGraph = $derived(relationshipGraph(pairList ?? []))
-  /** The pair whose detail the Relationships card shows, by its index in the list; -1 shows the stats. */
+  const pairGraph = $derived(relationshipGraph(pairList ?? [], characterList ?? []))
+  /** The pair whose detail the Relationships card shows, by its index in the list; -1 shows the guidance. */
   let shownPair = $state(-1)
   const togglePair = (/** @type {number} */ index) => (shownPair = shownPair === index ? -1 : index)
   /** A row in the drawer: choose its pair, then bring the panel showing it into view. @param {number} index */
@@ -86,26 +92,20 @@
     togglePair(index)
     document.getElementById(`${uid}-pair`)?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
   }
+  // K, 2026-12-08: "Show every lane", and "Keep the 11-14 rule" for a journey with nothing to draw.
   const lanes = $derived(journeyList ? journeyLanes(journeyList, sceneOrder) : [])
-  /** The journey whose detail the Journeys card shows, by its index in the list; -1 shows the stats. */
+  // K, 2026-12-08: "Yes, a short note", on a yes-or-no check that counts nothing (frame revision 8).
+  const laneNote = $derived(journeyList ? laneNoteShows(journeyList, lanes) : false)
+  /** The journey whose detail the Journeys card shows, by its index in the list; -1 shows the guidance. */
   let shownJourney = $state(-1)
   const toggleJourney = (/** @type {number} */ index) => (shownJourney = shownJourney === index ? -1 : index)
-  // Operator, 2026-11-14: "hide unfinished by default"; the Arcs stat's unfinished count shows them.
-  let showUnfinished = $state(false)
-  const drawnLanes = $derived(showUnfinished ? lanes : lanes.filter((l) => l.arc !== 'incomplete'))
-  const unfinishedCount = $derived((journeyList ?? []).filter((j) => j.journey.arc_quality === 'incomplete').length)
-  /** A row in the drawer: choose its journey, showing its lane if hidden, then bring the panel showing it into view. @param {number} index */
+  /** A row: choose its journey, then bring the panel showing it into view. @param {number} index */
   function showJourneyRow(index) {
-    if (journeyList?.[index]?.journey.arc_quality === 'incomplete') showUnfinished = true
     toggleJourney(index)
     document.getElementById(`${uid}-journey`)?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
   }
-  const mostTurns = $derived(lanes.reduce((/** @type {import('./lib/story-overview.js').JourneyLane | null} */ a, l) => (!a || l.points.length > a.points.length ? l : a), null))
-  const longest = $derived(lanes.reduce((/** @type {import('./lib/story-overview.js').JourneyLane | null} */ a, l) => (!a || l.to - l.from > a.to - a.from ? l : a), null))
   /** The cards whose list opens as a drawer inside them, toggled at their foot. */
   const DRAWERS = ['journeys', 'relationships']
-  /** The read pair with the most evidence scenes. */
-  const strongest = $derived(pairGraph.edges.reduce((/** @type {import('./lib/story-overview.js').GraphEdge | null} */ a, e) => (!a || e.scenes > a.scenes ? e : a), null))
   const skippedPairs = $derived((pairList ?? []).map((/** @type {Record<string, any>} */ r, /** @type {number} */ index) => ({ ...r, index })).filter((r) => r.analysis.skip))
   /** @typedef {'coverage' | 'characters' | 'production' | 'journeys' | 'relationships'} Panel */
   /** The panels in grid order, by their titles; the titles the outline names them by. @type {Readonly<Record<Panel, string>>} */
@@ -118,20 +118,13 @@
     coverage: !!report,
     characters: characters.length > 0,
     production: !!(report && flags),
-    journeys: !!journeyList?.length,
+    // With no lane drawn, the rows are already the card's figure, so there is no drawer to open.
+    journeys: listed && lanes.length > 0,
     relationships: !!pairList?.length && (readPairs.length > 0 || showSkippedPairs || advanced),
   })
   /** The characters' summary: the five with the most dialogue. */
   const topCharacters = $derived([...characters].sort((a, b) => (b.dialogueWeight ?? 0) - (a.dialogueWeight ?? 0)).slice(0, 5))
   const topWeight = $derived(topCharacters[0]?.dialogueWeight ?? 0)
-  /** The journeys' summary: how many of each arc, in the arcs' order, e.g. "2 complete arcs · 1 unfinished arc". */
-  const arcCounts = $derived(
-    Object.keys(ARCS)
-      .map((arc) => ({ arc, n: (journeyList ?? []).filter((j) => j.journey.arc_quality === arc).length, label: ARCS[arc].toLowerCase() }))
-      .filter((a) => a.n > 0)
-      .map((a) => ({ arc: a.arc, text: `${a.n} ${a.label}${a.n === 1 ? '' : 's'}` })),
-  )
-  const arcTally = $derived(arcCounts.map((a) => a.text).join(' · '))
   const madeOn = $derived(
     report?.generatedAt ? new Date(report.generatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '',
   )
@@ -529,21 +522,28 @@
 {#snippet journeysSummary()}
   {@render pass('journeys')}
   {#if journeys.kind === 'loading'}{@render none(LOADING)}
-  {:else if journeys.kind === 'missing' || (journeyList && !journeyList.length)}{@render none('No character journeys yet.', journeys.kind === 'missing' ? journeys.reason : '')}
+  {:else if journeys.kind === 'missing' || (journeyList && !listed)}{@render none('No character journeys yet.', journeys.kind === 'missing' ? journeys.reason : '')}
   {:else if journeys.kind === 'failed' || !journeyList}{@render line("Khaos couldn't read this story's journeys.", journeys.kind === 'failed' ? journeys.message : '')}
-  {:else if !lanes.length && shownJourney === -1}
-    <p class="ui-story-overview__line">{arcTally}</p>
   {:else}
-    <!-- Operator, 2026-11-14: Journeys as Relationships: its own row, the lanes beside a panel that
-         shows the stats by default and the chosen journey's detail. With no lane to draw, a journey
-         chosen in the list still shows its detail, alone. -->
-    {@const shown = journeyList[shownJourney]}
-    <div class="ui-story-overview__split" class:ui-story-overview__split--wide={lanes.length} class:ui-story-overview__split--alone={!lanes.length}>
-      {#if lanes.length}<div class="ui-story-overview__split-figure"><JourneyLanes lanes={drawnLanes} selected={shownJourney} onselect={toggleJourney} /></div>{/if}
+    <!-- Operator, 2026-11-14: Journeys as Relationships: its own row, the lanes beside a column that
+         shows the chosen journey's detail. K, 2026-12-08: the stat rows are hidden until Engine
+         counts ("Hide the stat rows"); the column is there from the first render and holds one line
+         of guidance until a lane is chosen ("One line of guidance (Recommended)"); and with no lane
+         to draw, the journeys' rows take the lanes' place ("The journey rows (Recommended)"). -->
+    {@const shown = journeyList[shownJourney]?.analysis ? journeyList[shownJourney] : undefined}
+    <div class="ui-story-overview__split ui-story-overview__split--wide">
+      <div class="ui-story-overview__split-figure">
+        {#if lanes.length}
+          <JourneyLanes {lanes} selected={shownJourney} onselect={toggleJourney} />
+          {#if laneNote}<p class="ui-story-overview__none">A journey with one scene and no turning point gets no lane. It's still in the list under Show all.</p>{/if}
+        {:else}
+          {@render journeyRows()}
+        {/if}
+      </div>
       <div id="{uid}-journey" class="ui-story-overview__split-side" aria-live="polite">
         {#if shown}
-          {@const j = shown.journey}
-          <h4 class="ui-story-overview__pair-name">{journeyName(shown.character)}</h4>
+          {@const j = shown.analysis}
+          <h4 class="ui-story-overview__pair-name">{journeyName(shown)}</h4>
           <StatusPill text={ARCS[j.arc_quality]} />
           {#each [['Starts', j.beginning_state], ['Changes', j.emotional_progression], ['Ends', j.final_state]] as [label, text] (label)}
             <div class="ui-story-overview__arc" role="group" aria-label={label}><span class="ui-story-overview__label">{label}</span><p class="ui-story-overview__line">{text}</p></div>
@@ -551,24 +551,8 @@
           {@render entries('Turning points', j.turning_points.map((/** @type {{ description: string, evidence_scene_ids?: string[] }} */ t) => ({ text: t.description, scenes: showEvidenceScenes ? (t.evidence_scene_ids ?? []) : (t.evidence_scene_ids ?? []).slice(0, 1) })))}
           {@render entries('Relationships', j.relationship_evolution.map((/** @type {{ counterpart: string, trajectory: string, evidence_scene_ids?: string[] }} */ r) => ({ text: `${r.counterpart}: ${r.trajectory}`, scenes: showEvidenceScenes ? (r.evidence_scene_ids ?? []) : [] })))}
           {@render evidenceScenes(j.evidence_scene_ids)}
-        {:else}
-          <div class="ui-story-overview__stats">
-            {#if unfinishedCount}
-              <PropertyRow label="Arcs">
-                <span class="ui-story-overview__arcs">
-                  {#each arcCounts as a, i (a.arc)}
-                    {#if i}<span aria-hidden="true">·</span>{/if}
-                    {#if a.arc === 'incomplete'}
-                      <Button variant="secondary" title={showUnfinished ? 'Hide unfinished lanes' : 'Show unfinished lanes'} onclick={() => (showUnfinished = !showUnfinished)}>{a.text}</Button>
-                    {:else}<span>{a.text}</span>{/if}
-                  {/each}
-                </span>
-              </PropertyRow>
-            {:else}<PropertyRow label="Arcs" value={arcTally} />{/if}
-            <PropertyRow label="Journeys read" value={journeyList.length} />
-            {#if mostTurns}<PropertyRow label="Most turning points" value="{mostTurns.name} · {mostTurns.points.length}" />{/if}
-            {#if longest}<PropertyRow label="Longest journey" value={longest.name} />{/if}
-          </div>
+        {:else if lanes.length}
+          {@render none('Choose a lane to read that journey.')}
         {/if}
       </div>
     </div>
@@ -576,10 +560,17 @@
 {/snippet}
 
 {#snippet journeysDetail()}
-  {#each journeyList ?? [] as j, i (j.character.id)}
-    <SelectableRow title={journeyName(j.character)} subtitle="Ends: {j.journey.final_state}" selected={shownJourney === i} onclick={() => showJourneyRow(i)}>
-      {#snippet trailing()}<StatusPill text={ARCS[j.journey.arc_quality]} />{/snippet}
-    </SelectableRow>
+  {@render journeyRows()}
+{/snippet}
+
+<!-- Each journey Engine has made, as a row; one not made yet has none. A row's index is the entry's in Engine's list. -->
+{#snippet journeyRows()}
+  {#each journeyList ?? [] as j, i (j.id)}
+    {#if j.analysis}
+      <SelectableRow title={journeyName(j)} subtitle="Ends: {j.analysis.final_state}" selected={shownJourney === i} onclick={() => showJourneyRow(i)}>
+        {#snippet trailing()}<StatusPill text={ARCS[j.analysis.arc_quality]} />{/snippet}
+      </SelectableRow>
+    {/if}
   {/each}
 {/snippet}
 
@@ -589,14 +580,16 @@
   {:else if relationships.kind === 'missing' || (pairList && !pairList.length)}{@render none('No relationships have been read yet.', relationships.kind === 'missing' ? relationships.reason : '')}
   {:else if relationships.kind === 'failed' || !pairList}{@render line("Khaos couldn't read this story's relationships.", relationships.kind === 'failed' ? relationships.message : '')}
   {:else if readPairs.length}
-    <!-- Operator, 2026-11-14: the card takes its own row, the graph beside a panel that shows the
-         stats by default and the detail of the relationship once a line is chosen. -->
+    <!-- Operator, 2026-11-14: the card takes its own row, the graph beside a column that shows the
+         detail of the relationship once a line is chosen. K, 2026-12-08: the stat rows are hidden
+         until Engine counts ("Hide the stat rows"), and the column holds one line of guidance until a
+         line is chosen ("One line of guidance (Recommended)"). The graph keeps its 460px cap. -->
     {@const shown = [...readPairs, ...skippedPairs].find((r) => r.index === shownPair)}
     <div class="ui-story-overview__split">
-      <div class="ui-story-overview__split-figure"><RelationshipGraph graph={pairGraph} selected={shownPair} onselect={togglePair} /></div>
+      <div class="ui-story-overview__split-figure ui-story-overview__split-figure--graph"><RelationshipGraph graph={pairGraph} selected={shownPair} onselect={togglePair} /></div>
       <div id="{uid}-pair" class="ui-story-overview__split-side" aria-live="polite">
         {#if shown?.analysis.skip}
-          <h4 class="ui-story-overview__pair-name">{pairName(shown.characters)}</h4>
+          <h4 class="ui-story-overview__pair-name">{pairName(shown, nameOf)}</h4>
           <StatusPill text="Skipped" tone="skipped" />
           <p class="ui-story-overview__line">{shown.analysis.skip.reason}</p>
           <div class="ui-story-overview__stats">
@@ -605,7 +598,7 @@
           </div>
         {:else if shown}
           {@const s = shown.analysis.synthesis}
-          <h4 class="ui-story-overview__pair-name">{pairName(shown.characters)}</h4>
+          <h4 class="ui-story-overview__pair-name">{pairName(shown, nameOf)}</h4>
           <StatusPill text={s.relationship_type} />
           <p class="ui-story-overview__line">{s.trajectory}</p>
           {#each [['Beginning', s.relationship_arc.beginning], ['Middle', s.relationship_arc.middle], ['End', s.relationship_arc.end]] as [label, text] (label)}
@@ -616,13 +609,7 @@
           {@render list('Conflict patterns', s.conflict_patterns)}
           {@render evidenceScenes(s.evidence_scene_ids)}
         {:else}
-          <div class="ui-story-overview__stats">
-            <PropertyRow label="Pairs read" value={readPairs.length} />
-            {#if skippedPairs.length}<PropertyRow label="Skipped" value={skippedPairs.length} />{/if}
-            <PropertyRow label="Characters paired" value={pairGraph.nodes.length} />
-            <PropertyRow label="Most connected" value="{pairGraph.nodes[0].name} · {pairGraph.nodes[0].pairs} {pairGraph.nodes[0].pairs === 1 ? 'pair' : 'pairs'}" />
-            {#if strongest}<PropertyRow label="Most evidence" value="{strongest.name} · {strongest.scenes}" />{/if}
-          </div>
+          {@render none('Choose a line to read that relationship.')}
         {/if}
       </div>
     </div>
@@ -632,20 +619,21 @@
 {/snippet}
 
 {#snippet relationshipsDetail()}
-  {#each readPairs as r (r.pairKey)}
+  {#each readPairs as r (r.key)}
     <!-- The type is free text and often long, so it is the row's second line, not a pill; the trajectory is in the panel. -->
-    <SelectableRow title={pairName(r.characters)} subtitle={r.analysis.synthesis.relationship_type} selected={shownPair === r.index} onclick={() => showRow(r.index)} />
+    <SelectableRow title={pairName(r, nameOf)} subtitle={r.analysis.synthesis.relationship_type} selected={shownPair === r.index} onclick={() => showRow(r.index)} />
   {/each}
   {#if showSkippedPairs && skippedPairs.length}
-    <!-- Operator, 2026-11-14: skipped pairs out of the list, folded beneath it by default. -->
-    <InspectorSection title="Skipped" count={skippedPairs.length} collapsed uiId="story.overview.relationships-skipped">
-      {#each skippedPairs as r (r.pairKey)}
-        <SelectableRow title={pairName(r.characters)} subtitle={r.analysis.skip.reason} selected={shownPair === r.index} onclick={() => showRow(r.index)} />
+    <!-- Operator, 2026-11-14: skipped pairs out of the list, folded beneath it by default. With no
+         count: it counts a filtered list (frame decision 5). -->
+    <InspectorSection title="Skipped" collapsed uiId="story.overview.relationships-skipped">
+      {#each skippedPairs as r (r.key)}
+        <SelectableRow title={pairName(r, nameOf)} subtitle={r.analysis.skip.reason} selected={shownPair === r.index} onclick={() => showRow(r.index)} />
       {/each}
     </InspectorSection>
   {:else if advanced && skippedPairs.length}
     <InspectorSection title="Show details" collapsed uiId="story.overview.relationships-details">
-      <ul class="ui-story-overview__list">{#each skippedPairs as r (r.pairKey)}<li>{pairName(r.characters)}: {r.analysis.skip.reason}</li>{/each}</ul>
+      <ul class="ui-story-overview__list">{#each skippedPairs as r (r.key)}<li>{pairName(r, nameOf)}: {r.analysis.skip.reason}</li>{/each}</ul>
     </InspectorSection>
   {/if}
 {/snippet}
@@ -728,13 +716,7 @@
     grid-template-columns: repeat(auto-fill, minmax(calc(var(--spacing-2xl) * 5), 1fr));
     gap: var(--spacing-sm);
   }
-  /* Relationships takes a row of its own: the graph, and beside it the stats or the chosen pair. */
-  .ui-story-overview__arcs {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--spacing-2xs);
-  }
+  /* Journeys and Relationships take a row each: the figure, and beside it the chosen item. */
   .ui-story-overview__panel--journeys,
   .ui-story-overview__panel--relationships {
     grid-column: 1 / -1;
@@ -749,8 +731,9 @@
   .ui-story-overview__split--wide {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
-  .ui-story-overview__split--alone {
-    grid-template-columns: minmax(0, 1fr);
+  /* The graph keeps the template's column width in every state and at every container width. */
+  .ui-story-overview__split-figure--graph {
+    max-width: 460px;
   }
   .ui-story-overview__drawer {
     margin-top: var(--spacing-xs);
@@ -782,7 +765,7 @@
   .ui-story-overview__arc .ui-story-overview__line {
     margin: 0;
   }
-  /* On a narrow panel the stats or pair sit under the graph. */
+  /* On a narrow panel the guidance or the chosen item sits under the figure. */
   @container (max-width: 640px) {
     .ui-story-overview__split {
       grid-template-columns: minmax(0, 1fr);

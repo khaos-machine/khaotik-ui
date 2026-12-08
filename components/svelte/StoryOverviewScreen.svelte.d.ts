@@ -33,6 +33,17 @@ declare const StoryOverviewScreen: import("svelte").Component<{
      */
     relationships?: import("./lib/story-overview.js").SectionRead<readonly Record<string, any>[]>;
     /**
+     * As StoryOverview and StoryOverviewSide take it: the `/analysis` body's `characters`. Pass it, or no pair renders.
+     */
+    characterList?: readonly {
+        id: string;
+        name: string | null;
+    }[] | null;
+    /**
+     * As StoryOverview takes it: every scene id in Engine's story order. Pass it, or no lane is drawn.
+     */
+    sceneOrder?: readonly string[];
+    /**
      * Advanced mode, as StoryOverview and StoryOverviewSide take it.
      */
     advanced?: boolean;
@@ -86,6 +97,17 @@ type Props = {
      * As StoryOverview takes it.
      */
     relationships?: import("./lib/story-overview.js").SectionRead<readonly Record<string, any>[]>;
+    /**
+     * As StoryOverview and StoryOverviewSide take it: the `/analysis` body's `characters`. Pass it, or no pair renders.
+     */
+    characterList?: readonly {
+        id: string;
+        name: string | null;
+    }[] | null;
+    /**
+     * As StoryOverview takes it: every scene id in Engine's story order. Pass it, or no lane is drawn.
+     */
+    sceneOrder?: readonly string[];
     /**
      * Advanced mode, as StoryOverview and StoryOverviewSide take it.
      */

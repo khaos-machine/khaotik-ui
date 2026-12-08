@@ -7,7 +7,9 @@ import captured from '../data/story-overview.json'
 
 // Schema-shaped regression inputs, not captured story facts. KSPD go/kspdprotocol/v0.136.1:
 // analysis/structure.schema.json $defs.act; coverage-report.schema.json $defs.actSummary/sceneCard;
-// analysis/character-journey.schema.json relationship_evolution.
+// analysis/character-journey.schema.json relationship_evolution. Journeys and pairs in Khaos
+// Engine's shape (`GET /v0/stories/{id}/analysis`, Engine 0.4.0): `{id, name, analysis}` and
+// `{key, a, b, analysis}`, the pair's ends named through `characterList`.
 const loaded = (data) => ({ kind: 'loaded', data })
 const report = captured['coverage/report']
 const sceneIds = ['scene_01AAAAAAAAAAAAAAAAAAAAAAAA', 'scene_01BBBBBBBBBBBBBBBBBBBBBBBB']
@@ -25,9 +27,10 @@ const synthesis = {
 }
 const skip = { reason: 'co-appearance weight 1 is below the minimum of 2', weight: 1, min_weight: 2 }
 const pairs = [
-  { pairKey: 'read', characters, analysis: { synthesis } },
-  { pairKey: 'skipped', characters: [characters[1], characters[0]], analysis: { skip } },
+  { key: 'read', a: characters[0].id, b: characters[1].id, analysis: { synthesis } },
+  { key: 'skipped', a: characters[1].id, b: characters[0].id, analysis: { skip } },
 ]
+const mayaJourney = { ...characters[0], analysis: journey }
 const region = (name) => within(screen.getByRole('region', { name }))
 // Opens a dashboard panel's full detail beneath the grid (operator, 2026-11-10: "Expand in place").
 const showAll = (name) => fireEvent.click(screen.getByRole('button', { name: `Show all: ${name}` }))
@@ -43,13 +46,13 @@ async function revealEvery(scope, callback) {
 describe('complete Overview results', () => {
   it('gap 1: reveals every evidence scene for a journey turning point', async () => {
     const onRevealScene = vi.fn()
-    render(StoryOverviewSide, { journeys: loaded([{ character: characters[0], journey }]), selected: { kind: 'journey', index: 0 }, onRevealScene, showEvidenceScenes: true })
+    render(StoryOverviewSide, { journeys: loaded([mayaJourney]), selected: { kind: 'journey', index: 0 }, onRevealScene, showEvidenceScenes: true })
     await revealEvery(region('Turning points'), onRevealScene)
   })
 
   it('gap 2: renders each relationship evolution with all its evidence', async () => {
     const onRevealScene = vi.fn()
-    render(StoryOverviewSide, { journeys: loaded([{ character: characters[0], journey }]), selected: { kind: 'journey', index: 0 }, onRevealScene, showEvidenceScenes: true })
+    render(StoryOverviewSide, { journeys: loaded([mayaJourney]), selected: { kind: 'journey', index: 0 }, onRevealScene, showEvidenceScenes: true })
     expect(region('Relationships').getByText('THEO')).toBeVisible()
     expect(region('Relationships').getByText('Rivals to partners')).toBeVisible()
     await revealEvery(region('Relationships'), onRevealScene)
@@ -57,7 +60,7 @@ describe('complete Overview results', () => {
 
   it('gap 3: reveals every synthesis evidence scene even without turning points', async () => {
     const onRevealScene = vi.fn()
-    render(StoryOverviewSide, { relationships: loaded(pairs), selected: { kind: 'relationship', index: 0 }, onRevealScene, showEvidenceScenes: true })
+    render(StoryOverviewSide, { relationships: loaded(pairs), characterList: characters, selected: { kind: 'relationship', index: 0 }, onRevealScene, showEvidenceScenes: true })
     await revealEvery(region('Evidence scenes'), onRevealScene)
   })
 
@@ -98,7 +101,7 @@ describe('complete Overview results', () => {
 
   // Operator, 2026-11-14: skipped pairs fold beneath the list, and a row is chosen in the card.
   it('gap 6: chooses a skipped pair from the folded list and shows its reason in the card', async () => {
-    const view = render(StoryOverview, { relationships: loaded(pairs), showSkippedPairs: true })
+    const view = render(StoryOverview, { relationships: loaded(pairs), characterList: characters, showSkippedPairs: true })
     await showAll('Relationships')
     await fireEvent.click(region('Relationships').getByRole('button', { name: /^Skipped/ }))
     const row = region('Relationships').getByRole('button', { name: 'THEO and MAYA' })
@@ -108,7 +111,7 @@ describe('complete Overview results', () => {
     expect(card.getByRole('heading', { name: 'THEO and MAYA' })).toBeVisible()
     expect(card.getByRole('group', { name: 'Co-appearance weight' })).toHaveAccessibleDescription('1')
     view.unmount()
-    render(StoryOverviewSide, { relationships: loaded(pairs), selected: { kind: 'relationship', index: 1 }, showSkippedPairs: true })
+    render(StoryOverviewSide, { relationships: loaded(pairs), characterList: characters, selected: { kind: 'relationship', index: 1 }, showSkippedPairs: true })
     expect(screen.getByRole('heading', { name: 'THEO and MAYA' })).toBeVisible()
     expect(screen.getByText(skip.reason)).toBeVisible()
     expect(screen.getByRole('group', { name: 'Co-appearance weight' })).toHaveAccessibleDescription('1')

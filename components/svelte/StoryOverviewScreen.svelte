@@ -32,6 +32,8 @@
    * @property {import('./lib/story-overview.js').SectionRead<Record<string, any>>} [coverage] As StoryOverview takes it.
    * @property {import('./lib/story-overview.js').SectionRead<readonly Record<string, any>[]>} [journeys] As StoryOverview takes it.
    * @property {import('./lib/story-overview.js').SectionRead<readonly Record<string, any>[]>} [relationships] As StoryOverview takes it.
+   * @property {readonly { id: string, name: string | null }[] | null} [characterList] As StoryOverview and StoryOverviewSide take it: the `/analysis` body's `characters`. Pass it, or no pair renders.
+   * @property {readonly string[]} [sceneOrder] As StoryOverview takes it: every scene id in Engine's story order. Pass it, or no lane is drawn.
    * @property {boolean} [advanced] Advanced mode, as StoryOverview and StoryOverviewSide take it.
    * @property {import('svelte').ComponentProps<typeof StoryOverviewStrip> | null} [strip] The strip's props; null draws no strip.
    * @property {OverviewSelection | null} [selected] The selected turn, character, journey or relationship. Bindable.
@@ -49,6 +51,8 @@
     coverage = { kind: 'loading' },
     journeys = { kind: 'loading' },
     relationships = { kind: 'loading' },
+    characterList = null,
+    sceneOrder = [],
     advanced = false,
     strip = null,
     selected = $bindable(null),
@@ -112,12 +116,12 @@
         {/if}
       </div>
       <div class="ui-story-overview-screen__document" bind:this={documentPane}>
-        <StoryOverview {title} {premise} {structure} {structureMadeBy} {coverage} {journeys} {relationships} {advanced} {selected} onselect={select} {onRevealScene} />
+        <StoryOverview {title} {premise} {structure} {structureMadeBy} {coverage} {journeys} {relationships} {characterList} {sceneOrder} {advanced} {selected} onselect={select} {onRevealScene} />
       </div>
       {#if selected}
         <div class="ui-story-overview-screen__side">
           <div class="ui-story-overview-screen__close"><Button variant="tool" icon="x" onclick={() => select(null)}>Close</Button></div>
-          <StoryOverviewSide {structure} {coverage} {journeys} {relationships} {advanced} {selected} {onRevealScene} />
+          <StoryOverviewSide {structure} {coverage} {journeys} {relationships} {characterList} {advanced} {selected} {onRevealScene} />
         </div>
       {/if}
     </div>

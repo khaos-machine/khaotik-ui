@@ -6,9 +6,10 @@ import StoryOverviewSide from '@khaos-machine/khaotik-ui/components/svelte/Story
 import { journeyLanes, relationshipGraph } from '@khaos-machine/khaotik-ui/components/svelte/lib/story-overview.js'
 
 // The Overview's journeys and relationships (khaos.machine docs/designs/2026-10-24-stage3-
-// analysis-display.md, "Revision 2026-10-25: journeys and relationships"). The reads are shaped as
-// khaosd's GET /api/journeys and GET /api/relationships answer them (khaos-manager#1058): each
-// character with the story's name for it, null when the story no longer has that character.
+// analysis-display.md, "Revision 2026-10-25: journeys and relationships"). Schema-shaped inputs in
+// Khaos Engine's shape (`GET /v0/stories/{id}/analysis`, Engine 0.4.0; plan revision 5, A4): a
+// journey is the character itself, `{id, name, analysis}`, its name null when the story no longer
+// has that character; a pair is `{key, a, b, analysis}`, its ends named through `characterList`.
 
 const loaded = (data) => ({ kind: 'loaded', data })
 const region = (name) => screen.getByRole('region', { name })
@@ -32,10 +33,11 @@ const journey = (over = {}) => ({
   evidence_scene_ids: ['scene_3', 'scene_5'],
   ...over,
 })
+const GONE_CHARACTER = { id: 'character_gone', name: null }
 const journeys = [
-  { character: THEO, journey: journey({ arc_quality: 'incomplete', final_state: 'He is still waiting.' }) },
-  { character: MAYA, journey: journey() },
-  { character: { id: 'character_gone', name: null }, journey: journey({ arc_quality: 'ambiguous' }) },
+  { ...THEO, analysis: journey({ arc_quality: 'incomplete', final_state: 'He is still waiting.' }), madeBy: null },
+  { ...MAYA, analysis: journey(), madeBy: null },
+  { ...GONE_CHARACTER, analysis: journey({ arc_quality: 'ambiguous' }), madeBy: null },
 ]
 
 const synthesis = {
@@ -49,10 +51,11 @@ const synthesis = {
   confidence: 'medium',
 }
 const relationships = [
-  { pairKey: 'character_a__character_b', characters: [MAYA, THEO], analysis: { synthesis } },
-  { pairKey: 'character_a__character_gone', characters: [MAYA, { id: 'character_gone', name: null }], analysis: { skip: { reason: 'co-appearance weight 1 is below the minimum of 2', weight: 1, min_weight: 2 } } },
+  { key: 'character_a__character_b', a: MAYA.id, b: THEO.id, analysis: { synthesis }, madeBy: null },
+  { key: 'character_a__character_gone', a: MAYA.id, b: GONE_CHARACTER.id, analysis: { skip: { reason: 'co-appearance weight 1 is below the minimum of 2', weight: 1, min_weight: 2 } }, madeBy: null },
 ]
-const base = { journeys: loaded(journeys), relationships: loaded(relationships) }
+const characterList = [MAYA, THEO, GONE_CHARACTER]
+const base = { journeys: loaded(journeys), relationships: loaded(relationships), characterList }
 const SCENES = ['scene_1', 'scene_2', 'scene_3', 'scene_4', 'scene_5', 'scene_6', 'scene_7']
 
 describe('StoryOverview journeys', () => {
@@ -73,12 +76,12 @@ describe('StoryOverview journeys', () => {
   })
 
   it('says when there are none, when the read failed, and fails on an arc it has no label for', () => {
-    const { unmount } = render(StoryOverview, { props: { journeys: loaded([]), relationships: loaded([]) } })
+    const { unmount } = render(StoryOverview, { props: { journeys: loaded([]), relationships: loaded([]), characterList } })
     expect(within(panel('Journeys')).getByText('No character journeys yet.')).toBeVisible()
     expect(within(panel('Relationships')).getByText('No relationships have been read yet.')).toBeVisible()
     unmount()
-    const odd = [{ character: MAYA, journey: journey({ arc_quality: 'heroic' }) }]
-    render(StoryOverview, { props: { journeys: loaded(odd), relationships: { kind: 'failed', message: 'JOURNEYS_UNREADABLE' } } })
+    const odd = [{ ...MAYA, analysis: journey({ arc_quality: 'heroic' }) }]
+    render(StoryOverview, { props: { journeys: loaded(odd), relationships: { kind: 'failed', message: 'JOURNEYS_UNREADABLE' }, characterList } })
     expect(within(panel('Journeys')).getByText("Khaos couldn't read this story's journeys.")).toBeVisible()
     expect(within(panel('Relationships')).getByText("Khaos couldn't read this story's relationships.")).toBeVisible()
   })
@@ -156,30 +159,29 @@ describe('StoryOverviewSide journeys and relationships', () => {
   })
 })
 
-// Operator, 2026-11-14: Journeys and Relationships each take a row: a figure beside a panel that shows
-// the stats by default and the chosen item's detail, with the list in a drawer closed by default.
+// Operator, 2026-11-14: Journeys and Relationships each take a row: a figure beside a column that
+// shows the chosen item's detail, with the list in a drawer closed by default. K, 2026-12-08: the
+// stat rows are hidden ("Hide the stat rows"), every lane is drawn ("Show every lane"), and the
+// column holds one line of guidance until something is chosen ("One line of guidance").
 describe('StoryOverview Journeys lanes', () => {
   const lanes = () => within(screen.getByRole('group', { name: 'Journey lanes' })).getAllByRole('button').map((b) => b.getAttribute('aria-label'))
-  const GONE = 'A character no longer in this story, unclear arc, 1 turning point'
+  const GONE = 'A character no longer in this story, unclear arc'
 
-  // "hide unfinished by default"; the Arcs stat's unfinished count shows them. A journey with nothing to
-  // draw (no turning point, one place) is left out of the lanes and kept in the list.
-  it('hides unfinished lanes until their count is pressed, and leaves out a lane with nothing to draw', async () => {
-    const flat = { character: { id: 'character_c', name: 'NOOR' }, journey: journey({ arc_quality: 'incomplete', turning_points: [], relationship_evolution: [], evidence_scene_ids: ['scene_4'] }) }
+  // A journey with nothing to draw (no turning point, one place) is left out of the lanes and kept
+  // in the list ("Keep the 11-14 rule").
+  it('draws every lane, unfinished ones included, with no control to hide them, and leaves out a lane with nothing to draw', async () => {
+    const flat = { id: 'character_c', name: 'NOOR', analysis: journey({ arc_quality: 'incomplete', turning_points: [], relationship_evolution: [], evidence_scene_ids: ['scene_4'] }) }
     render(StoryOverview, { props: { ...base, journeys: loaded([...journeys, flat]), sceneOrder: SCENES } })
-    expect(lanes()).toEqual(['MAYA, complete arc, 1 turning point', GONE])
-    const unfinished = screen.getByRole('button', { name: '2 unfinished arcs' })
-    await fireEvent.click(unfinished)
-    expect(lanes()).toEqual(['THEO, unfinished arc, 1 turning point', 'MAYA, complete arc, 1 turning point', GONE])
-    await fireEvent.click(unfinished)
-    expect(lanes()).toEqual(['MAYA, complete arc, 1 turning point', GONE])
+    expect(lanes()).toEqual(['THEO, unfinished arc', 'MAYA, complete arc', GONE])
+    expect(screen.queryByRole('button', { name: /^\d+ unfinished arcs?$/ })).toBeNull()
     expect(await open('Journeys')).toHaveTextContent('NOOR')
   })
 
-  it('shows a chosen lane\'s journey in the card, and the stats again when it is chosen again', async () => {
+  it("shows a chosen lane's journey in the card, and the guidance again when it is chosen again", async () => {
     render(StoryOverview, { props: { ...base, sceneOrder: SCENES } })
     const card = within(panel('Journeys'))
-    expect(card.getByRole('group', { name: 'Journeys read' })).toHaveAccessibleDescription('3')
+    expect(card.getByText('Choose a lane to read that journey.')).toBeVisible()
+    expect(card.queryByRole('group', { name: 'Journeys read' })).toBeNull()
     const maya = screen.getByRole('button', { name: /^MAYA,/ })
     await fireEvent.click(maya)
     expect(maya).toHaveAttribute('aria-pressed', 'true')
@@ -187,10 +189,10 @@ describe('StoryOverview Journeys lanes', () => {
     expect(card.getByText('She takes the loan.')).toBeVisible()
     await fireEvent.click(maya)
     expect(card.queryByRole('heading', { name: 'MAYA' })).toBeNull()
-    expect(card.getByRole('group', { name: 'Journeys read' })).toBeVisible()
+    expect(card.getByText('Choose a lane to read that journey.')).toBeVisible()
   })
 
-  it('shows an unfinished journey\'s lane when its row is chosen in the list', async () => {
+  it("marks a journey's lane when its row is chosen in the list", async () => {
     render(StoryOverview, { props: { ...base, sceneOrder: SCENES } })
     await fireEvent.click(within(await open('Journeys')).getByRole('button', { name: 'THEO' }))
     expect(screen.getByRole('button', { name: /^THEO,/ })).toHaveAttribute('aria-pressed', 'true')
@@ -212,10 +214,11 @@ describe('StoryOverview relationship graph', () => {
     expect(screen.queryByRole('region', { name: 'Relationships' })).toBeNull()
   })
 
-  it('shows a chosen line\'s pair in the card, and the stats again when it is chosen again', async () => {
+  it("shows a chosen line's pair in the card, and the guidance again when it is chosen again", async () => {
     render(StoryOverview, { props: base })
     const card = within(panel('Relationships'))
-    expect(card.getByRole('group', { name: 'Pairs read' })).toHaveAccessibleDescription('1')
+    expect(card.getByText('Choose a line to read that relationship.')).toBeVisible()
+    expect(card.queryByRole('group', { name: 'Pairs read' })).toBeNull()
     const line = within(screen.getByRole('group', { name: 'Relationship graph' })).getByRole('button', { name: 'MAYA and THEO: siblings' })
     await fireEvent.click(line)
     expect(card.getByRole('heading', { name: 'MAYA and THEO' })).toBeVisible()
@@ -224,10 +227,12 @@ describe('StoryOverview relationship graph', () => {
     expect(card.queryByRole('heading', { name: 'MAYA and THEO' })).toBeNull()
   })
 
-  it('rings the most connected character first and weighs each line by its evidence', () => {
-    const graph = relationshipGraph([relationships[0]])
-    expect(graph.nodes.map((n) => [n.name, n.pairs])).toEqual([['MAYA', 1], ['THEO', 1]])
-    expect(graph.edges.map((e) => [e.name, e.type, e.scenes])).toEqual([['MAYA and THEO', 'siblings', 1]])
+  // K, 2026-12-08: "All 27 characters": every character is a node, in the list's order, never
+  // sized or ordered by its pairs.
+  it('rings every character in the list order and weighs each line by its own evidence', () => {
+    const graph = relationshipGraph(relationships, characterList)
+    expect(graph.nodes.map((n) => n.name)).toEqual(['MAYA', 'THEO', 'A character no longer in this story'])
+    expect(graph.edges.map((e) => [e.name, e.type, e.scenes, e.from.id, e.to.id])).toEqual([['MAYA and THEO', 'siblings', 1, MAYA.id, THEO.id]])
   })
 })
 
@@ -268,12 +273,16 @@ describe('StoryOverview evidence scenes in the card', () => {
   })
 })
 
+// K, 2026-12-08: "The journey rows (Recommended)": with no lane to draw, the rows take the lanes'
+// place, with no drawer, key, note or guidance.
 describe('StoryOverview Journeys card with no lane to draw', () => {
-  it('shows the arc count, and a journey chosen in the list shows its detail', async () => {
+  it('lists the journeys in the card, and a journey chosen there shows its detail', async () => {
     render(StoryOverview, { props: base })
     const card = within(panel('Journeys'))
-    expect(card.getByText('1 complete arc · 1 unfinished arc · 1 unclear arc')).toBeVisible()
-    await fireEvent.click(within(await open('Journeys')).getByRole('button', { name: 'MAYA' }))
+    expect(screen.queryByRole('group', { name: 'Journey lanes' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Show all: Journeys' })).toBeNull()
+    expect(card.queryByText('Choose a lane to read that journey.')).toBeNull()
+    await fireEvent.click(card.getByRole('button', { name: 'MAYA' }))
     expect(card.getByRole('heading', { name: 'MAYA' })).toBeVisible()
     expect(card.getByText('A mechanic who trusts no one.')).toBeVisible()
   })

@@ -142,6 +142,47 @@ describe('PlaceAnalysis', () => {
   })
 })
 
+// Plan revision 5, A4 item 8: with the `/analysis` body's `places`, Connections are drawn again
+// and each other place is named.
+describe('PlaceAnalysis with the place list', () => {
+  const placeName = (/** @type {string} */ id) => engineAnalysis.places.find((p) => p.id === id)?.name
+  const RELATION = /** @type {Record<string, string>} */ ({ above: 'is above', inside: 'is inside' })
+  const placeList = engineAnalysis.places
+
+  it("draws each captured connection with both places' names (P1)", () => {
+    let drawn = 0
+    for (const entry of engineAnalysis.places.filter((p) => p.analysis.connections?.length)) {
+      const { unmount } = render(PlaceAnalysis, { props: { analysis: entry.analysis, madeBy: entry.madeBy, placeList } })
+      const section = within(/** @type {HTMLElement} */ (document.querySelector('[data-ui-id="story.place.analysis.connections"]')))
+      for (const c of entry.analysis.connections) {
+        expect(section.getAllByRole('group', { name: `${placeName(c.a)} ${RELATION[c.relation]} ${placeName(c.b)}` }).length, entry.name).toBeGreaterThan(0)
+        drawn += 1
+      }
+      unmount()
+    }
+    expect(drawn).toBe(4)
+  })
+
+  it("names each captured other_place reading by its place (P2)", () => {
+    render(PlaceAnalysis, { props: { analysis: apartment.analysis, madeBy: apartment.madeBy, placeList } })
+    const ids = apartment.analysis.mentions.wordings.flatMap((w) => w.readings.filter((r) => r.reading === 'other_place').map((r) => r.location_id))
+    expect(ids.length).toBeGreaterThan(0)
+    for (const id of ids) expect(screen.getAllByText(/** @type {string} */ (placeName(id))).length).toBeGreaterThan(0)
+  })
+
+  // D62: the apartment's first captured connection with `decided_by: "mention"`.
+  it('says a connection the mentions imply was decided by Mentions (P3)', () => {
+    const analysis = { ...apartment.analysis, connections: [{ ...apartment.analysis.connections[0], decided_by: 'mention' }] }
+    render(PlaceAnalysis, { props: { analysis, placeList } })
+    expect(screen.getByText(`Mentions ${apartment.analysis.connections[0].probability.toFixed(2)}`)).toBeInTheDocument()
+  })
+
+  it('passes the place list through PlaceDetail', () => {
+    render(PlaceDetail, { props: { place: { id: apartment.id, name: apartment.name }, detail: { kind: 'loaded', analysis: apartment.analysis, madeBy: apartment.madeBy }, placeList } })
+    expect(document.querySelector('[data-ui-id="story.place.analysis.connections"]')).toBeTruthy()
+  })
+})
+
 describe('PlaceDetail', () => {
   const place = { id: places.focus.id, name: "DESMOND'S APARTMENT", scene_count: 11 }
 

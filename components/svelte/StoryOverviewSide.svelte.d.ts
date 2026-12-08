@@ -21,6 +21,13 @@ declare const StoryOverviewSide: import("svelte").Component<{
      */
     relationships?: import("./lib/story-overview.js").SectionRead<readonly Record<string, any>[]>;
     /**
+     * As StoryOverview takes it: the `/analysis` body's `characters`, which names a pair's ends. A host must pass it for a relationship to show: without it (`undefined` or `null`), a selected relationship shows nothing here.
+     */
+    characterList?: readonly {
+        id: string;
+        name: string | null;
+    }[] | null;
+    /**
      * Advanced mode: a relationship's confidence.
      */
     advanced?: boolean;
@@ -58,6 +65,13 @@ type Props = {
      * As StoryOverview takes it.
      */
     relationships?: import("./lib/story-overview.js").SectionRead<readonly Record<string, any>[]>;
+    /**
+     * As StoryOverview takes it: the `/analysis` body's `characters`, which names a pair's ends. A host must pass it for a relationship to show: without it (`undefined` or `null`), a selected relationship shows nothing here.
+     */
+    characterList?: readonly {
+        id: string;
+        name: string | null;
+    }[] | null;
     /**
      * Advanced mode: a relationship's confidence.
      */

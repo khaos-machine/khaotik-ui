@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { placeAnalysisView } from '@khaos-machine/khaotik-ui/components/svelte/lib/place-analysis.js'
+import { namesById } from '@khaos-machine/khaotik-ui/components/svelte/lib/analysis-labels.js'
 import { analysis, locations, missingPaths, recorder } from './engine-capture.js'
 import { ENGINE_OPTIONAL } from './engine-optional.js'
 
@@ -110,12 +111,21 @@ describe('placeAnalysisView', () => {
     expect(placeAnalysisView(named)?.mentions[0].readings[0].means).toBe(name)
   })
 
-  it('shows no connections and no engine checks: Engine serves neither the names nor the checks', () => {
-    // Engine stores a connection's places by id alone (`a`, `b`), and a place's checks in its
-    // provenance, which `/analysis` does not serve.
+  // Regression guard (P4): Engine stores a connection's places by id alone (`a`, `b`), so with
+  // no place list to name them there are no connections; and a place's checks are in its
+  // provenance, which `/analysis` does not serve.
+  it('shows no connections without a place list, and no engine checks', () => {
     expect(apartment.analysis.connections.length).toBeGreaterThan(0)
-    expect(view).not.toHaveProperty('connections')
+    expect(view?.connections ?? []).toEqual([])
     expect(view).not.toHaveProperty('review')
+  })
+
+  // Regression guard (P4): a `location_id` the place list does not hold reads as A2 left it.
+  it('reads "Another place" for a location_id the place list does not hold', () => {
+    const name = namesById?.(analysis.places.filter((p) => p.id !== 'location_01M99FM0MFRGST1K5WX8RR6NH0')) ?? null
+    const owner = entries.find((e) => e.analysis.mentions.wordings?.some((w) => w.readings.some((r) => r.location_id === 'location_01M99FM0MFRGST1K5WX8RR6NH0')))
+    const readings = placeAnalysisView(owner?.analysis, null, name)?.mentions.flatMap((m) => m.readings) ?? []
+    expect(readings.map((r) => r.means)).toContain('Another place')
   })
 
   it('takes a one-scene place\'s story as that scene\'s, and no change kind for "none"', () => {
@@ -127,5 +137,63 @@ describe('placeAnalysisView', () => {
   it('is null for an analysis in the older shape, and for none', () => {
     expect(placeAnalysisView({ description: 'A loft', atmosphere: 'dark' })).toBeNull()
     expect(placeAnalysisView(null)).toBeNull()
+  })
+})
+
+// Plan revision 5, A4 item 8 (K: "Yes, restore in A4"): Engine names a connection's places, and
+// an `other_place` reading's place, by id; the `/analysis` body's `places` names them, through
+// the one id lookup the Overview's pairs use.
+describe('placeAnalysisView names places by id through the place list', () => {
+  const name = () => namesById(analysis.places)
+  const placeName = (/** @type {string} */ id) => analysis.places.find((p) => p.id === id)?.name
+  const RELATION = /** @type {Record<string, string>} */ ({ above: 'is above', inside: 'is inside' })
+
+  it('reads only keys the captured places hold, the connections and readings\' ids included', () => {
+    const { paths, wrap } = recorder()
+    let ran = 0
+    for (const entry of entries) {
+      const e = wrap(entry)
+      placeAnalysisView(e.analysis, e.madeBy, name())
+      ran += 1
+    }
+    expect(ran).toBeGreaterThan(0)
+    for (const path of ['analysis.connections[].a', 'analysis.connections[].b', 'analysis.connections[].relation', 'analysis.connections[].decided_by', 'analysis.mentions.wordings[].readings[].location_id']) {
+      expect(paths, path).toContain(path)
+    }
+    expect(missingPaths(entries, paths, 'analysis.places[]', ENGINE_OPTIONAL)).toEqual([])
+  })
+
+  it('restores the captured connections, each "{a} {relation} {b}" by the places\' captured names (P1)', () => {
+    const all = entries.flatMap((e) => placeAnalysisView(e.analysis, e.madeBy, name())?.connections ?? [])
+    const captured = entries.flatMap((e) => e.analysis.connections ?? [])
+    expect(captured).toHaveLength(4)
+    expect(all.map((c) => c.sentence)).toEqual(captured.map((c) => `${placeName(c.a)} ${RELATION[c.relation]} ${placeName(c.b)}`))
+    expect(all.map((c) => c.sentence)).toContain("ROOFTOP is inside FIFTH'S LOFT")
+    expect(all[0].decidedBy).toBe('Decision model 0.88')
+    expect(all[0].evidence[0].words).toBe(captured[0].evidence[0].words)
+    expect(all[0].evidence[0].scene).toMatch(/^Sc \d+$/)
+  })
+
+  it("names every captured other_place reading by its place's captured name (P2)", () => {
+    const named = entries.flatMap((e) => (e.analysis.mentions.wordings ?? []).flatMap((w) => w.readings.filter((r) => r.reading === 'other_place')))
+    expect(named).toHaveLength(9)
+    const means = entries.flatMap((e) => (placeAnalysisView(e.analysis, e.madeBy, name())?.mentions ?? []).flatMap((m) => m.readings.map((r) => r.means)))
+    for (const r of named) expect(means).toContain(placeName(r.location_id))
+    expect(means).not.toContain('Another place')
+  })
+
+  // D62: the first captured connection with `decided_by: "mention"`, as Engine writes a
+  // connection the mentions imply (khaos-engine src/analysis/place/connections.rs:248).
+  it('reads a connection the mentions imply as "Mentions" (P3)', () => {
+    const owner = /** @type {(typeof entries)[number]} */ (entries.find((e) => e.analysis.connections?.length))
+    const mentioned = { ...owner.analysis, connections: [{ ...owner.analysis.connections[0], decided_by: 'mention' }] }
+    expect(placeAnalysisView(mentioned, null, name())?.connections[0].decidedBy).toBe('Mentions 0.88')
+  })
+
+  it('reads an end the place list does not hold as "Another place"', () => {
+    const owner = /** @type {(typeof entries)[number]} */ (entries.find((e) => e.analysis.connections?.length))
+    const c = owner.analysis.connections[0]
+    const partial = namesById(analysis.places.filter((p) => p.id !== c.b))
+    expect(placeAnalysisView(owner.analysis, null, partial)?.connections[0].sentence).toBe(`${placeName(c.a)} ${RELATION[c.relation]} Another place`)
   })
 })

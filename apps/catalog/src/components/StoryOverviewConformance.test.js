@@ -101,7 +101,7 @@ describe('Overview on conforming coverage', () => {
     const ids = ['scene_01AAAAAAAAAAAAAAAAAAAAAAAA', 'scene_01BBBBBBBBBBBBBBBBBBBBBBBB', 'scene_01CCCCCCCCCCCCCCCCCCCCCCCC']
     const journey = { beginning_state: 'Guarded', emotional_progression: 'Opens', final_state: 'Open', arc_quality: 'complete', turning_points: [], relationship_evolution: [], evidence_scene_ids: ids }
     const onRevealScene = vi.fn()
-    render(StoryOverviewSide, { journeys: loaded([{ character: { id: 'character_a', name: 'MAYA' }, journey }]), selected: { kind: 'journey', index: 0 }, onRevealScene, showEvidenceScenes: true })
+    render(StoryOverviewSide, { journeys: loaded([{ id: 'character_a', name: 'MAYA', analysis: journey }]), selected: { kind: 'journey', index: 0 }, onRevealScene, showEvidenceScenes: true })
     const buttons = region('Evidence scenes').getAllByRole('button', { name: /Show in Scenes/ })
     expect(buttons).toHaveLength(3)
     for (const b of buttons) await fireEvent.click(b)

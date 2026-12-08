@@ -64,17 +64,19 @@ export function productionFlags(r: Record<string, any> | null): {
     raised: string[];
     contained: Sourced | undefined;
 } | null;
-/** @typedef {{ id: string, name: string, x: number, y: number, labelX: number, labelY: number, side: 'start' | 'middle' | 'end', pairs: number }} GraphNode */
-/** @typedef {{ index: number, name: string, type: string, from: GraphNode, to: GraphNode, scenes: number }} GraphEdge */
 /**
- * The read pairs as a graph (operator, 2026-11-14: "Graph in the card"): each character in a read
- * pair is a node on one ring, clockwise from the top, the most connected first; each read pair is
- * an edge, whose `scenes` is its evidence scene count. Skipped pairs draw nothing. `index` is the
- * pair's place in the relationships list, as `OverviewSelection` takes it.
+ * The story's characters as a graph (operator, 2026-11-14: "Graph in the card"; K, 2026-12-08:
+ * "All 27 characters"): every entry of `characters` is a node on one ring, clockwise from the top
+ * in Engine's order, all one size; each read pair is an edge between its two ends, found by id,
+ * and its `scenes` is its own evidence scene count. Skipped pairs draw nothing, and a pair with an
+ * end the list does not hold draws no edge. A label reads away from the centre, right where its
+ * node's cosine is at least 0, and the labels on each side are spaced so none overlaps another.
+ * `index` is the pair's place in the relationships list, as `OverviewSelection` takes it.
  * @param {readonly Record<string, any>[]} pairs The relationships list, read or skipped.
+ * @param {readonly NamedCharacter[]} characters The `/analysis` body's `characters`.
  * @returns {{ nodes: GraphNode[], edges: GraphEdge[] }}
  */
-export function relationshipGraph(pairs: readonly Record<string, any>[]): {
+export function relationshipGraph(pairs: readonly Record<string, any>[], characters: readonly NamedCharacter[]): {
     nodes: GraphNode[];
     edges: GraphEdge[];
 };
@@ -82,9 +84,10 @@ export function relationshipGraph(pairs: readonly Record<string, any>[]): {
 /**
  * Each journey as a lane across the story (operator, 2026-11-14: "Story lanes"): from its first
  * evidence scene to its last, as fractions of the story, with a point at each turning point's
- * first scene. Scenes `order` does not hold are left out; a journey with none has no lane.
- * `index` is the journey's place in the list, as `OverviewSelection` takes it.
- * @param {readonly Record<string, any>[]} journeys The journeys list, in the order drawn.
+ * first scene. Scenes `order` does not hold are left out; a journey not made yet, or with nothing
+ * to draw, has no lane. `index` is the entry's place in Engine's list, as `OverviewSelection`
+ * takes it, so a lane chooses the same journey as its row.
+ * @param {readonly Record<string, any>[]} journeys The `/analysis` body's `journeys`, in Engine's order.
  * @param {readonly string[]} order Every scene id, in story order.
  * @returns {JourneyLane[]}
  */
@@ -168,17 +171,26 @@ export function listItems(f: {
 export function shapeReads(s: StoryStructure | null): boolean;
 export function coverageReads(r: Record<string, any> | null): any;
 /**
- * A character as khaosd names it beside a journey or a relationship: the story's display name,
- * null when the story no longer has that character (khaos-manager#1058).
+ * A character as Khaos Engine names it: an entry of the `/analysis` body's `characters`, or a
+ * journey entry, which is the character itself (`GET /v0/stories/{id}/analysis`, Engine 0.4.0).
+ * `name` is null when the cast no longer holds that id.
  * @typedef {{ id: string, name: string | null }} NamedCharacter
  */
 /** A journey's arc quality (KSPD RFC 0118), labelled. @type {Readonly<Record<string, string>>} */
 export const ARCS: Readonly<Record<string, string>>;
-export function characterName(c: NamedCharacter): string;
-export function journeyName(c: NamedCharacter): string;
-export function pairName(pair: readonly NamedCharacter[]): string;
+export function characterName(c: {
+    name: string | null;
+}): string;
+export function journeyName(c: {
+    name: string | null;
+}): string;
+export function pairName(pair: {
+    a: string;
+    b: string;
+}, name: (id: unknown) => string | null): string;
 export function journeysRead(list: unknown): boolean;
 export function relationshipsRead(list: unknown): boolean;
+export function laneNoteShows(journeys: readonly Record<string, any>[], lanes: readonly JourneyLane[]): boolean;
 export type RadarSpoke = {
     name: string;
     score: number | null;
@@ -198,7 +210,6 @@ export type GraphNode = {
     labelX: number;
     labelY: number;
     side: "start" | "middle" | "end";
-    pairs: number;
 };
 export type GraphEdge = {
     index: number;
@@ -440,8 +451,9 @@ export type OverviewSelection = {
     index: number;
 };
 /**
- * A character as khaosd names it beside a journey or a relationship: the story's display name,
- * null when the story no longer has that character (khaos-manager#1058).
+ * A character as Khaos Engine names it: an entry of the `/analysis` body's `characters`, or a
+ * journey entry, which is the character itself (`GET /v0/stories/{id}/analysis`, Engine 0.4.0).
+ * `name` is null when the cast no longer holds that id.
  */
 export type NamedCharacter = {
     id: string;
