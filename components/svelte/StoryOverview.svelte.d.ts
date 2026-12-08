@@ -25,13 +25,20 @@ declare const StoryOverview: import("svelte").Component<{
      */
     coverage?: import("./lib/story-overview.js").SectionRead<Record<string, any>>;
     /**
-     * `GET /api/v1/journeys`'s `journeys`: each character's journey, in story order.
+     * The `journeys` in Khaos Engine's `GET /v0/stories/{id}/analysis`, as sent (Engine 0.4.0): each `{id, name, analysis, madeBy}`, in Engine's order. A journey whose `analysis` is null is not made yet, and gets no row and no lane.
      */
     journeys?: import("./lib/story-overview.js").SectionRead<readonly Record<string, any>[]>;
     /**
-     * `GET /api/v1/relationships`'s `relationships`: each pair, read or skipped.
+     * The `relationships` in the same read, as sent: each pair `{key, a, b, analysis, madeBy}`, read (a synthesis) or skipped, its ends named through `characterList`.
      */
     relationships?: import("./lib/story-overview.js").SectionRead<readonly Record<string, any>[]>;
+    /**
+     * The `characters` in the same read (Engine 0.4.0): every character, in Engine's order. It names a pair's ends by id and places the relationship graph's nodes. A host must pass it for pairs to render: without it (`undefined` or `null`), the Relationships card says it couldn't read them.
+     */
+    characterList?: readonly {
+        id: string;
+        name: string | null;
+    }[] | null;
     /**
      * Advanced mode: models, confidence, lens scores and warnings.
      */
@@ -213,7 +220,7 @@ declare const StoryOverview: import("svelte").Component<{
      */
     showPassStates?: boolean;
     /**
-     * Every scene id in story order, so the journeys can be drawn across the story. Empty: the Journeys card shows its arc count only.
+     * Every scene id in Engine's story order, so the journeys can be drawn across the story: the same read's `scenes[].sceneId`, or `GET /v0/stories/{id}/scenes`. Empty: no lane is drawn, and the Journeys card lists the journeys instead.
      */
     sceneOrder?: readonly string[];
     /**
@@ -251,13 +258,20 @@ type Props = {
      */
     coverage?: import("./lib/story-overview.js").SectionRead<Record<string, any>>;
     /**
-     * `GET /api/v1/journeys`'s `journeys`: each character's journey, in story order.
+     * The `journeys` in Khaos Engine's `GET /v0/stories/{id}/analysis`, as sent (Engine 0.4.0): each `{id, name, analysis, madeBy}`, in Engine's order. A journey whose `analysis` is null is not made yet, and gets no row and no lane.
      */
     journeys?: import("./lib/story-overview.js").SectionRead<readonly Record<string, any>[]>;
     /**
-     * `GET /api/v1/relationships`'s `relationships`: each pair, read or skipped.
+     * The `relationships` in the same read, as sent: each pair `{key, a, b, analysis, madeBy}`, read (a synthesis) or skipped, its ends named through `characterList`.
      */
     relationships?: import("./lib/story-overview.js").SectionRead<readonly Record<string, any>[]>;
+    /**
+     * The `characters` in the same read (Engine 0.4.0): every character, in Engine's order. It names a pair's ends by id and places the relationship graph's nodes. A host must pass it for pairs to render: without it (`undefined` or `null`), the Relationships card says it couldn't read them.
+     */
+    characterList?: readonly {
+        id: string;
+        name: string | null;
+    }[] | null;
     /**
      * Advanced mode: models, confidence, lens scores and warnings.
      */
@@ -439,7 +453,7 @@ type Props = {
      */
     showPassStates?: boolean;
     /**
-     * Every scene id in story order, so the journeys can be drawn across the story. Empty: the Journeys card shows its arc count only.
+     * Every scene id in Engine's story order, so the journeys can be drawn across the story: the same read's `scenes[].sceneId`, or `GET /v0/stories/{id}/scenes`. Empty: no lane is drawn, and the Journeys card lists the journeys instead.
      */
     sceneOrder?: readonly string[];
     /**

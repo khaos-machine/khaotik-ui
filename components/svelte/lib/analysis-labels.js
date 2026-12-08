@@ -56,6 +56,20 @@ export function madeBy(by) {
   return { process: null, model: [str(d['model']), str(d['provider'])].filter(Boolean).join(' · ') || null, fingerprint: null }
 }
 
+/**
+ * A name by id, from one of Khaos Engine's `{id, name}` lists: the `/analysis` body's
+ * `characters` for a relationship's ends, or its `places` for a place's connections and readings
+ * (`GET /v0/stories/{id}/analysis`, Engine 0.4.0). A lookup by key, so it computes nothing. Null
+ * for an id the list does not hold, and for an entry whose `name` is null, which Engine sends
+ * when the story no longer holds that id.
+ * @param {readonly { id: string, name: string | null }[]} list
+ * @returns {(id: unknown) => string | null}
+ */
+export function namesById(list) {
+  const names = new Map(list.map((e) => [e.id, e.name]))
+  return (id) => (typeof id === 'string' ? (names.get(id) ?? null) : null)
+}
+
 /** What the engine's own checks found wrong with an answer, by reading. @param {Dict} analysis @returns {{ reading: string, finding: string }[]} */
 export function engineChecks(analysis) {
   return Object.entries(dict(analysis['_response_review'])).flatMap(([reading, findings]) => strs(findings).map((finding) => ({ reading, finding })))

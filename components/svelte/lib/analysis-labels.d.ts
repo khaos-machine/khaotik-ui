@@ -20,6 +20,19 @@ export function sceneLabels(analysis: Dict): SceneLabels;
  * @returns {MadeBy | null}
  */
 export function madeBy(by: unknown): MadeBy | null;
+/**
+ * A name by id, from one of Khaos Engine's `{id, name}` lists: the `/analysis` body's
+ * `characters` for a relationship's ends, or its `places` for a place's connections and readings
+ * (`GET /v0/stories/{id}/analysis`, Engine 0.4.0). A lookup by key, so it computes nothing. Null
+ * for an id the list does not hold, and for an entry whose `name` is null, which Engine sends
+ * when the story no longer holds that id.
+ * @param {readonly { id: string, name: string | null }[]} list
+ * @returns {(id: unknown) => string | null}
+ */
+export function namesById(list: readonly {
+    id: string;
+    name: string | null;
+}[]): (id: unknown) => string | null;
 /** What the engine's own checks found wrong with an answer, by reading. @param {Dict} analysis @returns {{ reading: string, finding: string }[]} */
 export function engineChecks(analysis: Dict): {
     reading: string;

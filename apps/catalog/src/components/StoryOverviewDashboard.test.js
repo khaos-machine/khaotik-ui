@@ -9,7 +9,7 @@ import captured from '../data/story-overview.json'
 // with the logline, verdict and the story's numbers; the Shape band with the timeline; and the
 // panels Coverage, Characters, Production, Journeys and Relationships, each a summary whose
 // "Show all" opens its full detail beneath the grid. b4p's data, verbatim; journeys and
-// relationships illustrative, as in StoryOverviewJourneys.test.js.
+// relationships illustrative, in Khaos Engine's shape, as in StoryOverviewJourneys.test.js.
 
 const report = captured['coverage/report']
 const loaded = (data) => ({ kind: 'loaded', data })
@@ -23,11 +23,12 @@ const base = {
   structure: loaded(captured.structure),
   coverage: loaded(report),
   journeys: loaded([
-    { character: MAYA, journey: journey('complete') },
-    { character: THEO, journey: journey('complete') },
-    { character: { id: 'c', name: 'ROSA' }, journey: journey('incomplete') },
+    { ...MAYA, analysis: journey('complete') },
+    { ...THEO, analysis: journey('complete') },
+    { id: 'c', name: 'ROSA', analysis: journey('incomplete') },
   ]),
-  relationships: loaded([{ pairKey: 'a__b', characters: [MAYA, THEO], analysis: { synthesis } }]),
+  relationships: loaded([{ key: 'a__b', a: MAYA.id, b: THEO.id, analysis: { synthesis } }]),
+  characterList: [MAYA, THEO, { id: 'c', name: 'ROSA' }],
 }
 const panel = (name) => screen.getByRole('group', { name })
 const showAll = (name) => screen.getByRole('button', { name: `Show all: ${name}` })
@@ -115,9 +116,12 @@ describe('StoryOverview dashboard', () => {
     render(StoryOverview, { props: base })
     expect(within(panel('Production')).getByRole('group', { name: 'Cast size' })).toHaveTextContent(String(report.viability.castSize))
     expect(within(panel('Production')).getByRole('group', { name: 'Locations' })).toHaveTextContent(String(report.viability.uniqueLocations))
-    expect(within(panel('Journeys')).getByText('2 complete arcs · 1 unfinished arc')).toBeVisible()
-    // Operator, 2026-11-14: the Relationships card shows stats by default.
-    expect(within(panel('Relationships')).getByRole('group', { name: 'Pairs read' })).toHaveAccessibleDescription('1')
+    // K, 2026-12-08: no stat rows ("Hide the stat rows"). These journeys have no evidence scene to
+    // draw a lane by, so their rows take the lanes' place ("The journey rows (Recommended)").
+    expect(within(panel('Journeys')).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['MAYA', 'THEO', 'ROSA'])
+    expect(within(panel('Journeys')).queryByRole('group', { name: 'Arcs' })).toBeNull()
+    expect(within(panel('Relationships')).queryByRole('group', { name: 'Pairs read' })).toBeNull()
+    expect(within(panel('Relationships')).getByText('Choose a line to read that relationship.')).toBeVisible()
   })
 
   it('expands one panel\'s full detail beneath the grid, one at a time', async () => {
@@ -127,9 +131,9 @@ describe('StoryOverview dashboard', () => {
     expect(screen.getByRole('region', { name: 'Characters' })).toBeVisible()
     expect(within(screen.getByRole('region', { name: 'Characters' })).getAllByRole('row')).toHaveLength(report.characters.length + 1)
     expect(showAll('Characters')).toHaveAttribute('aria-expanded', 'true')
-    await fireEvent.click(showAll('Journeys'))
+    await fireEvent.click(showAll('Relationships'))
     expect(screen.queryByRole('region', { name: 'Characters' })).not.toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'Journeys' })).toBeVisible()
+    expect(screen.getByRole('region', { name: 'Relationships' })).toBeVisible()
   })
 
   // The Outline jumps by scrolling to these ids (khaos-app src/ui/shell/StoryOverviewOutline.svelte:16).

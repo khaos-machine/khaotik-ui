@@ -41,6 +41,7 @@
    * @property {(referenceId: string) => void} [onRevealImage] Reports an activated image.
    * @property {import('./lib/places.js').PlaceAreasRead} [areas] The place's areas read.
    * @property {(view: PlaceView) => void} [onview] Reports the view chosen.
+   * @property {readonly { id: string, name: string | null }[] | null} [placeList] Every place, as PlaceAnalysis takes it: the `/analysis` body's `places`, which names the places a connection or a reading points at. A prop rather than part of `detail`, because it covers the whole story, not this place.
    */
 
   /** @type {Props} */
@@ -57,6 +58,7 @@
     onRevealImage = undefined,
     areas = { kind: 'loading' },
     onview = undefined,
+    placeList = null,
   } = $props()
 
   /** @type {PlaceView} */
@@ -102,7 +104,7 @@
         <EmptyState title="Reading the analysis…" icon="circle-notch" />
       {:else if view}
         <AnalysisStale {standing} />
-        <PlaceAnalysis {analysis} {madeBy} />
+        <PlaceAnalysis {analysis} {madeBy} {placeList} />
       {:else if detail.kind === 'loaded'}
         <EmptyState title="Analysed by an older process" description="The analysis the engine holds for {place.name} is in a shape it no longer writes. Analyse Place in the toolbar replaces it." icon="sparkle" />
       {:else}

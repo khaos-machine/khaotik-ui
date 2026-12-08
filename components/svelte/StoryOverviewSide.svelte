@@ -8,6 +8,7 @@
   import PropertyRow from './PropertyRow.svelte'
   import StatusPill from './StatusPill.svelte'
   import { coverageReads, journeyName, journeysRead, namedPoints, pairName, relationshipsRead, shapeReads } from './lib/story-overview.js'
+  import { namesById } from './lib/analysis-labels.js'
 
   /**
    * @typedef {Object} Props
@@ -15,6 +16,7 @@
    * @property {import('./lib/story-overview.js').SectionRead<Record<string, any>>} [coverage] As StoryOverview takes it.
    * @property {import('./lib/story-overview.js').SectionRead<readonly Record<string, any>[]>} [journeys] As StoryOverview takes it.
    * @property {import('./lib/story-overview.js').SectionRead<readonly Record<string, any>[]>} [relationships] As StoryOverview takes it.
+   * @property {readonly { id: string, name: string | null }[] | null} [characterList] As StoryOverview takes it: the `/analysis` body's `characters`, which names a pair's ends. A host must pass it for a relationship to show: without it (`undefined` or `null`), a selected relationship shows nothing here.
    * @property {boolean} [advanced] Advanced mode: a relationship's confidence.
    * @property {import('./lib/story-overview.js').OverviewSelection | null} [selected] The selected turn, character, journey or relationship, including skipped pairs.
    * @property {(sceneId: string) => void} [onRevealScene] Asked with any selected evidence scene's id.
@@ -23,7 +25,7 @@
    */
 
   /** @type {Props} */
-  let { structure = { kind: 'loading' }, coverage = { kind: 'loading' }, journeys = { kind: 'loading' }, relationships = { kind: 'loading' }, advanced = false, selected = null, onRevealScene = undefined, showSkippedPairs = false, showEvidenceScenes = false } = $props()
+  let { structure = { kind: 'loading' }, coverage = { kind: 'loading' }, journeys = { kind: 'loading' }, relationships = { kind: 'loading' }, characterList = null, advanced = false, selected = null, onRevealScene = undefined, showSkippedPairs = false, showEvidenceScenes = false } = $props()
 
   const turn = $derived(
     selected?.kind === 'turn' && structure.kind === 'loaded' && shapeReads(structure.data) ? namedPoints(structure.data)?.[selected.index] : undefined,
@@ -31,12 +33,15 @@
   const character = $derived(
     selected?.kind === 'character' && coverage.kind === 'loaded' && coverageReads(coverage.data) ? coverage.data.characters?.[selected.index] : undefined,
   )
+  // A journey Engine has not made yet (`analysis` null) has nothing to show.
   const journey = $derived(
-    selected?.kind === 'journey' && journeys.kind === 'loaded' && journeysRead(journeys.data) ? journeys.data[selected.index] : undefined,
+    selected?.kind === 'journey' && journeys.kind === 'loaded' && journeysRead(journeys.data) && journeys.data[selected.index]?.analysis ? journeys.data[selected.index] : undefined,
   )
+  const unnamed = $derived(selected?.kind === 'relationship' && characterList == null)
   const pair = $derived(
-    selected?.kind === 'relationship' && relationships.kind === 'loaded' && relationshipsRead(relationships.data) ? relationships.data[selected.index] : undefined,
+    selected?.kind === 'relationship' && !unnamed && relationships.kind === 'loaded' && relationshipsRead(relationships.data) ? relationships.data[selected.index] : undefined,
   )
+  const nameOf = $derived(namesById(characterList ?? []))
 </script>
 
 {#snippet evidence(/** @type {readonly string[] | undefined} */ ids)}
@@ -67,8 +72,8 @@
     {/if}
   {/each}
 {:else if journey}
-  {@const j = journey.journey}
-  <InspectorSection title={journeyName(journey.character)} uiId="story.overview.side.journey">
+  {@const j = journey.analysis}
+  <InspectorSection title={journeyName(journey)} uiId="story.overview.side.journey">
     <PropertyRow label="Starts" value={j.beginning_state} />
     <PropertyRow label="Changes" value={j.emotional_progression} />
     <PropertyRow label="Ends" value={j.final_state} />
@@ -101,8 +106,10 @@
       {@render evidence(j.evidence_scene_ids)}
     </InspectorSection>
   {/if}
+{:else if unnamed}
+  <!-- A relationship with no list to name its ends by: nothing, and no prompt either (plan revision 5, A4 item 3). -->
 {:else if showSkippedPairs && pair?.analysis.skip}
-  <InspectorSection title={pairName(pair.characters)} uiId="story.overview.side.relationship">
+  <InspectorSection title={pairName(pair, nameOf)} uiId="story.overview.side.relationship">
     <StatusPill text="Skipped" tone="skipped" />
     <p class="ui-story-side__text">{pair.analysis.skip.reason}</p>
     <PropertyRow label="Co-appearance weight" value={pair.analysis.skip.weight} />
@@ -110,7 +117,7 @@
   </InspectorSection>
 {:else if pair?.analysis.synthesis}
   {@const s = pair.analysis.synthesis}
-  <InspectorSection title={pairName(pair.characters)} uiId="story.overview.side.relationship">
+  <InspectorSection title={pairName(pair, nameOf)} uiId="story.overview.side.relationship">
     <div class="ui-story-side__pills"><StatusPill text={s.relationship_type} />{#if advanced}<StatusPill text="AI · {s.confidence}" />{/if}</div>
     <p class="ui-story-side__text">{s.trajectory}</p>
     <PropertyRow label="Beginning" value={s.relationship_arc.beginning} />

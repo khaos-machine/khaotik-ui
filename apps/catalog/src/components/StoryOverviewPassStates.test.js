@@ -16,13 +16,16 @@ const panel = (name) => screen.getByRole('group', { name })
 const showAll = (name) => fireEvent.click(screen.getByRole('button', { name: `Show all: ${name}` }))
 const pill = (name) => screen.getByRole('button', { name }).closest('.ui-story-outline__row')
 
+// In Khaos Engine's shape (`GET /v0/stories/{id}/analysis`, Engine 0.4.0; plan revision 5, A4).
 const journey = (id, name) => ({
-  character: { id, name },
-  journey: { beginning_state: 'b', final_state: `${name} ends.`, emotional_progression: 'p', arc_quality: 'complete', turning_points: [], relationship_evolution: [], evidence_scene_ids: [] },
+  id,
+  name,
+  analysis: { beginning_state: 'b', final_state: `${name} ends.`, emotional_progression: 'p', arc_quality: 'complete', turning_points: [], relationship_evolution: [], evidence_scene_ids: [] },
 })
 // Three saved journeys from a pass that has not finished.
 const saved = loaded([journey('a', 'MAYA'), journey('b', 'THEO'), journey('c', 'ROSA')])
-const pairs = loaded([{ pairKey: 'a__b', characters: [{ id: 'a', name: 'MAYA' }, { id: 'b', name: 'THEO' }], analysis: { synthesis: { relationship_type: 'siblings', trajectory: 'From resentment to trust.' } } }])
+const pairs = loaded([{ key: 'a__b', a: 'a', b: 'b', analysis: { synthesis: { relationship_type: 'siblings', trajectory: 'From resentment to trust.' } } }])
+const characterList = [{ id: 'a', name: 'MAYA' }, { id: 'b', name: 'THEO' }, { id: 'c', name: 'ROSA' }]
 const withNames = (names) => loaded({ ...captured.structure, names })
 
 describe('a partial or failed Journeys or Relationships pass', () => {
@@ -34,11 +37,11 @@ describe('a partial or failed Journeys or Relationships pass', () => {
   })
 
   it('shows the three saved journeys and says the pass is not finished', async () => {
-    render(StoryOverview, { props: { journeys: saved, relationships: pairs, runs: { journeys: { kind: 'partial' } }, showPassStates: true } })
+    render(StoryOverview, { props: { journeys: saved, relationships: pairs, characterList, runs: { journeys: { kind: 'partial' } }, showPassStates: true } })
     expect(within(panel('Journeys')).getByRole('note')).toHaveTextContent("This pass hasn't finished, so some results are missing.")
     expect(within(panel('Relationships')).queryByRole('note')).toBeNull()
-    await showAll('Journeys')
-    expect(within(region('Journeys')).getAllByRole('button')).toHaveLength(3)
+    // These journeys have no scene to draw a lane by, so their rows are the card's figure.
+    expect(within(panel('Journeys')).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['MAYA', 'THEO', 'ROSA'])
   })
 
   it('reads a failed Relationships pass as failed in the outline, not Ready', () => {
@@ -49,7 +52,7 @@ describe('a partial or failed Journeys or Relationships pass', () => {
   })
 
   it('says a failed Relationships pass did not finish, with its message, beside what was saved', async () => {
-    render(StoryOverview, { props: { journeys: saved, relationships: pairs, runs: { relationships: { kind: 'failed', message: 'PAIR_TIMEOUT' } }, showPassStates: true } })
+    render(StoryOverview, { props: { journeys: saved, relationships: pairs, characterList, runs: { relationships: { kind: 'failed', message: 'PAIR_TIMEOUT' } }, showPassStates: true } })
     expect(within(panel('Relationships')).getByText("This analysis didn't finish.")).toBeVisible()
     expect(within(panel('Relationships')).getByText('PAIR_TIMEOUT')).toBeVisible()
     await showAll('Relationships')

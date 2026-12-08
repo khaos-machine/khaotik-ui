@@ -44,9 +44,10 @@
    * @param {{ kind: string, data?: any }} read
    * @param {(data: any) => boolean} reads
    * @param {{ kind: string } | undefined} run
+   * @param {(data: any[]) => boolean} [empty] Whether the list holds nothing to show.
    */
-  const listState = (read, reads, run) =>
-    showPassStates && run?.kind === 'failed' ? 'unfinished' : showPassStates && run?.kind === 'partial' ? 'incomplete' : read.kind === 'loaded' && reads(read.data) && !read.data.length ? 'missing' : state(read, reads)
+  const listState = (read, reads, run, empty = (data) => !data.length) =>
+    showPassStates && run?.kind === 'failed' ? 'unfinished' : showPassStates && run?.kind === 'partial' ? 'incomplete' : read.kind === 'loaded' && reads(read.data) && empty(read.data) ? 'missing' : state(read, reads)
 
   const shape = $derived(state(structure, shapeReads))
   const names = $derived(structure.kind === 'loaded' ? structure.data?.names : undefined)
@@ -60,7 +61,8 @@
     { id: 'coverage', title: 'Coverage', state: cover },
     { id: 'characters', title: 'Characters', state: cover },
     { id: 'production', title: 'Production', state: cover === 'ready' || cover === 'incomplete' ? (productionFlags(coverage.kind === 'loaded' ? coverage.data : null) ? cover : 'failed') : cover },
-    { id: 'journeys', title: 'Journeys', state: listState(journeys, journeysRead, runs.journeys) },
+    // A journey Engine has not made yet has a null `analysis`, so a list with none made is empty.
+    { id: 'journeys', title: 'Journeys', state: listState(journeys, journeysRead, runs.journeys, (data) => !data.some((j) => j?.analysis)) },
     { id: 'relationships', title: 'Relationships', state: listState(relationships, relationshipsRead, runs.relationships) },
   ].map((row) => ({ ...row, state: showRunning && runs[({ shape: 'structure', turns: 'structure', characters: 'coverage', production: 'coverage' })[row.id] ?? row.id]?.kind === 'running' ? 'running' : row.state })))
   /** The sections by the question they answer. */

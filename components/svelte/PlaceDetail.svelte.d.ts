@@ -76,6 +76,13 @@ declare const PlaceDetail: import("svelte").Component<{
      * Reports the view chosen.
      */
     onview?: (view: "analysis" | "images" | "cast" | "headings" | "areas") => void;
+    /**
+     * Every place, as PlaceAnalysis takes it: the `/analysis` body's `places`, which names the places a connection or a reading points at. A prop rather than part of `detail`, because it covers the whole story, not this place.
+     */
+    placeList?: readonly {
+        id: string;
+        name: string | null;
+    }[] | null;
 }, {}, "">;
 type Props = {
     /**
@@ -150,4 +157,11 @@ type Props = {
      * Reports the view chosen.
      */
     onview?: (view: "analysis" | "images" | "cast" | "headings" | "areas") => void;
+    /**
+     * Every place, as PlaceAnalysis takes it: the `/analysis` body's `places`, which names the places a connection or a reading points at. A prop rather than part of `detail`, because it covers the whole story, not this place.
+     */
+    placeList?: readonly {
+        id: string;
+        name: string | null;
+    }[] | null;
 };

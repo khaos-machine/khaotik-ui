@@ -454,9 +454,12 @@ describe('a view that changes with the setup path shows each state', () => {
         const entry = entries.find((x) => x.analysis === analysis)
         if (!entry) continue
         if (e.label.includes('illustrative')) continue
-        // Only an Analysis example can be all Engine's: a Detail one carries khaosd's row.
-        expect(Object.keys(e.props).sort(), `${f.name}: ${e.label}`).toEqual(['analysis', 'madeBy'])
+        // Only an Analysis example can be all Engine's: a Detail one carries khaosd's row. A
+        // place's example also names the other places, from the same body's `places` (A4).
+        const isPlace = f.name === 'PlaceAnalysis'
+        expect(Object.keys(e.props).sort(), `${f.name}: ${e.label}`).toEqual(isPlace ? ['analysis', 'madeBy', 'placeList'] : ['analysis', 'madeBy'])
         expect(e.props.madeBy, `${f.name}: ${e.label}`).toBe(entry.madeBy)
+        if (isPlace) expect(e.props.placeList, `${f.name}: ${e.label}`).toBe(engineAnalysis.places)
         checked += 1
       }
     }
@@ -470,6 +473,7 @@ describe('a view that changes with the setup path shows each state', () => {
   it("draws the Overview's captured examples from Engine's documents alone", () => {
     const { names: _names, ...unnamed } = engineAnalysis.structure.analysis
     let checked = 0
+    let lists = 0
     for (const f of fixtures.filter((x) => x.name.startsWith('StoryOverview'))) {
       for (const e of f.examples) {
         if (!e.label.includes('captured') || e.label.includes('illustrative')) continue
@@ -482,9 +486,21 @@ describe('a view that changes with the setup path shows each state', () => {
           checked += 1
         }
         if ('structureMadeBy' in (e.props ?? {})) expect(e.props.structureMadeBy, `${f.name}: ${e.label}`).toBe(engineAnalysis.structure.madeBy)
+        // A4: the journeys and pairs are Engine's lists as sent, named by the body's own
+        // `characters` and drawn on its own scene order.
+        for (const part of ['journeys', 'relationships']) {
+          const read = e.props?.[part]
+          if (read?.kind !== 'loaded') continue
+          expect(read.data, `${f.name}: ${e.label}: ${part}`).toBe(engineAnalysis[part])
+          lists += 1
+        }
+        if ('characterList' in (e.props ?? {})) expect(e.props.characterList, `${f.name}: ${e.label}: characterList`).toBe(engineAnalysis.characters)
+        if ('sceneOrder' in (e.props ?? {})) expect(e.props.sceneOrder, `${f.name}: ${e.label}: sceneOrder`).toEqual(engineAnalysis.scenes.map((s) => s.sceneId))
       }
     }
     expect(checked).toBeGreaterThanOrEqual(3)
+    // StoryOverview's and StoryOverviewScreen's captured examples draw both lists, at least.
+    expect(lists).toBeGreaterThanOrEqual(4)
   })
 
   it('offers on-device engines on the launcher only on Advanced, and Clone only with Git sync', () => {

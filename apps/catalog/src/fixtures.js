@@ -1374,12 +1374,27 @@ const readinessBlocked = {
 const overviewPreflight = storyOverview['story-analysis/preflight']
 // The premise, shape and coverage are Khaos Engine's (engine-v0/analysis.json,
 // `GET /v0/stories/{id}/analysis`): each entry's `analysis`, and the structure's `madeBy` beside
-// it. Journeys and relationships are not yet taken from Engine.
+// it. The journeys and relationships are the same body's lists, as sent (plan revision 5, A4).
 const overviewReads = {
   premise: { kind: 'loaded', data: engineAnalysis.premise.analysis },
   structure: { kind: 'loaded', data: engineAnalysis.structure.analysis },
   coverage: { kind: 'loaded', data: engineAnalysis.coverage.analysis },
+  journeys: { kind: 'loaded', data: engineAnalysis.journeys },
+  relationships: { kind: 'loaded', data: engineAnalysis.relationships },
 }
+// The same body's `characters`, which names a pair's ends and places the graph's nodes, and its
+// `scenes` in story order, which the lanes are drawn on.
+const overviewCharacters = engineAnalysis.characters
+const overviewLists = { characterList: overviewCharacters, sceneOrder: engineAnalysis.scenes.map((s) => s.sceneId) }
+// ILLUSTRATIVE (D74: a layout threshold the capture cannot reach). Every character with a read
+// pair has a name of 7 characters or fewer, so in the capture no line ends at a cut name, and a
+// focused, hovered or chosen line's names never take their extra room (K: "Focused line only";
+// K on Q8: a name too long for its ray stays cut). Here two linked characters carry long captured
+// names: MARCOS, on the right half, takes CORRECTION OFFICER's, and RAY, the one linked character
+// on the left half, takes PARK BYSTANDER's, so each of those names shows twice on the ring and the
+// left half's cut at its outer end can be seen. Everything else is Engine's capture.
+const LONG_NAMES = /** @type {Record<string, string>} */ ({ MARCOS: 'CORRECTION OFFICER', RAY: 'PARK BYSTANDER' })
+const overviewLongName = overviewCharacters.map((c) => (c.name && LONG_NAMES[c.name] ? { ...c, name: LONG_NAMES[c.name] } : c))
 const overviewMadeBy = engineAnalysis.structure.madeBy
 const { names: _unnamedTurns, ...overviewUnnamed } = engineAnalysis.structure.analysis
 // ILLUSTRATIVE (D62/D74). Everything here is Engine's capture except three values:
@@ -1387,11 +1402,8 @@ const { names: _unnamedTurns, ...overviewUnnamed } = engineAnalysis.structure.an
 //   go/kspdprotocol/v0.136.1 analysis/structure.schema.json:432, coverage-report.schema.json:422),
 //   not measurements of this story. Engine sends structure acts only for an author-declared or
 //   inferred fit, and this capture's fit is undetermined, so Engine would not send these;
-// - the one relationship, a skipped pair in khaosd's shape (`pairKey`, `characters`), which the
-//   kit still takes. Its two names are the first two of Engine's coverage characters, its ids are
-//   invented, and its skip is the reason and weights Engine sent for its first captured pair.
-// The coverage scene entries are Engine's own.
-const overviewPeople = engineAnalysis.coverage.analysis.characters.slice(0, 2).map((c, i) => ({ id: `illustrative-character-${i}`, name: c.name }))
+// The coverage scene entries are Engine's own. The one relationship is Engine's first captured
+// pair, a skipped one, alone: the list is cut to it.
 const overviewStage3Reads = {
   ...overviewReads,
   structure: { kind: 'loaded', data: { ...engineAnalysis.structure.analysis, acts: [{ name: 'Act 1', startIndex: 0, endIndex: 3, fraction: 0.25 }, { name: 'Act 2', startIndex: 4, endIndex: 9, fraction: 0.75 }] } },
@@ -1399,7 +1411,7 @@ const overviewStage3Reads = {
     ...engineAnalysis.coverage.analysis,
     structure: { ...engineAnalysis.coverage.analysis.structure, acts: [{ name: 'Act 1', percentage: 0.25, sceneCount: 4, durationMs: 90000 }, { name: 'Act 2' }] },
   } },
-  relationships: { kind: 'loaded', data: [{ pairKey: 'illustrative-pair', characters: overviewPeople, analysis: { skip: engineAnalysis.relationships[0].analysis.skip } }] },
+  relationships: { kind: 'loaded', data: [engineAnalysis.relationships[0]] },
 }
 
 const overviewStrip = {
@@ -1425,6 +1437,7 @@ const enginePlaceNoFacts = enginePlace && Object.fromEntries(Object.entries(engi
 const focusPlaceDetail = {
   place: focusPlace,
   detail: { kind: 'loaded', analysis: enginePlace?.analysis ?? null, madeBy: enginePlace?.madeBy ?? null, graphContext: placesDestination.focus.graphContext },
+  placeList: engineAnalysis.places,
   headings: { kind: 'loaded', read: placeHeadings },
   images: { kind: 'loaded', rows: [] },
   onview: () => {},
@@ -1447,14 +1460,15 @@ const placePanes = [
   {
     id: 'place-analysis', name: 'PlaceAnalysis', kind: 'component', section: 'screens', group: 'places', component: PlaceAnalysis,
     examples: [
-      { label: `${enginePlace?.name ?? 'Place'} (Engine capture)`, props: { analysis: enginePlace?.analysis, madeBy: enginePlace?.madeBy } },
+      // The other places a connection or a reading points at are named from the same body's `places`.
+      { label: `${enginePlace?.name ?? 'Place'} (Engine capture)`, props: { analysis: enginePlace?.analysis, madeBy: enginePlace?.madeBy, placeList: engineAnalysis.places } },
       // ILLUSTRATIVE (D62): Engine's captured analysis of the place with `facts` removed, so no
       // Scenes row is drawn, never "Scenes 0" (#80). The `madeBy` is Engine's capture.
-      { label: 'No facts (illustrative)', props: { analysis: enginePlaceNoFacts, madeBy: enginePlace?.madeBy } },
+      { label: 'No facts (illustrative)', props: { analysis: enginePlaceNoFacts, madeBy: enginePlace?.madeBy, placeList: engineAnalysis.places } },
       // ILLUSTRATIVE (D62, as D74 widened it): every place in Engine's capture carries a
       // `madeBy`, so a host that passes none is shown by leaving it out: no Made by section.
       // The analysis is Engine's capture.
-      { label: 'No madeBy (illustrative)', props: { analysis: enginePlace?.analysis } },
+      { label: 'No madeBy (illustrative)', props: { analysis: enginePlace?.analysis, placeList: engineAnalysis.places } },
       { label: 'Empty', props: { analysis: { story: {}, setting: {} } } },
     ],
   },
@@ -1485,14 +1499,15 @@ const placePanes = [
   {
     id: 'story-overview', name: 'StoryOverview', kind: 'component', section: 'screens', group: 'drafts', component: StoryOverview,
     examples: [
-      { label: 'B4P (captured)', props: { title: 'B4P', ...overviewReads, onselect: () => {} } },
-      { label: 'Acts, scene entries and skipped pairs (illustrative schema projections)', props: { title: 'B4P', ...overviewStage3Reads, selected: { kind: 'relationship', index: 0 }, onselect: () => {}, showStructureActs: true, showCoverageActs: true, showSceneEntries: true, showSkippedPairs: true } },
-      { label: 'B4P, Advanced (captured)', props: { title: 'B4P', ...overviewReads, structureMadeBy: overviewMadeBy, advanced: true, onselect: () => {} } },
-      { label: 'A turn selected (captured)', props: { title: 'B4P', ...overviewReads, selected: { kind: 'turn', index: 0 }, onselect: () => {} } },
-      { label: 'Turns not named yet (captured, names removed)', props: { title: 'B4P', ...overviewReads, structure: { kind: 'loaded', data: overviewUnnamed } } },
+      { label: 'B4P (captured)', props: { title: 'B4P', ...overviewReads, ...overviewLists, onselect: () => {} } },
+      { label: 'Acts, scene entries and skipped pairs (illustrative schema projections)', props: { title: 'B4P', ...overviewStage3Reads, characterList: overviewCharacters, selected: { kind: 'relationship', index: 0 }, onselect: () => {}, showStructureActs: true, showCoverageActs: true, showSceneEntries: true, showSkippedPairs: true } },
+      { label: 'B4P, Advanced (captured)', props: { title: 'B4P', ...overviewReads, ...overviewLists, structureMadeBy: overviewMadeBy, advanced: true, onselect: () => {} } },
+      { label: 'Long names on lines, for 300px (illustrative D74: two names replaced)', props: { title: 'B4P', ...overviewReads, ...overviewLists, characterList: overviewLongName, onselect: () => {} } },
+      { label: 'A turn selected (captured)', props: { title: 'B4P', ...overviewReads, ...overviewLists, selected: { kind: 'turn', index: 0 }, onselect: () => {} } },
+      { label: 'Turns not named yet (captured, names removed)', props: { title: 'B4P', ...overviewReads, ...overviewLists, structure: { kind: 'loaded', data: overviewUnnamed } } },
       { label: 'Nothing made yet', props: { title: 'B4P', premise: { kind: 'missing' }, structure: { kind: 'missing' }, coverage: { kind: 'missing' } } },
       { label: 'Reading', props: { title: 'B4P' } },
-      { label: 'Coverage not read (illustrative error)', props: { title: 'B4P', ...overviewReads, coverage: { kind: 'failed', message: 'COVERAGE_READ_FAILED: the report could not be parsed' } } },
+      { label: 'Coverage not read (illustrative error)', props: { title: 'B4P', ...overviewReads, ...overviewLists, coverage: { kind: 'failed', message: 'COVERAGE_READ_FAILED: the report could not be parsed' } } },
       // Run actions. ILLUSTRATIVE (D62/D74): each `maxCalls` is b4p's captured preflight (3 per pass);
       // the run states themselves are shapes the capture cannot reach.
       { label: 'Run: Measure the shape (free)', props: { title: 'B4P', premise: { kind: 'missing' }, structure: { kind: 'missing' }, coverage: { kind: 'missing' }, runs: { structure: { kind: 'offer', paid: false } }, onrun: () => {} } },
@@ -1501,7 +1516,7 @@ const placePanes = [
       { label: 'Run: running and blocked (illustrative)', props: { title: 'B4P', premise: { kind: 'missing' }, structure: { kind: 'missing' }, coverage: { kind: 'missing' }, runs: { coverage: { kind: 'running', paid: true, progress: 'Scene 12 of 57' }, structure: { kind: 'blocked', reason: 'Another analysis is running on this story. This one can start when it finishes.' }, premise: { kind: 'blocked', reason: 'Another analysis is running on this story. This one can start when it finishes.' } } } },
       { label: 'Run: stopped at the budget, with and without the amounts (illustrative)', props: { title: 'B4P', premise: { kind: 'missing' }, structure: { kind: 'missing' }, coverage: { kind: 'missing' }, runs: { coverage: { kind: 'budget-reached', usd: '10.00', spentUsd: '10.00', maxCalls: overviewPreflight.coverage.maxCalls }, premise: { kind: 'budget-reached', maxCalls: overviewPreflight.premise.maxCalls } }, onrun: () => {}, onsetbudget: () => {} } },
       { label: 'Run: failed, offered again (illustrative)', props: { title: 'B4P', premise: { kind: 'missing' }, structure: { kind: 'missing' }, coverage: { kind: 'missing' }, runs: { premise: { kind: 'failed', message: 'PROVIDER_TIMEOUT: the provider did not answer in time', offer: { paid: true, maxCalls: overviewPreflight.premise.maxCalls } } }, onrun: () => {} } },
-      { label: 'Run: done, one line per provider (illustrative)', props: { title: 'B4P', ...overviewReads, advanced: true, runs: { coverage: { kind: 'done', totals: [{ attempts: 3, provider: 'openrouter', model: 'qwen/qwen3-235b-a22b' }], maxCalls: overviewPreflight.coverage.maxCalls }, structure: { kind: 'offer', paid: true, maxCalls: 0 } } } },
+      { label: 'Run: done, one line per provider (illustrative)', props: { title: 'B4P', ...overviewReads, ...overviewLists, advanced: true, runs: { coverage: { kind: 'done', totals: [{ attempts: 3, provider: 'openrouter', model: 'qwen/qwen3-235b-a22b' }], maxCalls: overviewPreflight.coverage.maxCalls }, structure: { kind: 'offer', paid: true, maxCalls: 0 } } } },
     ],
   },
   {
@@ -1520,8 +1535,8 @@ const placePanes = [
     // are B4P's capture; the strip's spend, review count and next step are illustrative.
     id: 'story-overview-screen', name: 'StoryOverviewScreen', kind: 'screen', section: 'screens', group: 'drafts', component: StoryOverviewScreen,
     examples: [
-      { label: 'B4P (captured), strip spend and next step (illustrative)', props: { title: 'B4P', ...overviewReads, structureMadeBy: overviewMadeBy, strip: overviewStrip, onRevealScene: () => {}, onProjectSettings: () => {} } },
-      { label: 'B4P, a character selected (captured)', props: { title: 'B4P', ...overviewReads, strip: overviewStrip, selected: { kind: 'character', index: engineAnalysis.coverage.analysis.characters.findIndex((c) => c.name === 'DESMOND') } } },
+      { label: 'B4P (captured), strip spend and next step (illustrative)', props: { title: 'B4P', ...overviewReads, ...overviewLists, structureMadeBy: overviewMadeBy, strip: overviewStrip, onRevealScene: () => {}, onProjectSettings: () => {} } },
+      { label: 'B4P, a character selected (captured)', props: { title: 'B4P', ...overviewReads, ...overviewLists, strip: overviewStrip, selected: { kind: 'character', index: engineAnalysis.coverage.analysis.characters.findIndex((c) => c.name === 'DESMOND') } } },
       { label: 'Reading', props: { title: 'B4P', strip: overviewStrip } },
       { label: 'Empty', props: {} },
     ],
@@ -1529,10 +1544,10 @@ const placePanes = [
   {
     id: 'story-overview-side', name: 'StoryOverviewSide', kind: 'component', section: 'screens', group: 'drafts', component: StoryOverviewSide,
     examples: [
-      { label: 'Skipped pair (illustrative)', props: { ...overviewStage3Reads, selected: { kind: 'relationship', index: 0 }, showSkippedPairs: true } },
-      { label: 'A turn (captured)', props: { ...overviewReads, selected: { kind: 'turn', index: 0 }, onRevealScene: () => {} } },
-      { label: 'A character (captured)', props: { ...overviewReads, selected: { kind: 'character', index: engineAnalysis.coverage.analysis.characters.findIndex((c) => c.strengths.value.length > 0) } } },
-      { label: 'Empty', props: { ...overviewReads } },
+      { label: 'Skipped pair (illustrative)', props: { ...overviewStage3Reads, characterList: overviewCharacters, selected: { kind: 'relationship', index: 0 }, showSkippedPairs: true } },
+      { label: 'A turn (captured)', props: { ...overviewReads, characterList: overviewCharacters, selected: { kind: 'turn', index: 0 }, onRevealScene: () => {} } },
+      { label: 'A character (captured)', props: { ...overviewReads, characterList: overviewCharacters, selected: { kind: 'character', index: engineAnalysis.coverage.analysis.characters.findIndex((c) => c.strengths.value.length > 0) } } },
+      { label: 'Empty', props: { ...overviewReads, characterList: overviewCharacters } },
     ],
   },
   {

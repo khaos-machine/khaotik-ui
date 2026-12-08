@@ -3,6 +3,8 @@
 // printing raw (khaos.machine docs/designs/2026-10-24-stage3-analysis-display.md, item 4).
 // INCOMPLETE is open because the protocol says an unknown name is shown as sent; see it below.
 
+import { namesById } from './analysis-labels.js'
+
 /**
  * A value the engine sends with where it came from.
  * @typedef {{ value: any, source: 'llm' | 'deterministic' | 'derived' | 'none', confidence: string, model?: string, evidence?: readonly { ref: string, citation: string }[] }} Sourced
@@ -290,84 +292,118 @@ export function productionFlags(r) {
 }
 
 /**
- * A character as khaosd names it beside a journey or a relationship: the story's display name,
- * null when the story no longer has that character (khaos-manager#1058).
+ * A character as Khaos Engine names it: an entry of the `/analysis` body's `characters`, or a
+ * journey entry, which is the character itself (`GET /v0/stories/{id}/analysis`, Engine 0.4.0).
+ * `name` is null when the cast no longer holds that id.
  * @typedef {{ id: string, name: string | null }} NamedCharacter
  */
 
 /** A journey's arc quality (KSPD RFC 0118), labelled. @type {Readonly<Record<string, string>>} */
 export const ARCS = { complete: 'Complete arc', incomplete: 'Unfinished arc', ambiguous: 'Unclear arc' }
 
-/** @param {NamedCharacter} c */
+/** @param {{ name: string | null }} c */
 export const characterName = (c) => c.name ?? 'a character no longer in this story'
 
-/** A character as a row or heading names them. @param {NamedCharacter} c */
+/** A character as a row or heading names them. @param {{ name: string | null }} c */
 export const journeyName = (c) => c.name ?? 'A character no longer in this story'
 
 /**
- * A pair as "A and B", the first capitalised.
- * @param {readonly NamedCharacter[]} pair
+ * A pair as "A and B", the first capitalised. Engine sends a pair's ends as character ids (`a`,
+ * `b`), so each is named through `name`, `namesById` over the body's `characters`.
+ * @param {{ a: string, b: string }} pair
+ * @param {(id: unknown) => string | null} name
  */
-export const pairName = (pair) => `${journeyName(pair[0])} and ${characterName(pair[1])}`
+export const pairName = (pair, name) => `${journeyName({ name: name(pair.a) })} and ${characterName({ name: name(pair.b) })}`
 
 /**
- * Whether the journeys read: a list whose every arc quality the map knows.
+ * Whether the journeys read: a list whose every made journey has an arc quality the map knows. A
+ * journey Engine has not made yet has a null `analysis`, and is not drawn.
  * @param {unknown} list
  */
-export const journeysRead = (list) => Array.isArray(list) && list.every((j) => j?.journey?.arc_quality in ARCS)
+export const journeysRead = (list) => Array.isArray(list) && list.every((j) => j?.analysis === null || j?.analysis?.arc_quality in ARCS)
 
 /**
- * Whether the relationships read: a list of pairs, each a synthesis or a skip.
+ * Whether the relationships read: a list of pairs, each two character ids and a synthesis or a
+ * skip. Its shape only: naming the ends needs the body's `characters` as well.
  * @param {unknown} list
  */
-export const relationshipsRead = (list) => Array.isArray(list) && list.every((r) => Array.isArray(r?.characters) && r.characters.length === 2 && (!!r.analysis?.synthesis !== !!r.analysis?.skip))
+export const relationshipsRead = (list) => Array.isArray(list) && list.every((r) => typeof r?.a === 'string' && typeof r?.b === 'string' && (!!r.analysis?.synthesis !== !!r.analysis?.skip))
 
-/** The relationship graph's ring radius and label radius, in percent of its box. */
-const GRAPH_RADIUS = 30
-const GRAPH_LABEL = 34
+/**
+ * The relationship graph's label ring, in percent of the ring's box (plan revision 5, A4 item 9;
+ * K on Q8: "Radial labels (Recommended)"). It is set from the cast's size alone: far enough out
+ * that adjacent names clear a 14px line (13.75px plus 0.25px) at the 300px figure, whose box is
+ * 267.9px; never under 25, which keeps every line clickable among the capture's hubs, nor over 44.
+ * @param {number} count How many characters the ring holds.
+ */
+const labelRing = (count) => (count < 3 ? 25 : Math.min(44, Math.max(25, 1400 / (267.9 * Math.sin((2 * Math.PI) / count)))))
+/** How far inside the label ring the dots sit, so no name meets a line's hit band. */
+const DOT_GAP = 3
+/** Half a name's line box at the 300px figure, in percent of the box: 13.75 / 2.679 / 2. */
+const HALF_LINE = 2.566
+/** Room left clear between a name's outer end and the box's edge. */
+const ROOM_MARGIN = 0.75
 
-/** @typedef {{ id: string, name: string, x: number, y: number, labelX: number, labelY: number, side: 'start' | 'middle' | 'end', pairs: number }} GraphNode */
+/** @typedef {{ id: string, name: string, x: number, y: number, labelX: number, labelY: number, side: 'start' | 'middle' | 'end' }} GraphNode */
 /** @typedef {{ index: number, name: string, type: string, from: GraphNode, to: GraphNode, scenes: number }} GraphEdge */
 
 /**
- * The read pairs as a graph (operator, 2026-11-14: "Graph in the card"): each character in a read
- * pair is a node on one ring, clockwise from the top, the most connected first; each read pair is
- * an edge, whose `scenes` is its evidence scene count. Skipped pairs draw nothing. `index` is the
- * pair's place in the relationships list, as `OverviewSelection` takes it.
+ * How far a name turns from level, in degrees, along its own ray: -90 to 90, so it never reads
+ * upside down. A name on the end side reads back toward its dot.
+ * @param {GraphNode} n
+ * @returns {number}
+ */
+export function labelTurn(n) {
+  const t = (Math.atan2(n.labelY - 50, n.labelX - 50) * 180) / Math.PI
+  if (n.side === 'start') return t
+  return t > 0 ? t - 180 : t + 180
+}
+
+/**
+ * How long a name may run outward along its ray, in percent of the box, so that both of its outer
+ * corners, half a line box either side of the ray, stay inside the box.
+ * @param {GraphNode} n
+ * @returns {number}
+ */
+export function labelRoom(n) {
+  const r = Math.hypot(n.labelX - 50, n.labelY - 50)
+  const c = Math.abs(n.labelX - 50) / r
+  const s = Math.abs(n.labelY - 50) / r
+  const across = c > 0 ? (50 - HALF_LINE * s) / c : Infinity
+  const down = s > 0 ? (50 - HALF_LINE * c) / s : Infinity
+  return Math.min(across, down) - r - ROOM_MARGIN
+}
+
+/**
+ * The story's characters as a graph (operator, 2026-11-14: "Graph in the card"; K, 2026-12-08:
+ * "All 27 characters"): every entry of `characters` is a node on one ring, clockwise from the top
+ * in Engine's order, all one size; each read pair is an edge between its two ends, found by id,
+ * and its `scenes` is its own evidence scene count. Skipped pairs draw nothing, and a pair with an
+ * end the list does not hold draws no edge. A label reads away from the centre, right where its
+ * node's cosine is at least 0, and each name sits on its own dot's ray, just outside the dots.
+ * `index` is the pair's place in the relationships list, as `OverviewSelection` takes it.
  * @param {readonly Record<string, any>[]} pairs The relationships list, read or skipped.
+ * @param {readonly NamedCharacter[]} characters The `/analysis` body's `characters`.
  * @returns {{ nodes: GraphNode[], edges: GraphEdge[] }}
  */
-export function relationshipGraph(pairs) {
-  const read = pairs.map((p, index) => ({ p, index })).filter(({ p }) => p.analysis?.synthesis)
-  /** @type {Map<string, { id: string, name: string, pairs: number }>} */
-  const people = new Map()
-  for (const { p } of read)
-    for (const c of p.characters) {
-      const known = people.get(c.id) ?? { id: c.id, name: journeyName(c), pairs: 0 }
-      known.pairs += 1
-      people.set(c.id, known)
-    }
-  const ordered = [...people.values()].sort((a, b) => b.pairs - a.pairs || a.name.localeCompare(b.name))
-  const round = (/** @type {number} */ n) => Math.round(n * 100) / 100
-  /** @type {Map<string, GraphNode>} */
-  const nodes = new Map(
-    ordered.map((c, i) => {
-      const a = -Math.PI / 2 + (2 * Math.PI * i) / ordered.length
-      const cos = Math.cos(a)
-      const sin = Math.sin(a)
-      const side = Math.abs(cos) < 0.2 ? 'middle' : cos > 0 ? 'start' : 'end'
-      return [c.id, { ...c, x: round(50 + GRAPH_RADIUS * cos), y: round(50 + GRAPH_RADIUS * sin), labelX: round(50 + GRAPH_LABEL * cos), labelY: round(50 + GRAPH_LABEL * sin), side }]
-    }),
-  )
-  const edges = read.map(({ p, index }) => ({
-    index,
-    name: pairName(p.characters),
-    type: p.analysis.synthesis.relationship_type,
-    from: /** @type {GraphNode} */ (nodes.get(p.characters[0].id)),
-    to: /** @type {GraphNode} */ (nodes.get(p.characters[1].id)),
-    scenes: p.analysis.synthesis.evidence_scene_ids?.length ?? 0,
-  }))
-  return { nodes: [...nodes.values()], edges }
+export function relationshipGraph(pairs, characters) {
+  const ring = labelRing(characters.length)
+  /** @type {GraphNode[]} */
+  const nodes = characters.map((c, i) => {
+    const a = -Math.PI / 2 + (2 * Math.PI * i) / characters.length
+    const cos = Math.cos(a)
+    const sin = Math.sin(a)
+    return { id: c.id, name: journeyName(c), x: 50 + (ring - DOT_GAP) * cos, y: 50 + (ring - DOT_GAP) * sin, labelX: 50 + ring * cos, labelY: 50 + ring * sin, side: cos >= 0 ? 'start' : 'end' }
+  })
+  const byId = new Map(nodes.map((n) => [n.id, n]))
+  const name = namesById(characters)
+  const edges = pairs.flatMap((p, index) => {
+    const from = byId.get(p.a)
+    const to = byId.get(p.b)
+    if (!p.analysis?.synthesis || !from || !to) return []
+    return [{ index, name: pairName(/** @type {{ a: string, b: string }} */ (p), name), type: p.analysis.synthesis.relationship_type, from, to, scenes: p.analysis.synthesis.evidence_scene_ids?.length ?? 0 }]
+  })
+  return { nodes, edges }
 }
 
 /** @typedef {{ index: number, name: string, arc: string, from: number, to: number, points: number[] }} JourneyLane */
@@ -375,9 +411,10 @@ export function relationshipGraph(pairs) {
 /**
  * Each journey as a lane across the story (operator, 2026-11-14: "Story lanes"): from its first
  * evidence scene to its last, as fractions of the story, with a point at each turning point's
- * first scene. Scenes `order` does not hold are left out; a journey with none has no lane.
- * `index` is the journey's place in the list, as `OverviewSelection` takes it.
- * @param {readonly Record<string, any>[]} journeys The journeys list, in the order drawn.
+ * first scene. Scenes `order` does not hold are left out; a journey not made yet, or with nothing
+ * to draw, has no lane. `index` is the entry's place in Engine's list, as `OverviewSelection`
+ * takes it, so a lane chooses the same journey as its row.
+ * @param {readonly Record<string, any>[]} journeys The `/analysis` body's `journeys`, in Engine's order.
  * @param {readonly string[]} order Every scene id, in story order.
  * @returns {JourneyLane[]}
  */
@@ -385,12 +422,25 @@ export function journeyLanes(journeys, order) {
   const at = new Map(order.map((id, i) => [id, order.length > 1 ? i / (order.length - 1) : 0]))
   const place = (/** @type {readonly string[] | undefined} */ ids) => (ids ?? []).map((id) => at.get(id)).filter((p) => p !== undefined)
   return journeys.flatMap((j, index) => {
-    const turns = j.journey.turning_points.map((/** @type {{ evidence_scene_ids: string[] }} */ t) => place(t.evidence_scene_ids)[0]).filter((p) => p !== undefined)
-    const all = [...turns, ...place(j.journey.evidence_scene_ids), ...j.journey.relationship_evolution.flatMap((/** @type {{ evidence_scene_ids: string[] }} */ r) => place(r.evidence_scene_ids))]
+    const a = j.analysis
+    if (!a) return []
+    const turns = a.turning_points.map((/** @type {{ evidence_scene_ids: string[] }} */ t) => place(t.evidence_scene_ids)[0]).filter((p) => p !== undefined)
+    const all = [...turns, ...place(a.evidence_scene_ids), ...a.relationship_evolution.flatMap((/** @type {{ evidence_scene_ids: string[] }} */ r) => place(r.evidence_scene_ids))]
     const from = Math.min(...all), to = Math.max(...all)
     // Operator, 2026-11-14: a journey with nothing to draw (no turning point, one place or none) is
     // left out of the lanes; the list keeps it.
     if (!turns.length && !(to > from)) return []
-    return [{ index, name: journeyName(j.character), arc: j.journey.arc_quality, from, to, points: turns }]
+    return [{ index, name: journeyName(j), arc: a.arc_quality, from, to, points: turns }]
   })
 }
+
+/**
+ * Whether the Journeys card says why a listed journey has no lane (K, 2026-12-08: "Yes, a short
+ * note"): lanes are drawn, and some journey that is made has none. A yes or no about the kit's own
+ * drawing, never a number: it stops at the first such journey, and keeps nothing (frame revision
+ * 8, decision 5, "A note on the kit's own drawing may show on a yes-or-no check").
+ * @param {readonly Record<string, any>[]} journeys The journeys list, as `journeyLanes` took it.
+ * @param {readonly JourneyLane[]} lanes What `journeyLanes` drew from it.
+ * @returns {boolean}
+ */
+export const laneNoteShows = (journeys, lanes) => lanes.length > 0 && journeys.some((j, i) => !!j.analysis && !lanes.some((l) => l.index === i))

@@ -9,7 +9,9 @@ import cloudEmpty from './fixtures/khaos-cloud-coverage-empty.json'
 // The desktop's Overview is what kit 0.178.5 drew (#49; K, 2026-11-10: "Restore the old desktop
 // Overview"). Every render here passes only the props khaos-app passes (khaos-app main
 // src/ui/shell/StoryOverview.svelte, StoryOverviewOutline.svelte, StoryOverviewSide.svelte, and
-// Shell.svelte's overviewView). None of them passes runs or any opt-in, so these pin the defaults.
+// Shell.svelte's overviewView), plus what an Engine host passes for journeys and pairs:
+// `characterList` and `sceneOrder` (plan revision 5, A4). None of them passes runs or any opt-in,
+// so these pin the defaults.
 
 const loaded = (data) => ({ kind: 'loaded', data })
 const report = captured['coverage/report']
@@ -29,12 +31,13 @@ const synthesis = {
   turning_points: [], emotional_dynamics: [], conflict_patterns: [], evidence_scene_ids: ids,
 }
 const pairs = loaded([
-  { pairKey: 'read', characters: [MAYA, THEO], analysis: { synthesis } },
-  { pairKey: 'skipped', characters: [THEO, MAYA], analysis: { skip } },
+  { key: 'read', a: MAYA.id, b: THEO.id, analysis: { synthesis } },
+  { key: 'skipped', a: THEO.id, b: MAYA.id, analysis: { skip } },
 ])
+const characterList = [MAYA, THEO]
 const journeys = loaded([{
-  character: MAYA,
-  journey: {
+  ...MAYA,
+  analysis: {
     beginning_state: 'Guarded', emotional_progression: 'Learning trust', final_state: 'Open', arc_quality: 'complete',
     turning_points: [{ description: 'Accepts help', evidence_scene_ids: ids }],
     relationship_evolution: [{ counterpart: 'THEO', trajectory: 'Rivals to partners', evidence_scene_ids: ids }],
@@ -45,13 +48,13 @@ const withNames = (names) => loaded({ ...captured.structure, names })
 
 /** StoryOverview as khaos-app renders it. */
 const overview = (over = {}) =>
-  render(StoryOverview, { title: 'Story', premise: { kind: 'missing' }, structure: loaded(captured.structure), coverage: loaded(report), journeys, relationships: pairs, advanced: false, selected: null, onselect: vi.fn(), ...over })
+  render(StoryOverview, { title: 'Story', premise: { kind: 'missing' }, structure: loaded(captured.structure), coverage: loaded(report), journeys, relationships: pairs, characterList, sceneOrder: ids, advanced: false, selected: null, onselect: vi.fn(), ...over })
 /** StoryOverviewOutline as khaos-app renders it. */
 const outline = (over = {}) =>
   render(StoryOverviewOutline, { premise: { kind: 'missing' }, structure: loaded(captured.structure), coverage: loaded(report), journeys, relationships: pairs, current: null, onjump: vi.fn(), ...over })
 /** StoryOverviewSide as khaos-app renders it. */
 const side = (over = {}) =>
-  render(StoryOverviewSide, { structure: loaded(captured.structure), coverage: loaded(report), journeys, relationships: pairs, advanced: false, selected: null, onRevealScene: vi.fn(), ...over })
+  render(StoryOverviewSide, { structure: loaded(captured.structure), coverage: loaded(report), journeys, relationships: pairs, characterList, advanced: false, selected: null, onRevealScene: vi.fn(), ...over })
 
 describe('desktop Overview: skipped pairs only in Advanced', () => {
   it('draws no skipped pair outside Advanced', async () => {
