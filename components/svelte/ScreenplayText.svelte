@@ -27,7 +27,7 @@
   let { elements = [], selected = '', onselect = undefined, label = 'Screenplay', empty = 'No text.', uiId = 'screenplay' } = $props()
 
   /** @type {HTMLElement[]} */
-  const lines = []
+  const lines = $state([])
   const at = $derived(elements.findIndex((e) => e.id === selected))
 
   /** @param {number} i */
