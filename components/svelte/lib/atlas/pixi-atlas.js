@@ -7,6 +7,7 @@ import 'pixi.js/accessibility'
 import { Viewport } from 'pixi-viewport'
 import { texture, iconFont, onTap, createLabelFitter } from './drawing.js'
 import { drawEdges, focusConnection } from './edges.js'
+import { keepLabels } from './layout.js'
 import { nodeSize, tones, edgeKey, kindHues, kindTint, outline, nodeTitle, sceneCountCaption } from './appearance.js'
 
 /** App-owned WebGL renderer. All story facts come from the canonical engine read. */
@@ -263,31 +264,32 @@ export async function createAtlas(element, callbacks) {
   }
 
   // Labels keep their screen size while the nodes close up as the view zooms out, so a phone's
-  // fit piles them on each other. Placed by weight (the selection, the hovered node and a chosen
-  // connection's ends first, then by scene count), a label that would overlap one already placed
-  // is hidden with its count. Zooming in spreads the nodes and brings the labels back.
+  // fit piles them on each other. keepLabels decides which stay: the selection, the hovered node
+  // and a chosen connection's ends first, then Engine's node order (frame ruling (g)); a count
+  // gives way before its name (M7). Zooming in spreads the nodes and brings the labels back.
   function thinLabels() {
     const pinned = (r) =>
       r.node.id === selected ||
       r.node.id === hovered ||
       (!!scene.selectedEdge && [scene.selectedEdge.source, scene.selectedEdge.target].includes(r.node.id))
-    const placed = []
     // 4px on screen between any two kept labels, in world units.
     const gap = 4 / camera.scale.x
-    const byWeight = records
-      .filter((r) => r.label.visible)
-      .toSorted((a, b) => Number(pinned(b)) - Number(pinned(a)) || (b.node.raw?.scene_count ?? 0) - (a.node.raw?.scene_count ?? 0))
-    for (const r of byWeight) {
-      // The count can be wider than a short name ("RAY" over "7 scenes").
-      const half = Math.max(r.label.width, r.count.visible ? r.count.width : 0) / 2 + gap
-      const top = r.group.y + r.label.y - gap
-      const bottom = (r.count.visible ? r.group.y + r.count.y + r.count.height : top + gap + r.label.height) + gap
-      const box = { l: r.group.x - half, r: r.group.x + half, t: top, b: bottom }
-      if (!pinned(r) && placed.some((p) => box.l < p.r && box.r > p.l && box.t < p.b && box.b > p.t)) {
-        r.label.visible = false
-        r.count.visible = false
-      } else placed.push(box)
-    }
+    const shown = records.filter((r) => r.label.visible)
+    const entries = shown.map((r) => {
+      const nameHalf = r.label.width / 2 + gap
+      const nameTop = r.group.y + r.label.y - gap
+      const nameBox = { l: r.group.x - nameHalf, r: r.group.x + nameHalf, t: nameTop, b: nameTop + r.label.height + 2 * gap }
+      const countHalf = r.count.width / 2 + gap
+      const countTop = r.group.y + r.count.y
+      const countBox = r.count.visible
+        ? { l: r.group.x - countHalf, r: r.group.x + countHalf, t: countTop - gap, b: countTop + r.count.height + gap }
+        : null
+      return { pinned: pinned(r), order: r.node.order ?? 0, nameBox, countBox }
+    })
+    keepLabels(entries).forEach((keep, i) => {
+      shown[i].label.visible = keep.name
+      shown[i].count.visible = keep.count
+    })
   }
 
   function paintPortrait(record, url) {

@@ -1,27 +1,34 @@
 // Story Atlas: moved from Khaos App's src/ui/atlas/layout.js (catalog app-coverage plan, T7).
 import { nodeSize } from './appearance.js'
-/** Geometry only: every lens, neighborhood and region membership is supplied by khaosd. */
+/**
+ * The scene count at which a node reaches full size, one fixed constant per kind (frame ruling
+ * (g); provisional, the product's). Neither is derived from the story, so a node's size is its own
+ * count's alone and never changes because another node's does.
+ */
+export const SIZE_CAP = { character: 24, location: 12 }
+
+/**
+ * A node's size from its own `scene_count`: 64 at 0, 210 at its kind's cap and above, by area in
+ * between. A scene is 66.
+ */
+export function nodeSizeFor(node) {
+  if (node.kind === 'scene') return 66
+  const cap = SIZE_CAP[node.kind]
+  return Math.sqrt(64 ** 2 + (Math.min(node.raw.scene_count, cap) / cap) * (210 ** 2 - 64 ** 2))
+}
+
+/**
+ * Geometry only: every lens, neighborhood and region membership is Khaos Engine's
+ * (`GET /v0/stories/{id}/atlas`). Nodes are placed in each lens's own order, and each carries
+ * that index as `order`, by which its label is kept (frame ruling (g)).
+ */
 export function createLayouts(atlas) {
-  const max = Object.fromEntries(
-    ['character', 'location'].map((kind) => [
-      kind,
-      Math.max(1, ...atlas.lenses[kind].nodes.map((n) => n.raw.scene_count)),
-    ]),
-  )
-  const size = (n) => ({
-    ...n,
-    size:
-      n.kind === 'scene'
-        ? 66
-        : Math.sqrt(64 ** 2 + (n.raw.scene_count / max[n.kind]) * (210 ** 2 - 64 ** 2)),
-  })
+  const size = (n, order) => ({ ...n, size: nodeSizeFor(n), order })
   const nodes = atlas.lenses.all.nodes.map(size),
     edges = atlas.lenses.all.edges
   const lensNodes = (kind) => atlas.lenses[kind].nodes.map(size)
   function contributionLayout(kind) {
-    const ranked = lensNodes(kind).toSorted(
-      (a, b) => b.raw.scene_count - a.raw.scene_count || a.label.localeCompare(b.label),
-    )
+    const ranked = lensNodes(kind)
     if (!ranked.length)
       return {
         nodes: [],
@@ -355,9 +362,7 @@ export function createLayouts(atlas) {
     const width = 2400,
       height = 1700,
       placed = []
-    for (const node of [...constellationPoints].sort(
-      (a, b) => nodeSize(b) - nodeSize(a) || a.id.localeCompare(b.id),
-    )) {
+    for (const node of constellationPoints) {
       const radius = nodeSize(node) * 0.35 + 20
       const targetX = (node.x / W) * width,
         targetY = (node.y / H) * height
@@ -387,4 +392,39 @@ export function createLayouts(atlas) {
   }
 
   return { layout, contributionLayout, sequenceLayout, withSequence, neighbors, nodes }
+}
+
+const collides = (box, placed) => placed.some((p) => box.l < p.r && box.r > p.l && box.t < p.b && box.b > p.t)
+
+/**
+ * Which labels to keep, as geometry alone (frame ruling (g), M7). Each entry is
+ * `{pinned, order, nameBox, countBox}`, boxes as `{l, r, t, b}` and `countBox` null when no count
+ * is drawn. Pinned entries go first, then by `order`, Engine's node order. A pinned entry keeps its
+ * name and count. Otherwise the name with its count is kept if it collides with nothing kept; if
+ * it does, the name is kept alone if that fits; otherwise both are hidden. A count is never kept
+ * without its name. Returns `{name, count}` per entry, in the entries' order.
+ * @param {readonly { pinned: boolean, order: number, nameBox: { l: number, r: number, t: number, b: number }, countBox: { l: number, r: number, t: number, b: number } | null }[]} entries
+ * @returns {{ name: boolean, count: boolean }[]}
+ */
+export function keepLabels(entries) {
+  const kept = entries.map(() => ({ name: false, count: false }))
+  const placed = []
+  const ranked = entries.map((_, i) => i).sort((a, b) => Number(entries[b].pinned) - Number(entries[a].pinned) || entries[a].order - entries[b].order)
+  for (const i of ranked) {
+    const { pinned, nameBox, countBox } = entries[i]
+    const both = countBox && {
+      l: Math.min(nameBox.l, countBox.l),
+      r: Math.max(nameBox.r, countBox.r),
+      t: Math.min(nameBox.t, countBox.t),
+      b: Math.max(nameBox.b, countBox.b),
+    }
+    if (pinned || !collides(both ?? nameBox, placed)) {
+      kept[i] = { name: true, count: !!countBox }
+      placed.push(nameBox, ...(countBox ? [countBox] : []))
+    } else if (countBox && !collides(nameBox, placed)) {
+      kept[i] = { name: true, count: false }
+      placed.push(nameBox)
+    }
+  }
+  return kept
 }
