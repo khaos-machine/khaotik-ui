@@ -51,9 +51,10 @@ enforced by a gate or a test; where they are not, that is noted.
   `24px`. `validate()` rejects a length and no inspector control can produce
   one. That is what lets a later change to the scale reach every existing
   document with no migration.
-- **Real data, never fabricated.** Story data is captured from Khaos Engine,
-  and the data Engine does not serve from the live khaosd daemon. A collection
-  or entity prop gets a binding picker and no text field;
+- **Real data, never fabricated.** Demo data is captured from live sources.
+  Story data is moving to Khaos Engine's capture; the khaosd captures remain
+  until each of their readers moves, and the data Engine does not serve stays
+  with the live khaosd daemon. A collection or entity prop gets a binding picker and no text field;
   `validate()` refuses a literal array that arrives another way. **Gaps are
   reported, not papered over** — see "Real data" below for what is deliberately
   not captured.
@@ -239,8 +240,8 @@ bash scripts/fetch-all.sh     # both, in order
 
 `scripts/fetch-engine.sh` captures one story's Engine `/v0` read bodies into
 `src/data/engine-v0/`, a directory no khaosd script writes. **K runs it, per
-release**, with the `khaos` CLI signed in; under Engine ruling 213 no agent
-calls the deployed API. An agent runs only its self-test,
+release**, with the `khaos` CLI signed in; under Engine ruling 213 only
+Engine's publisher or K calls the deployed API, so no agent here does. An agent runs only its self-test,
 `scripts/fetch-engine_test.sh`, which serves canned bodies from a stub `khaos`.
 
 ```bash
@@ -263,9 +264,11 @@ at another version, any document whose `version` differs from `story.json`'s,
 or an empty scenes, characters or locations list. An empty objects, candidates
 or review list is reported in its summary, not refused.
 
-The khaosd captures stay, and `fetch-kspd.sh` keeps regenerating them, until no
-helper reads them; the change that moves a file's last reader to Engine removes
-that file and its write.
+The khaosd captures stay, and `fetch-kspd.sh` keeps regenerating them, while
+anything in `src/` reads them: helpers, fixtures and editor datasets alike.
+When a change moves a helper to Engine, it searches `src/` for readers of the
+khaosd file that helper used; if none is left, it deletes the file and removes
+its write from `fetch-kspd.sh`.
 
 #### Not captured — two files in `src/data/` that no script writes
 

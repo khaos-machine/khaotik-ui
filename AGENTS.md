@@ -98,9 +98,11 @@ stale version, and an agent cites it with full confidence.
 - **D52 accessibility encoding**: a `div` + sibling buttons + `aria-hidden`,
   never a `<title>` (the cross-engine convention the atoms use).
 - **Ark UI** (framework-agnostic) + Svelte bindings. No React.
-- **Real data, never fabricated**: the catalog's story data is captured from
-  Khaos Engine, and the data Engine does not serve from the live khaosd daemon;
-  gaps are reported, not papered over.
+- **Real data, never fabricated**: the catalog's demo data is captured from
+  live sources. Story data is moving to Khaos Engine's capture; the khaosd
+  captures remain until each of their readers moves, and the data Engine does
+  not serve stays with the live khaosd daemon. Gaps are reported, not papered
+  over.
 
 ## Working
 

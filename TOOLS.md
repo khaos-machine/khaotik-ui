@@ -132,11 +132,11 @@ scripts/fetch-all.sh     # both, in order
 scripts/fetch-engine.sh STORY-ID [--profile NAME]  # Engine /v0 captures into src/data/engine-v0/; K runs it, per release
 ```
 
-The daemon port comes from `~/.khaos/runtime.json`. These scripts require the
-live daemon only while capturing; committed JSON is used at build and runtime.
-`fetch-engine.sh` needs no daemon: it drives the `khaos` CLI, signed in as
-whoever runs it (`apps/catalog/AGENTS.md`, "The Khaos Engine capture").
-They do not write `contrast-allow.json` or `contrast-audit.json`.
+The daemon port comes from `~/.khaos/runtime.json`. The khaosd scripts require
+the live daemon only while capturing; committed JSON is used at build and
+runtime. `fetch-engine.sh` needs no daemon: it drives the `khaos` CLI, signed
+in as whoever runs it (`apps/catalog/AGENTS.md`, "The Khaos Engine capture").
+None of these scripts writes `contrast-allow.json` or `contrast-audit.json`.
 
 Route every write to a committed capture through `write_json`. A bare
 `> file` under `set -euo pipefail` truncates the committed capture before the
