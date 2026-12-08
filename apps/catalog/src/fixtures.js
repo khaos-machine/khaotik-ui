@@ -14,7 +14,7 @@ import StoryAtlasRelationship from '@khaos-machine/khaotik-ui/components/svelte/
 import StoryAtlas from '@khaos-machine/khaotik-ui/components/svelte/StoryAtlas.svelte'
 // Drawn by StoryAtlas, whose fixture `plays` it; check-catalog requires the import.
 import StoryAtlasCanvas from '@khaos-machine/khaotik-ui/components/svelte/StoryAtlasCanvas.svelte'
-import storyAtlasData from './data/story-atlas.json'
+import engineAtlas from './data/engine-v0/atlas.json'
 import { version as libraryVersion } from '../../../package.json'
 import Menu from '@khaos-machine/khaotik-ui/components/svelte/Menu.svelte'
 import SegmentedControl from '@khaos-machine/khaotik-ui/components/svelte/SegmentedControl.svelte'
@@ -2249,9 +2249,11 @@ const playbackSnippets = {
   timeline: [{ component: StoryPlayer, props: { segments: playbackSegments.slice(0, 2), lanes: ['action', 'dialogue'], currentTime: (playbackLine?.startMs ?? 0) / 1000, playing: false, scale: 10, showContext: false, onSeek: () => {}, onTogglePlay: () => {}, onPreviousScene: () => {}, onNextScene: () => {}, onPreviousBeat: () => {}, onNextBeat: () => {} } }],
 }
 
-// The Story Atlas as khaosd serves it (story-atlas.json), laid out as the atlas lays it out.
+// The Story Atlas as Khaos Engine serves it (engine-v0/atlas.json, `GET /v0/stories/{id}/atlas`),
+// laid out as the atlas lays it out. MADISON is selected by her Engine id.
+const atlasMadisonId = engineAtlas.lenses.all.nodes.find((n) => n.kind === 'character' && n.label === 'MADISON').id
 const atlasProps = {
-  atlas: storyAtlasData, lens: 'all', onLensChange: () => {}, onSelectRecord: () => {}, onReveal: () => {},
+  atlas: engineAtlas, lens: 'all', onLensChange: () => {}, onSelectRecord: () => {}, onReveal: () => {},
   onBuildAppearance: () => {}, onDesignPlace: () => {}, onActivityChange: () => {}, onOpenActivity: () => {},
 }
 
@@ -3210,13 +3212,12 @@ export const fixtures = [
     examples: [
       { label: 'Everything (captured)', props: { ...atlasProps } },
       { label: 'Characters (captured)', props: { ...atlasProps, lens: 'character' } },
-      { label: 'Madison selected (captured)', props: { ...atlasProps, selectedRecordId: charactersDestination.focus.id, portraitUrls: { [charactersDestination.focus.id]: madisonFigure } } },
+      { label: 'Madison selected (captured)', props: { ...atlasProps, selectedRecordId: atlasMadisonId, portraitUrls: { [atlasMadisonId]: madisonFigure } } },
       { label: 'Renderer diagnostics', props: { ...atlasProps, diagnostics: true } },
       { label: 'Activity open (illustrative job)', props: { ...atlasProps, activityOpen: true, jobs: [{ id: 'job_1', type: 'scene analysis', status: 'running', progress: { completed: 12, total: 57 } }], activity: { kind: 'missing' } } },
       { label: 'Activity paged (illustrative rows)', props: { ...atlasProps, activityOpen: true, activity: { kind: 'loaded' }, events: logEvents(illustrativeActivity.slice(0, 1), (at) => at.slice(11, 16)), activityFeed: { hasMore: true, storyTotal: 3 }, onActivityQuery: () => {}, onActivityLoadOlder: () => {} } },
-      { label: 'Activity history unreadable by this khaosd', props: { ...atlasProps, activityOpen: true, activity: { kind: 'unsupported' } } },
       { label: 'Reading', props: { atlas: null, refreshing: true } },
-      { label: 'Could not read (illustrative message)', props: { atlas: null, error: 'The story could not be read: khaosd is not running.', onRetry: () => {} } },
+      { label: 'Could not read (illustrative message)', props: { atlas: null, error: 'The story could not be read.', onRetry: () => {} } },
       { label: 'Empty', props: { atlas: null } },
     ],
   },

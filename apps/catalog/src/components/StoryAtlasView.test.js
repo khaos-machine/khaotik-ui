@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/svelte'
 import StoryAtlas from '@khaos-machine/khaotik-ui/components/svelte/StoryAtlas.svelte'
-import atlas from '../data/story-atlas.json'
+import atlas from '../data/engine-v0/atlas.json'
 
 // The Story Atlas (catalog app-coverage plan, T7). jsdom has no WebGL, so the canvas reports that
 // Pixi could not start; what is pinned here is everything around it.

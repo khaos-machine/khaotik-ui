@@ -12,6 +12,7 @@ import {
 import engineData from './data/engine.json'
 import scenesDestination from './data/scenes-destination.json'
 import engineAnalysis from './data/engine-v0/analysis.json'
+import engineAtlas from './data/engine-v0/atlas.json'
 import * as kit from '@khaos-machine/khaotik-ui/components/svelte'
 import { componentSources } from './editor/props-schema.js'
 
@@ -527,5 +528,30 @@ describe('every export the barrel ships is registered', () => {
   // barrel, so the case above cannot see it: every component file is asked for by name.
   it.each(Object.keys(componentSources))('%s, imported by any path', (name) => {
     expect(fixtures.some((f) => f.name === name || (f.plays ?? []).includes(name))).toBe(true)
+  })
+})
+
+// X3: the Story Atlas example draws Khaos Engine's atlas (`GET /v0/stories/{id}/atlas`,
+// src/data/engine-v0/atlas.json), and its examples carry no khaosd copy (m8, A15).
+describe("the Story Atlas example draws Khaos Engine's atlas", () => {
+  const entry = fixtures.find((f) => f.id === 'story-atlas')
+  const example = (label) => entry.examples.find((e) => e.label === label)
+  it('every example with an atlas draws atlas.json', () => {
+    const drawn = entry.examples.filter((e) => e.props.atlas)
+    expect(drawn.length).toBeGreaterThan(0)
+    for (const e of drawn) expect(e.props.atlas, e.label).toBe(engineAtlas)
+  })
+  it("selects MADISON by Engine's id, and keys the portrait by it (m3)", () => {
+    const madison = engineAtlas.lenses.all.nodes.find((n) => n.kind === 'character' && n.label === 'MADISON')
+    expect(madison).toBeTruthy()
+    const { props } = example('Madison selected (captured)')
+    expect(props.selectedRecordId).toBe(madison.id)
+    expect(Object.keys(props.portraitUrls)).toEqual([madison.id])
+  })
+  it('no example label or prop names khaosd (A15)', () => {
+    for (const e of entry.examples) {
+      expect(e.label, e.label).not.toMatch(/khaosd/i)
+      expect(JSON.stringify(e.props), e.label).not.toMatch(/khaosd/i)
+    }
   })
 })
