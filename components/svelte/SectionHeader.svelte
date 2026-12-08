@@ -15,7 +15,7 @@
 <header class="section-header">
   <div class="section-header__text">
     {#if eyebrow}<span class="eyebrow">{eyebrow}</span>{/if}
-    <h2 class="section-header__title">{title}</h2>
+    {#if title}<h2 class="section-header__title">{title}</h2>{/if}
   </div>
   {#if trailing}<div class="section-header__trailing">{@render trailing()}</div>{/if}
 </header>

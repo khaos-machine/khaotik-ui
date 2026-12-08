@@ -32,6 +32,14 @@ describe('StoryOverview read sections', () => {
     expect(screen.getByText('Coverage made 23 Oct 2026')).toBeVisible()
   })
 
+  it('draws no empty heading without a title, and keeps the eyebrow and when coverage was made (#76)', () => {
+    const { title: _title, ...untitled } = base
+    const { container } = render(StoryOverview, { props: untitled })
+    for (const h2 of container.querySelectorAll('h2')) expect(h2.textContent.trim()).not.toBe('')
+    expect(screen.getByText('Story')).toBeVisible()
+    expect(screen.getByText('Coverage made 23 Oct 2026')).toBeVisible()
+  })
+
   it('shows the premise with its source, the model and confidence only in Advanced', async () => {
     const { unmount } = render(StoryOverview, { props: base })
     const premise = region('Premise')

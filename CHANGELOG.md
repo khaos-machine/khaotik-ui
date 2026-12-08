@@ -20,11 +20,17 @@ current pin.
 
 ## [Unreleased]
 
-## [0.190.1] — 2026-12-08
+## [0.190.2] — 2026-12-08
 
 ### Fixed
 
 - **`ScreenplayText`, `TokenField`, `SourceList`: no `binding_property_non_reactive` warning in a consumer's dev console** (#75). Each kept the elements it focuses from the keyboard in a plain array or object bound with `bind:this` inside `{#each}`, so Svelte warned once per line, token or row on every render in dev. The containers are now `$state`; focus moves as before (an arrow key in `ScreenplayText` and `SourceList`, Backspace in an empty `TokenField` input).
+
+## [0.190.1] — 2026-12-08
+
+### Fixed
+
+- **`SectionHeader`: no `title`, no heading** (#76). The `h2` rendered even when `title` was empty, so a header given only an eyebrow announced a level-2 heading with no name. StoryAtlas's Connected, Jobs and Committed changes sections, and `StoryOverview` without a `title`, each drew one. The heading now renders only with a title; the eyebrow and the trailing content render as before.
 
 ## [0.190.0] — 2026-11-14
 
