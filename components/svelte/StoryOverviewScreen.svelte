@@ -28,6 +28,7 @@
    * @property {string} [title] The story's title, as StoryOverview takes it.
    * @property {import('./lib/story-overview.js').SectionRead<import('./lib/story-overview.js').StoryPremise>} [premise] As StoryOverview takes it.
    * @property {import('./lib/story-overview.js').SectionRead<import('./lib/story-overview.js').StoryStructure>} [structure] As StoryOverview takes it.
+   * @property {import('./lib/scene-analysis.js').AnalysisMadeBy | null} [structureMadeBy] Who named the turns, as StoryOverview takes it.
    * @property {import('./lib/story-overview.js').SectionRead<Record<string, any>>} [coverage] As StoryOverview takes it.
    * @property {import('./lib/story-overview.js').SectionRead<readonly Record<string, any>[]>} [journeys] As StoryOverview takes it.
    * @property {import('./lib/story-overview.js').SectionRead<readonly Record<string, any>[]>} [relationships] As StoryOverview takes it.
@@ -44,6 +45,7 @@
     title = '',
     premise = { kind: 'loading' },
     structure = { kind: 'loading' },
+    structureMadeBy = null,
     coverage = { kind: 'loading' },
     journeys = { kind: 'loading' },
     relationships = { kind: 'loading' },
@@ -110,7 +112,7 @@
         {/if}
       </div>
       <div class="ui-story-overview-screen__document" bind:this={documentPane}>
-        <StoryOverview {title} {premise} {structure} {coverage} {journeys} {relationships} {advanced} {selected} onselect={select} {onRevealScene} />
+        <StoryOverview {title} {premise} {structure} {structureMadeBy} {coverage} {journeys} {relationships} {advanced} {selected} onselect={select} {onRevealScene} />
       </div>
       {#if selected}
         <div class="ui-story-overview-screen__side">

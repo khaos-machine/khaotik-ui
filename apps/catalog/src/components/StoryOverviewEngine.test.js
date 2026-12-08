@@ -4,6 +4,7 @@ import StoryOverview from '@khaos-machine/khaotik-ui/components/svelte/StoryOver
 import StoryOverviewOutline from '@khaos-machine/khaotik-ui/components/svelte/StoryOverviewOutline.svelte'
 import StoryOverviewSide from '@khaos-machine/khaotik-ui/components/svelte/StoryOverviewSide.svelte'
 import StoryOverviewStrip from '@khaos-machine/khaotik-ui/components/svelte/StoryOverviewStrip.svelte'
+import StoryOverviewScreen from '@khaos-machine/khaotik-ui/components/svelte/StoryOverviewScreen.svelte'
 import { analysis, missingPaths, recorder } from '../engine-capture.js'
 import { ENGINE_OPTIONAL } from '../engine-optional.js'
 
@@ -95,6 +96,14 @@ describe("the story overview shows Engine's documents", () => {
 
   it("names who named the turns from the structure's madeBy", async () => {
     render(StoryOverview, { props: { ...reads, advanced: true, structureMadeBy: analysis.structure.madeBy } })
+    await fireEvent.click(within(screen.getByRole('region', { name: 'Shape' })).getByRole('button', { name: 'Show details' }))
+    expect(screen.getByRole('group', { name: 'Turns named by' })).toHaveTextContent('deepseek/deepseek-v4.1-flash')
+  })
+
+  // Plan revision 5: before 0.193.0 a Screen host got the row from `_provenance` inside the
+  // structure; the Screen passes the structure entry's `madeBy` through, so it keeps it.
+  it("passes the structure's madeBy through the Overview screen", async () => {
+    render(StoryOverviewScreen, { props: { ...reads, advanced: true, structureMadeBy: analysis.structure.madeBy } })
     await fireEvent.click(within(screen.getByRole('region', { name: 'Shape' })).getByRole('button', { name: 'Show details' }))
     expect(screen.getByRole('group', { name: 'Turns named by' })).toHaveTextContent('deepseek/deepseek-v4.1-flash')
   })

@@ -35,10 +35,10 @@
   /**
    * @typedef {Object} Props
    * @property {string} [title] The project's title.
-   * @property {import('./lib/story-overview.js').SectionRead<import('./lib/story-overview.js').StoryPremise>} [premise] The `premise` entry's `analysis` in Khaos Engine's `GET /v0/stories/{id}/analysis`.
-   * @property {import('./lib/story-overview.js').SectionRead<import('./lib/story-overview.js').StoryStructure>} [structure] The `structure` entry's `analysis` in the same read.
-   * @property {import('./lib/scene-analysis.js').AnalysisMadeBy | null} [structureMadeBy] Who named the turns: the `structure` entry's `madeBy`. Advanced's shape details name its model, and leave it out without one.
-   * @property {import('./lib/story-overview.js').SectionRead<Record<string, any>>} [coverage] The `coverage` entry's `analysis` in the same read.
+   * @property {import('./lib/story-overview.js').SectionRead<import('./lib/story-overview.js').StoryPremise>} [premise] The `premise` entry's `analysis` in Khaos Engine's `GET /v0/stories/{id}/analysis` (Engine 0.4.0).
+   * @property {import('./lib/story-overview.js').SectionRead<import('./lib/story-overview.js').StoryStructure>} [structure] The `structure` entry's `analysis` in the same read (Engine 0.4.0).
+   * @property {import('./lib/scene-analysis.js').AnalysisMadeBy | null} [structureMadeBy] Who named the turns: the `structure` entry's `madeBy` (Engine 0.4.0). Advanced's shape details name its model, and leave it out without one.
+   * @property {import('./lib/story-overview.js').SectionRead<Record<string, any>>} [coverage] The `coverage` entry's `analysis` in the same read (Engine 0.4.0).
    * @property {import('./lib/story-overview.js').SectionRead<readonly Record<string, any>[]>} [journeys] `GET /api/v1/journeys`'s `journeys`: each character's journey, in story order.
    * @property {import('./lib/story-overview.js').SectionRead<readonly Record<string, any>[]>} [relationships] `GET /api/v1/relationships`'s `relationships`: each pair, read or skipped.
    * @property {boolean} [advanced] Advanced mode: models, confidence, lens scores and warnings.

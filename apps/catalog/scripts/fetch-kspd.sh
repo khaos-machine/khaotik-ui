@@ -74,9 +74,9 @@ jq --slurpfile f /tmp/kui-scenefields.json 'map(
   .word_count = ($f[0][.id].word_count // 0)
 )' src/data/scenes.json > /tmp/kui-scenes.json && mv /tmp/kui-scenes.json src/data/scenes.json
 
-# ---- casting + coverage ----
+# ---- casting ----
 #
-# Both are sorted/pretty-printed rather than piped straight through, for the
+# It is sorted and pretty-printed rather than piped straight through, for the
 # same reason. /api/casting returns its assignments in whatever order it walked
 # them, so two fetches of IDENTICAL data produced a whole-file diff — and the
 # file was one minified line, so the diff could not be read at all. A fixture
@@ -88,33 +88,14 @@ jq --slurpfile f /tmp/kui-scenefields.json 'map(
 # churn would come back — silently, because sorted-by-characterId is satisfied
 # either way.
 #
-# coverage.json needs no sort (it is an object) but was just as unreadable
-# minified — 38KB on one line, so any change to it was a whole-file diff.
-#
-# A correction to what this comment used to say: it claimed reportId and
-# generatedAt regenerate on every fetch. They do not. The daemon returns a
-# STORED report — on khaosd 0.6.8 both still read the values generated
-# 2026-06-23, and two consecutive fetches are byte-identical. The pretty
-# printing is still worth it, for the reason above; the churn it was said to
-# tame never existed. Measured, after asserting otherwise once.
-#
 # Written through lib.sh's write_json, which refuses an empty or invalid result,
 # so a jq error against an unexpected payload shape fails here, where the cause
 # is legible, instead of leaving a 0-byte file that breaks the Vite build.
 khaosd_curl "/api/casting?projectPath=$ENC" \
   | jq 'sort_by(.characterId, .voiceProfileId)' | write_json src/data/casting.json
 
-# A project with no coverage report answers with an error envelope; saving that
-# as the fixture would commit the error as the data.
-cov_tmp="$(mktemp)"
-khaosd_curl "/api/coverage/report?projectPath=$ENC" > "$cov_tmp" || true
-if jq -e 'has("error") | not' "$cov_tmp" >/dev/null 2>&1; then
-  jq '{_provenance: "khaosd GET /api/coverage/report — the coverage report. sourcePath is the API'"'"'s own field and keeps whatever path it returned."} + .' "$cov_tmp" \
-    | write_json src/data/coverage.json
-else
-  log_info "coverage: $(jq -r '.error.code // "no report"' "$cov_tmp" 2>/dev/null) — keeping the committed capture"
-fi
-rm -f "$cov_tmp"
+# The coverage report is no longer captured here: coverage.json lost its last reader
+# when the Overview took Khaos Engine's coverage (D98), so it was deleted.
 
 # ---- character co-appearance graph (khaosd /api/story/graph) ----
 #

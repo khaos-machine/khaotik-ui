@@ -24,7 +24,7 @@ current pin.
 
 ### Changed
 
-- **Breaking: `StoryOverview` takes Khaos Engine's premise, structure and coverage** (D98). Its `premise`, `structure` and `coverage` reads are the `analysis` of the matching entry in Engine's `GET /v0/stories/{id}/analysis`. Who named the turns is that structure entry's `madeBy`, passed as the new optional `structureMadeBy` prop; `StoryStructure._provenance` is no longer read, so Advanced's "Turns named by" row shows `structureMadeBy.model` and is left out without it. The other keys the Overview reads already matched Engine's documents; acts and unfinished coverage sections are drawn only when Engine sends them. `journeys` and `relationships` still take their earlier shape. `lib-0.192.0` is the last release whose "Turns named by" reads `_provenance`.
+- **Breaking: `StoryOverview` takes Khaos Engine's premise, structure and coverage** (D98). Its `premise`, `structure` and `coverage` reads are the `analysis` of the matching entry in Engine's `GET /v0/stories/{id}/analysis`. Who named the turns is that structure entry's `madeBy`, passed as the new optional `structureMadeBy` prop, which `StoryOverviewScreen` passes through; `StoryStructure._provenance` is no longer read, so Advanced's "Turns named by" row shows `structureMadeBy.model` and is left out without it. The other keys the Overview reads already matched Engine's documents; acts and unfinished coverage sections are drawn only when Engine sends them. `journeys` and `relationships` still take their earlier shape; they move to Engine's in the next slice (A4). `lib-0.192.0` is the last release whose "Turns named by" reads `_provenance`.
 
 ## [0.192.0] — 2026-12-08
 
