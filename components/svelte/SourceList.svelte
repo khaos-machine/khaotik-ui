@@ -44,7 +44,7 @@
   const order = $derived(sections.flatMap((s) => s.items.map((i) => i.id)))
 
   /** @type {Record<string, HTMLButtonElement>} */
-  const buttons = {}
+  const buttons = $state({})
 
   /** @param {KeyboardEvent} e @param {string} id */
   function key(e, id) {

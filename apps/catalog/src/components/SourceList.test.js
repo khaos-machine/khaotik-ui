@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
+import { flushSync } from 'svelte'
 import { render, screen, fireEvent } from '@testing-library/svelte'
 import SourceList from '@khaos-machine/khaotik-ui/components/svelte/SourceList.svelte'
 
@@ -59,6 +60,12 @@ describe('the active row', () => {
     expect(onselect).not.toHaveBeenCalled()
   })
 
+  it('an arrow key moves focus to the row it asks for', async () => {
+    render(SourceList, { props: { sections, active: 'objects' } })
+    await fireEvent.keyDown(row('Objects'), { key: 'ArrowDown' })
+    expect(row('Review')).toHaveFocus()
+  })
+
   it('Home and End ask for the first and last rows', async () => {
     const onselect = vi.fn()
     render(SourceList, { props: { sections, active: 'scenes', onselect } })
@@ -73,6 +80,22 @@ describe('the active row', () => {
     render(SourceList, { props: { sections, active: 'characters', onselect } })
     await fireEvent.click(row('Review'))
     expect(onselect).toHaveBeenCalledWith('review')
+  })
+})
+
+// #75: `bind:this={buttons[item.id]}` into a plain object made Svelte warn
+// `binding_property_non_reactive` once per row, in every consumer's dev console.
+describe('the console', () => {
+  it('renders without a non-reactive binding warning', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      render(SourceList, { props: { sections, active: 'characters' } })
+      flushSync()
+      const warned = warn.mock.calls.map((args) => args.join(' ')).filter((m) => m.includes('binding_property_non_reactive'))
+      expect(warned).toEqual([])
+    } finally {
+      warn.mockRestore()
+    }
   })
 })
 

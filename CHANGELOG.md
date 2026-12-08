@@ -20,6 +20,12 @@ current pin.
 
 ## [Unreleased]
 
+## [0.190.2] — 2026-12-08
+
+### Fixed
+
+- **`ScreenplayText`, `TokenField`, `SourceList`: no `binding_property_non_reactive` warning in a consumer's dev console** (#75). Each kept the elements it focuses from the keyboard in a plain array or object bound with `bind:this` inside `{#each}`, so Svelte warned once per line, token or row on every render in dev. The containers are now `$state`; focus moves as before (an arrow key in `ScreenplayText` and `SourceList`, Backspace in an empty `TokenField` input).
+
 ## [0.190.1] — 2026-12-08
 
 ### Fixed
