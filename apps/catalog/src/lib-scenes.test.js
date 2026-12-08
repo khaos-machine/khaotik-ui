@@ -47,6 +47,16 @@ describe('the scene rows', () => {
     const { index: _dropped, ...unnumbered } = scene(3)
     expect(sceneRows([unnumbered])[0]?.n).toBeNull()
   })
+
+  // #77, D75: a count the engine did not send is unknown, not zero. A real 0 stays 0.
+  it('keeps an absent word or line count null rather than inventing 0', () => {
+    const { word_count: _w, line_count: _l, ...uncounted } = scene(3)
+    expect(sceneRows([uncounted])[0]).toMatchObject({ words: null, lines: null })
+  })
+
+  it('keeps a real zero word or line count as 0', () => {
+    expect(sceneRows([scene(4, { word_count: 0, line_count: 0 })])[0]).toMatchObject({ words: 0, lines: 0 })
+  })
 })
 
 describe('the scene text', () => {

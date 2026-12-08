@@ -33,8 +33,8 @@
  * @property {string} title The title the scene's analysis gave it; '' when it has none.
  * @property {string} setting
  * @property {string} time
- * @property {number} words
- * @property {number} lines
+ * @property {number | null} words The scene's word count; null when the engine sent none. Never invented.
+ * @property {number | null} lines The scene's line count; null when the engine sent none. Never invented.
  * @property {'ready' | null} read The Read column's mark: ready once the scene has a read; absent, never "missing", before.
  * @property {number} reads
  * @property {number} takes
@@ -49,8 +49,8 @@ export function sceneRows(scenes) {
     title: s.analysis_title ?? '',
     setting: s.type ?? '',
     time: s.timeOfDay ?? '',
-    words: s.word_count ?? 0,
-    lines: s.line_count ?? 0,
+    words: s.word_count ?? null,
+    lines: s.line_count ?? null,
     // The engine says how many reads a scene has; it does not yet say whether one is stale
     // per scene, so the mark is ready or absent, never claimed stale here.
     read: (s.scene_take_count ?? 0) > 0 ? 'ready' : null,

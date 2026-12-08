@@ -74,6 +74,15 @@ describe('filter, sort and grouping', () => {
     expect(visibleRows(rows, cols, 'B', null, 1)).toEqual([{ n: 10, s: 'b' }])
   })
 
+  // #77: a missing value (null) sorts as '': before every number ascending, after every
+  // number descending, and apart from a real 0.
+  it('sorts a null value apart from the numbers, in both directions', () => {
+    const rows = [{ id: 'a', n: 5 }, { id: 'b', n: null }, { id: 'c', n: 0 }, { id: 'd', n: 12 }]
+    const cols = [{ key: 'n', label: 'N', width: '1fr', value: (r) => r.n }]
+    expect(visibleRows(rows, cols, '', 'n', 1).map((r) => r.id)).toEqual(['b', 'c', 'a', 'd'])
+    expect(visibleRows(rows, cols, '', 'n', -1).map((r) => r.id)).toEqual(['d', 'a', 'c', 'b'])
+  })
+
   it('groups keep their first-seen order and carry their count', () => {
     const flat = flattenGroups(occurrences.slice(0, 6), (r) => r.kind)
     expect(flat.filter((x) => x.kind === 'group').map((g) => [g.label, g.count])).toEqual([['Characters', 4], ['Places', 2]])

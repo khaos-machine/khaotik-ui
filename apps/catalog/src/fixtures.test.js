@@ -10,6 +10,7 @@ import {
   SECTION_ORDER,
 } from './fixtures.js'
 import engineData from './data/engine.json'
+import scenesDestination from './data/scenes-destination.json'
 import * as kit from '@khaos-machine/khaotik-ui/components/svelte'
 import { componentSources } from './editor/props-schema.js'
 
@@ -406,6 +407,21 @@ describe('a view that changes with the setup path shows each state', () => {
     const panes = (label) => settings.examples.find((e) => e.label === label).props.categories.map((c) => c.id)
     expect(panes('Basic')).toEqual(['providers', 'engine', 'general'])
     expect(panes('Advanced')).toEqual(['providers', 'routing', 'engines', 'models', 'engine', 'general'])
+  })
+
+  // #77: the capture cannot show a scene with no counts, so these examples are illustrative
+  // (D62, D74). Each is the captured row with only `word_count` and `line_count` removed.
+  it('shows a scene with no word or line count in SceneTable and SceneSide, from the captured row', () => {
+    const focus = scenesDestination.scenes.find((s) => s.id === scenesDestination.focus.id)
+    expect(scenesDestination.scenes.every((s) => 'word_count' in s && 'line_count' in s)).toBe(true)
+    const { word_count: _w, line_count: _l, ...stripped } = focus
+    const example = (name, label) => fixtures.find((f) => f.name === name).examples.find((e) => e.label === label).props
+    const table = example('SceneTable', 'A scene with no word or line count (illustrative)').scenes
+    expect(table).toHaveLength(scenesDestination.scenes.length)
+    expect(table.find((s) => s.id === focus.id)).toEqual(stripped)
+    expect(table.filter((s) => s.id !== focus.id)).toEqual(scenesDestination.scenes.filter((s) => s.id !== focus.id))
+    expect(example('SceneSide', 'No word or line count (illustrative)').scene).toEqual(stripped)
+    expect('word_count' in focus && 'line_count' in focus).toBe(true)
   })
 
   it('offers on-device engines on the launcher only on Advanced, and Clone only with Git sync', () => {

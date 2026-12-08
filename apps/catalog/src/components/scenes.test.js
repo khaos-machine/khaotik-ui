@@ -68,6 +68,33 @@ describe('SceneTable', () => {
     render(SceneTable, { props: { scenes: [] } })
     expect(screen.getByText('This story has no scenes.')).toBeInTheDocument()
   })
+
+  // #77, D75: an absent count draws a blank cell, never "0"; a real 0 draws "0".
+  it('draws a blank Words and Lines cell for a scene with no counts, and 0 for a real zero', () => {
+    const scenes = [
+      { id: 'scn_a', index: 0, slugline: 'INT. UNCOUNTED - DAY' },
+      { id: 'scn_b', index: 1, slugline: 'INT. EMPTY - DAY', word_count: 0, line_count: 0 },
+    ]
+    // jsdom lays nothing out, so the table measures a 0px body and renders no rows; give it one.
+    const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(480)
+    try {
+      render(SceneTable, { props: { scenes } })
+    } finally {
+      height.mockRestore()
+    }
+    const headers = screen.getAllByRole('columnheader').map((h) => h.textContent?.trim() ?? '')
+    const wordsAt = headers.findIndex((h) => h.startsWith('Words'))
+    const linesAt = headers.findIndex((h) => h.startsWith('Lines'))
+    expect(wordsAt).toBeGreaterThan(-1)
+    expect(linesAt).toBeGreaterThan(-1)
+    /** @param {string} slugline */
+    const cellsOf = (slugline) =>
+      within(/** @type {HTMLElement} */ (screen.getByText(slugline).closest('[role="row"]'))).getAllByRole('gridcell').map((c) => c.textContent?.trim())
+    const uncounted = cellsOf('INT. UNCOUNTED - DAY')
+    expect([uncounted[wordsAt], uncounted[linesAt]]).toEqual(['', ''])
+    const zero = cellsOf('INT. EMPTY - DAY')
+    expect([zero[wordsAt], zero[linesAt]]).toEqual(['0', '0'])
+  })
 })
 
 const scene = { id: 'scn_1', index: 0, slugline: 'INT. LOFT - DAY', type: 'INT', timeOfDay: 'DAY', word_count: 40, line_count: 3, locationId: 'loc_1', dialogue_counts: { c1: 2, c2: 1 }, nonSpeaking: ['c3'] }
@@ -138,6 +165,18 @@ describe('SceneSide', () => {
     unmount()
     render(SceneSide, { props: { scene, ...lists } })
     expect(screen.queryByText('Scene reads')).toBeNull()
+  })
+
+  // #77, D75: no Words or Lines row for a count the engine did not send; a real 0 is shown.
+  it('has no Words or Lines row when the scene has no counts, and shows a real zero', () => {
+    const { word_count: _w, line_count: _l, ...uncounted } = scene
+    const { unmount } = render(SceneSide, { props: { scene: uncounted, ...lists } })
+    expect(screen.queryByText('Words')).toBeNull()
+    expect(screen.queryByText('Lines')).toBeNull()
+    unmount()
+    render(SceneSide, { props: { scene: { ...scene, word_count: 0, line_count: 0 }, ...lists } })
+    expect(screen.getByText('Words')).toBeInTheDocument()
+    expect(screen.getByText('Lines')).toBeInTheDocument()
   })
 
   it('is empty with nothing selected', () => {

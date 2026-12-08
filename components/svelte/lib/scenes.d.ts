@@ -28,8 +28,8 @@
  * @property {string} title The title the scene's analysis gave it; '' when it has none.
  * @property {string} setting
  * @property {string} time
- * @property {number} words
- * @property {number} lines
+ * @property {number | null} words The scene's word count; null when the engine sent none. Never invented.
+ * @property {number | null} lines The scene's line count; null when the engine sent none. Never invented.
  * @property {'ready' | null} read The Read column's mark: ready once the scene has a read; absent, never "missing", before.
  * @property {number} reads
  * @property {number} takes
@@ -168,8 +168,14 @@ export type SceneRow = {
     title: string;
     setting: string;
     time: string;
-    words: number;
-    lines: number;
+    /**
+     * The scene's word count; null when the engine sent none. Never invented.
+     */
+    words: number | null;
+    /**
+     * The scene's line count; null when the engine sent none. Never invented.
+     */
+    lines: number | null;
     /**
      * The Read column's mark: ready once the scene has a read; absent, never "missing", before.
      */
