@@ -493,6 +493,12 @@ On upgrade, read the new rows in `docs/decisions.md` — that register is where
 breaking changes are actually recorded — and diff
 `components/svelte/index.js` for added or removed exports.
 
+**After changing the pin, restart the Vite dev server with `--force`.** If you
+don't, Vite's pre-bundled dependency cache (`node_modules/.vite/deps`) can keep
+serving the old version. khaos-alpine saw this on 2026-12-08, upgrading from
+0.190.0 to 0.191.0: the old version kept loading until the server was
+restarted with `--force`. Deleting `node_modules/.vite` also clears the cache.
+
 ## Where to look next
 
 | Question | File |
