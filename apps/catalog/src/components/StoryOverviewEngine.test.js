@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { render, screen, fireEvent, cleanup, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import StoryOverview from '@khaos-machine/khaotik-ui/components/svelte/StoryOverview.svelte'
@@ -6,7 +8,7 @@ import StoryOverviewOutline from '@khaos-machine/khaotik-ui/components/svelte/St
 import StoryOverviewSide from '@khaos-machine/khaotik-ui/components/svelte/StoryOverviewSide.svelte'
 import StoryOverviewStrip from '@khaos-machine/khaotik-ui/components/svelte/StoryOverviewStrip.svelte'
 import StoryOverviewScreen from '@khaos-machine/khaotik-ui/components/svelte/StoryOverviewScreen.svelte'
-import { journeyLanes, laneNoteShows, relationshipGraph } from '@khaos-machine/khaotik-ui/components/svelte/lib/story-overview.js'
+import { journeyLanes, labelRoom, labelTurn, laneNoteShows, relationshipGraph } from '@khaos-machine/khaotik-ui/components/svelte/lib/story-overview.js'
 import { namesById } from '@khaos-machine/khaotik-ui/components/svelte/lib/analysis-labels.js'
 import { analysis, missingPaths, recorder } from '../engine-capture.js'
 import { ENGINE_OPTIONAL } from '../engine-optional.js'
@@ -477,48 +479,121 @@ describe('the Relationships card with ends Engine does not name (D62 rows from t
 })
 
 describe("the relationship graph's 27 labels (item 9)", () => {
-  const graphNodes = () => relationshipGraph(analysis.relationships, analysis.characters).nodes
+  // Radial labels (K on Q8: "Radial labels (Recommended)"; plan revision 5, A4 item 9, L1 to L11).
+  // Each name sits on its own dot's ray, turned along it, cut at the room its ray leaves in the box.
+  // The capture's 27, and a D62 row of 40 built from captured entries with new ids.
+  const castOf = (/** @type {number} */ n) => Array.from({ length: n }, (_, i) => {
+    const c = analysis.characters[i % analysis.characters.length]
+    return i < analysis.characters.length ? c : { ...c, id: `d62-cast-${i}` }
+  })
+  const CASTS = [27, 40]
+  const nodesOf = (/** @type {number} */ n) => relationshipGraph(analysis.relationships, castOf(n)).nodes
+  const deg = (/** @type {number} */ r) => (r * 180) / Math.PI
+  const off = (/** @type {{ labelX: number, labelY: number }} */ n) => Math.hypot(n.labelX - 50, n.labelY - 50)
+  // A line box is 13.75px (11px caption × 1.25); at the 300px figure the ring's box is 267.9px.
+  const BOX = 267.9
+  const LINE = 13.75
 
-  it('reads each label away from the centre by the sign of its cosine', () => {
-    const nodes = graphNodes()
-    expect(nodes).toHaveLength(27)
+  it('sets each name on its own dot\'s ray, the same distance out for every node (L1)', () => {
+    for (const N of CASTS) {
+      const nodes = nodesOf(N)
+      const gaps = nodes.map((n) => Math.hypot(n.labelX - n.x, n.labelY - n.y))
+      for (const n of nodes) {
+        const a = deg(Math.atan2(n.labelY - 50, n.labelX - 50))
+        const d = deg(Math.atan2(n.y - 50, n.x - 50))
+        expect(Math.abs(((a - d + 540) % 360) - 180), `${N}: ${n.name}`).toBeLessThanOrEqual(0.5)
+      }
+      for (const g of gaps) expect(Math.abs(g - gaps[0]), `${N}`).toBeLessThanOrEqual(1e-9)
+    }
+  })
+
+  it('reads each name away from the centre by the sign of its cosine, turned no more than 90° either way (L2)', () => {
+    const nodes = nodesOf(27)
     nodes.forEach((n, i) => {
       const cos = Math.cos(-Math.PI / 2 + (2 * Math.PI * i) / nodes.length)
       expect(n.side, n.name).toBe(cos >= 0 ? 'start' : 'end')
     })
+    for (const N of [1, 2, 3, 5, 8, 12, 27, 40]) {
+      for (const n of nodesOf(N)) {
+        const t = labelTurn(n)
+        expect(t, `${N}: ${n.name}`).toBeGreaterThanOrEqual(-90)
+        expect(t, `${N}: ${n.name}`).toBeLessThanOrEqual(90)
+      }
+    }
+    const upperLeft = nodes.filter((n) => n.labelX < 50 && n.labelY < 50)
+    expect(upperLeft.length).toBeGreaterThan(3)
+    for (const n of upperLeft) expect(labelTurn(n), n.name).toBeCloseTo(deg(Math.atan2(n.labelY - 50, n.labelX - 50)) + 180, 9)
   })
 
-  // A label's line box is 13.75px (11px caption × 1.25), 5.68% of the ring's box at the 300px
-  // figure, so a gap of 6 clears it (D2, review of 1b83229).
-  it('spaces the labels on each side at least 6 apart, inside 2.5 to 97.5 (R5)', () => {
-    const nodes = graphNodes()
-    for (const s of ['start', 'end']) {
-      const ys = nodes.filter((n) => n.side === s).map((n) => n.labelY).sort((a, b) => a - b)
-      expect(ys.length).toBeGreaterThan(10)
-      for (let i = 1; i < ys.length; i++) expect(ys[i] - ys[i - 1]).toBeGreaterThanOrEqual(6 - 1e-9)
-      for (const y of ys) {
-        expect(y).toBeGreaterThanOrEqual(2.5)
-        expect(y).toBeLessThanOrEqual(97.5)
-      }
+  it('keeps both outer corners of a name at its full room inside the box (L7)', () => {
+    const half = ((LINE / BOX) * 100) / 2
+    for (const N of CASTS) {
+      const outside = nodesOf(N).filter((n) => {
+        const t = (labelTurn(n) * Math.PI) / 180
+        // The name runs from its anchor along its turn, or back along it on the end side.
+        const dir = n.side === 'start' ? [Math.cos(t), Math.sin(t)] : [-Math.cos(t), -Math.sin(t)]
+        const across = [-Math.sin(t), Math.cos(t)]
+        const w = labelRoom(n)
+        expect(w, n.name).toBeGreaterThan(0)
+        return [0, 1].some((along) => [-1, 1].some((side) => {
+          const x = n.labelX + along * w * dir[0] + side * half * across[0]
+          const y = n.labelY + along * w * dir[1] + side * half * across[1]
+          return x < -1e-9 || x > 100 + 1e-9 || y < -1e-9 || y > 100 + 1e-9
+        }))
+      })
+      expect(outside.map((n) => n.name), `${N}`).toEqual([])
     }
   })
 
-  // Every edge is a chord of the radius-30 ring with a hit line 3 wide, so every hit area lies
-  // within 31.5 of the centre; half a line box at the 300px figure is 2.84. Measured values, not
-  // the rule's own constants (D1, review of 1b83229).
-  it("keeps every label's line box clear of the hit lines (R6)", () => {
-    const HIT = 31.5
-    const HALF = 2.84
-    const covering = graphNodes().filter((n) => {
-      const dy = Math.max(0, Math.abs(n.labelY - 50) - HALF)
-      return Math.abs(n.labelX - 50) < Math.sqrt(Math.max(0, HIT ** 2 - dy ** 2)) - 1e-9
-    })
-    expect(covering.map((n) => `${n.name} at ${n.labelY.toFixed(1)}`)).toEqual([])
+  // These two restate the plan's constants, to guard against drift; the reviewer's L4 and L6
+  // measurements are the real checks.
+  it('rings the names far enough apart for a line box at the 300px figure (L5)', () => {
+    for (const N of CASTS) for (const n of nodesOf(N)) expect(off(n) * (BOX / 100) * Math.sin((2 * Math.PI) / N), `${N}: ${n.name}`).toBeGreaterThanOrEqual(LINE)
   })
 
-  // C1: a label 28% wide whose inner end is within 32 of the centre ends inside the 112% figure.
-  it('starts every label within 32 of the centre (C1)', () => {
-    for (const n of graphNodes()) expect(Math.abs(n.labelX - 50), n.name).toBeLessThanOrEqual(32 + 1e-9)
+  it('starts every name 3 out from its dot (L6)', () => {
+    for (const N of CASTS) for (const n of nodesOf(N)) expect(Math.abs(off(n) - Math.hypot(n.x - 50, n.y - 50) - 3), `${N}: ${n.name}`).toBeLessThanOrEqual(1e-9)
+  })
+
+  it('turns each rendered name along its ray and cuts it at its room, and a chosen name at 6 more (L2, L3)', async () => {
+    render(StoryOverview, { props: engine })
+    pairsLoaded()
+    const nodes = relationshipGraph(analysis.relationships, analysis.characters).nodes
+    const shown = labels()
+    expect(shown).toHaveLength(nodes.length)
+    shown.forEach((l, i) => {
+      expect(l.style.transform, nodes[i].name).toContain(`rotate(${labelTurn(nodes[i])}deg)`)
+      expect(l.style.maxWidth, nodes[i].name).toBe(`${labelRoom(nodes[i])}%`)
+    })
+    await fireEvent.click(screen.getByRole('button', { name: /^DESMOND and JETTA: / }))
+    const desmond = nodes.findIndex((n) => n.name === 'DESMOND')
+    expect(labels()[desmond].style.maxWidth).toBe(`${labelRoom(nodes[desmond]) + 6}%`)
+  })
+
+  // Source reads (SetupProgress.test.js pattern): jsdom resolves no stylesheet.
+  describe('the stylesheet', () => {
+    const source = readFileSync(join(import.meta.dirname, '../../../../components/svelte/internal/RelationshipGraph.svelte'), 'utf8')
+    const css = source.slice(source.indexOf('<style>'))
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: m[1].replace(/\/\*[\s\S]*?\*\//g, '').trim(), body: m[2] }))
+
+    it('reads its rules (positive control)', () => {
+      expect(rules.some((r) => r.selector === '.ui-relationship-graph__name')).toBe(true)
+    })
+
+    it('cuts an end-side name at its outer end, its text isolated so "DR." keeps its full stop (L3)', () => {
+      expect(rules.some((r) => /__name--end\b/.test(r.selector) && /direction:\s*rtl/.test(r.body))).toBe(true)
+      expect(rules.some((r) => /direction:\s*ltr/.test(r.body) && /unicode-bidi:\s*isolate/.test(r.body))).toBe(true)
+    })
+
+    it('draws each line\'s hit band 2 wide (L9)', () => {
+      expect(rules.find((r) => r.selector === '.ui-relationship-graph__hit')?.body).toMatch(/stroke-width:\s*2;/)
+    })
+
+    it('never shows a chosen name past its room (K on Q8)', () => {
+      const chosen = rules.filter((r) => r.selector.includes('--chosen'))
+      expect(chosen.length).toBeGreaterThan(0)
+      for (const r of chosen) expect(r.body, r.selector).not.toMatch(/max-width:\s*none|overflow:\s*visible|text-overflow:\s*clip/)
+    })
   })
 
   it('carries each full name as its title (R3)', () => {

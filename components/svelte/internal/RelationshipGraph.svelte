@@ -5,10 +5,15 @@
   // on a fixed scale. Choosing a line chooses that pair, as a row in the list does. Names are HTML,
   // as in RubricRadar, so they stay at reading size.
   //
-  // A name is one line, cut with an ellipsis (K: "One line, ellipsis"), with the full name as its
-  // hover text. Focusing, hovering or choosing a line shows both of its names whole (K: "Focused
-  // line only"; "Hover = focus (Recommended)"). No dot is a tab stop. A line carries no SVG
-  // `<title>` (D52; K: "Fix in A4 (Recommended)"): its `aria-label` names it.
+  // Each name sits on its own dot's ray and turns along it (K on Q8: "Radial labels
+  // (Recommended)"). A name is one line, cut with an ellipsis at the room its ray leaves in the box
+  // (K: "One line, ellipsis"), with the full name as its hover text. Focusing, hovering or choosing
+  // a line gives both of its names the gutter's room as well (K: "Focused line only"; "Hover =
+  // focus (Recommended)"); a name longer than that stays cut, its full name still on hover (K on
+  // Q8). No dot is a tab stop. A line carries no SVG `<title>` (D52; K: "Fix in A4
+  // (Recommended)"): its `aria-label` names it.
+
+  import { labelRoom, labelTurn } from '../lib/story-overview.js'
 
   /**
    * @typedef {Object} Props
@@ -27,15 +32,8 @@
   const CAP = 12
   const width = (/** @type {number} */ scenes) => 0.4 + (1.2 * Math.min(scenes, CAP)) / CAP
   const NODE_RADIUS = 1.2
-  /**
-   * How far past the ring's box a name may reach on either side, in percent of the box: a name up
-   * to 28% wide that starts at 84% ends at 112%. The figure is that much wider than the box, so no
-   * name leaves it (product definition, C1).
-   */
-  const GUTTER = 12
-  const SPAN = 100 + 2 * GUTTER
-  /** Where a name's slot starts its text, in percent of the slot, which spans the whole figure. @param {import('../lib/story-overview.js').GraphNode} n */
-  const lead = (n) => `${((n.side === 'end' ? 100 + GUTTER - n.labelX : n.labelX + GUTTER) / SPAN) * 100}%`
+  /** The figure's gutter on every side, in percent of the ring's box: a chosen name may run into it. */
+  const CHOSEN_ROOM = 6
 
   let focused = $state(-1)
   let hovered = $state(-1)
@@ -78,27 +76,30 @@
       {/each}
     </svg>
     {#each graph.nodes as n (n.id)}
-      <span class="ui-relationship-graph__slot ui-relationship-graph__slot--{n.side}" style:top="{n.labelY}%" style:--lead={lead(n)}>
-        <span
-          class="ui-relationship-graph__name"
-          class:ui-relationship-graph__name--chosen={marked.has(n.id)}
-          class:ui-relationship-graph__name--faded={!!chosen && !marked.has(n.id)}
-          title={n.name}>{n.name}</span>
-      </span>
+      <span
+        class="ui-relationship-graph__name ui-relationship-graph__name--{n.side}"
+        class:ui-relationship-graph__name--chosen={marked.has(n.id)}
+        class:ui-relationship-graph__name--faded={!!chosen && !marked.has(n.id)}
+        style:left={n.side === 'start' ? `${n.labelX}%` : undefined}
+        style:right={n.side === 'end' ? `${100 - n.labelX}%` : undefined}
+        style:top="{n.labelY}%"
+        style:transform="translateY(-50%) rotate({labelTurn(n)}deg)"
+        style:max-width="{labelRoom(n) + (marked.has(n.id) ? CHOSEN_ROOM : 0)}%"
+        title={n.name}><span class="ui-relationship-graph__text">{n.name}</span></span>
     {/each}
   </div>
 </div>
 
 <style>
+  /* A square figure; the ring's box sits inside it with a gutter of 6% of the box on every side. */
   .ui-relationship-graph {
-    width: 100%;
-  }
-  /* The ring's square box, narrower than the figure by a gutter each side that a name may run into. */
-  .ui-relationship-graph__box {
     position: relative;
-    width: calc(100% * 100 / 124);
-    margin-inline: auto;
+    width: 100%;
     aspect-ratio: 1;
+  }
+  .ui-relationship-graph__box {
+    position: absolute;
+    inset: calc(100% * 6 / 112);
   }
   .ui-relationship-graph__chart {
     position: absolute;
@@ -113,7 +114,7 @@
   }
   .ui-relationship-graph__hit {
     stroke: transparent;
-    stroke-width: 3;
+    stroke-width: 2;
   }
   .ui-relationship-graph__line {
     stroke: var(--text-secondary);
@@ -142,29 +143,10 @@
   .ui-relationship-graph__node--chosen {
     fill: var(--text-primary);
   }
-  /* A name's slot spans the whole figure at its height, with room before the name that gives way
-     when a whole name needs it, so a name shown whole moves inward rather than out of the figure. */
-  .ui-relationship-graph__slot {
-    position: absolute;
-    left: -12%;
-    right: -12%;
-    display: flex;
-    transform: translateY(-50%);
-    pointer-events: none;
-  }
-  .ui-relationship-graph__slot::before {
-    content: '';
-    flex: 0 1 var(--lead);
-    min-width: 0;
-  }
-  .ui-relationship-graph__slot--end {
-    flex-direction: row-reverse;
-  }
-  /* A name reads away from the centre on one line, at most 28% of the ring's box, cut with an
-     ellipsis. Its hover text is the whole name. */
+  /* A name reads outward from its dot on one line, turned along its ray, cut with an ellipsis at
+     its inline max-width. Its hover text is the whole name. */
   .ui-relationship-graph__name {
-    flex: none;
-    max-width: calc(28% * 100 / 124);
+    position: absolute;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -173,14 +155,21 @@
     color: var(--text-secondary);
     pointer-events: auto;
   }
-  .ui-relationship-graph__slot--end .ui-relationship-graph__name {
-    text-align: right;
+  .ui-relationship-graph__name--start {
+    transform-origin: left center;
   }
-  /* A focused, hovered or chosen line's names, whole and over the lines they may cross. */
+  /* An end-side name ends at its dot and is cut at its outer end, the left: right to left, with its
+     text isolated left to right so "DR." keeps its full stop. */
+  .ui-relationship-graph__name--end {
+    transform-origin: right center;
+    direction: rtl;
+  }
+  .ui-relationship-graph__text {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+  /* A focused, hovered or chosen line's names, over the lines they may cross. */
   .ui-relationship-graph__name--chosen {
-    max-width: none;
-    overflow: visible;
-    text-overflow: clip;
     background: var(--surface-raised);
     color: var(--text-primary);
     font-weight: var(--label-md-weight);

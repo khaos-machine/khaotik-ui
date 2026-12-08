@@ -1387,11 +1387,14 @@ const overviewReads = {
 const overviewCharacters = engineAnalysis.characters
 const overviewLists = { characterList: overviewCharacters, sceneOrder: engineAnalysis.scenes.map((s) => s.sceneId) }
 // ILLUSTRATIVE (D74: a layout threshold the capture cannot reach). Every character with a read
-// pair has a name of 7 characters or fewer, so in the capture no line ends at a cut name and the
-// whole-name behaviour of a focused, hovered or chosen line (K: "Focused line only") is never
-// seen. Here MARCOS, whose pair with DESMOND is read, carries the capture's longest name,
-// CORRECTION OFFICER's, so that name shows twice on the ring. Everything else is Engine's capture.
-const overviewLongName = overviewCharacters.map((c) => (c.name === 'MARCOS' ? { ...c, name: 'CORRECTION OFFICER' } : c))
+// pair has a name of 7 characters or fewer, so in the capture no line ends at a cut name, and a
+// focused, hovered or chosen line's names never take their extra room (K: "Focused line only";
+// K on Q8: a name too long for its ray stays cut). Here two linked characters carry long captured
+// names: MARCOS, on the right half, takes CORRECTION OFFICER's, and RAY, the one linked character
+// on the left half, takes PARK BYSTANDER's, so each of those names shows twice on the ring and the
+// left half's cut at its outer end can be seen. Everything else is Engine's capture.
+const LONG_NAMES = /** @type {Record<string, string>} */ ({ MARCOS: 'CORRECTION OFFICER', RAY: 'PARK BYSTANDER' })
+const overviewLongName = overviewCharacters.map((c) => (c.name && LONG_NAMES[c.name] ? { ...c, name: LONG_NAMES[c.name] } : c))
 const overviewMadeBy = engineAnalysis.structure.madeBy
 const { names: _unnamedTurns, ...overviewUnnamed } = engineAnalysis.structure.analysis
 // ILLUSTRATIVE (D62/D74). Everything here is Engine's capture except three values:
@@ -1499,7 +1502,7 @@ const placePanes = [
       { label: 'B4P (captured)', props: { title: 'B4P', ...overviewReads, ...overviewLists, onselect: () => {} } },
       { label: 'Acts, scene entries and skipped pairs (illustrative schema projections)', props: { title: 'B4P', ...overviewStage3Reads, characterList: overviewCharacters, selected: { kind: 'relationship', index: 0 }, onselect: () => {}, showStructureActs: true, showCoverageActs: true, showSceneEntries: true, showSkippedPairs: true } },
       { label: 'B4P, Advanced (captured)', props: { title: 'B4P', ...overviewReads, ...overviewLists, structureMadeBy: overviewMadeBy, advanced: true, onselect: () => {} } },
-      { label: 'A long name on a line, for 300px (illustrative D74: one name replaced)', props: { title: 'B4P', ...overviewReads, ...overviewLists, characterList: overviewLongName, onselect: () => {} } },
+      { label: 'Long names on lines, for 300px (illustrative D74: two names replaced)', props: { title: 'B4P', ...overviewReads, ...overviewLists, characterList: overviewLongName, onselect: () => {} } },
       { label: 'A turn selected (captured)', props: { title: 'B4P', ...overviewReads, ...overviewLists, selected: { kind: 'turn', index: 0 }, onselect: () => {} } },
       { label: 'Turns not named yet (captured, names removed)', props: { title: 'B4P', ...overviewReads, ...overviewLists, structure: { kind: 'loaded', data: overviewUnnamed } } },
       { label: 'Nothing made yet', props: { title: 'B4P', premise: { kind: 'missing' }, structure: { kind: 'missing' }, coverage: { kind: 'missing' } } },

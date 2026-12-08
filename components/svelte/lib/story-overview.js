@@ -329,48 +329,49 @@ export const journeysRead = (list) => Array.isArray(list) && list.every((j) => j
  */
 export const relationshipsRead = (list) => Array.isArray(list) && list.every((r) => typeof r?.a === 'string' && typeof r?.b === 'string' && (!!r.analysis?.synthesis !== !!r.analysis?.skip))
 
-/** The relationship graph's ring radius, and the radius each label's height starts from, in percent of its box. */
-const GRAPH_RADIUS = 30
-const GRAPH_LABEL = 34
 /**
- * The least distance between two labels on one side, in percent of the ring's box: a label's line
- * box is 13.75px (11px caption × 1.25), 5.68% of the box at the 300px figure, so 6 clears it at
- * any figure 284px wide or wider. The labels sit inside 2.5 to 97.5, so up to 16 fit on a side at
- * this gap; past that it shrinks to fit (plan revision 5, A4 item 9, amended after build 1b83229).
+ * The relationship graph's label ring, in percent of the ring's box (plan revision 5, A4 item 9;
+ * K on Q8: "Radial labels (Recommended)"). It is set from the cast's size alone: far enough out
+ * that adjacent names clear a 14px line (13.75px plus 0.25px) at the 300px figure, whose box is
+ * 267.9px; never under 25, which keeps every line clickable among the capture's hubs, nor over 44.
+ * @param {number} count How many characters the ring holds.
  */
-const LABEL_GAP = 6
-const LABEL_TOP = 2.5
-const LABEL_BOTTOM = 97.5
-/**
- * The disk every edge's hit area lies in, plus margin: each edge is a chord of the radius-30 ring
- * and its hit line is 3 wide, so all of it lies within 31.5 of the centre. A label's inner end
- * sits outside this disk at every height of its line box, whose half is `LABEL_HALF`, so no label
- * covers a hit line.
- */
-const LABEL_CLEAR = 32
-const LABEL_HALF = 3
+const labelRing = (count) => (count < 3 ? 25 : Math.min(44, Math.max(25, 1400 / (267.9 * Math.sin((2 * Math.PI) / count)))))
+/** How far inside the label ring the dots sit, so no name meets a line's hit band. */
+const DOT_GAP = 3
+/** Half a name's line box at the 300px figure, in percent of the box: 13.75 / 2.679 / 2. */
+const HALF_LINE = 2.566
+/** Room left clear between a name's outer end and the box's edge. */
+const ROOM_MARGIN = 0.75
 
 /** @typedef {{ id: string, name: string, x: number, y: number, labelX: number, labelY: number, side: 'start' | 'middle' | 'end' }} GraphNode */
 /** @typedef {{ index: number, name: string, type: string, from: GraphNode, to: GraphNode, scenes: number }} GraphEdge */
 
 /**
- * Places one side's labels. Spacing: sorted by height, each at least the gap below the one above,
- * then held inside the box from the bottom up. Clearance: each label's `labelX` is then set from
- * its own spaced `labelY`, so its inner end lies outside the clear disk at every height of its
- * line box, on its side of the centre.
- * @param {GraphNode[]} side
+ * How far a name turns from level, in degrees, along its own ray: -90 to 90, so it never reads
+ * upside down. A name on the end side reads back toward its dot.
+ * @param {GraphNode} n
+ * @returns {number}
  */
-function placeLabels(side) {
-  const sorted = [...side].sort((a, b) => a.labelY - b.labelY)
-  const gap = Math.min(LABEL_GAP, (LABEL_BOTTOM - LABEL_TOP) / Math.max(1, sorted.length - 1))
-  let above = -Infinity
-  for (const n of sorted) above = n.labelY = Math.max(n.labelY, LABEL_TOP, above + gap)
-  let below = Infinity
-  for (const n of sorted.reverse()) below = n.labelY = Math.min(n.labelY, LABEL_BOTTOM, below - gap)
-  for (const n of sorted) {
-    const dy = Math.max(0, Math.abs(n.labelY - 50) - LABEL_HALF)
-    n.labelX = 50 + (n.side === 'end' ? -1 : 1) * Math.sqrt(Math.max(0, LABEL_CLEAR ** 2 - dy ** 2))
-  }
+export function labelTurn(n) {
+  const t = (Math.atan2(n.labelY - 50, n.labelX - 50) * 180) / Math.PI
+  if (n.side === 'start') return t
+  return t > 0 ? t - 180 : t + 180
+}
+
+/**
+ * How long a name may run outward along its ray, in percent of the box, so that both of its outer
+ * corners, half a line box either side of the ray, stay inside the box.
+ * @param {GraphNode} n
+ * @returns {number}
+ */
+export function labelRoom(n) {
+  const r = Math.hypot(n.labelX - 50, n.labelY - 50)
+  const c = Math.abs(n.labelX - 50) / r
+  const s = Math.abs(n.labelY - 50) / r
+  const across = c > 0 ? (50 - HALF_LINE * s) / c : Infinity
+  const down = s > 0 ? (50 - HALF_LINE * c) / s : Infinity
+  return Math.min(across, down) - r - ROOM_MARGIN
 }
 
 /**
@@ -379,23 +380,21 @@ function placeLabels(side) {
  * in Engine's order, all one size; each read pair is an edge between its two ends, found by id,
  * and its `scenes` is its own evidence scene count. Skipped pairs draw nothing, and a pair with an
  * end the list does not hold draws no edge. A label reads away from the centre, right where its
- * node's cosine is at least 0; the labels on each side are spaced so none overlaps another, then
- * set out from the centre so none covers an edge.
+ * node's cosine is at least 0, and each name sits on its own dot's ray, just outside the dots.
  * `index` is the pair's place in the relationships list, as `OverviewSelection` takes it.
  * @param {readonly Record<string, any>[]} pairs The relationships list, read or skipped.
  * @param {readonly NamedCharacter[]} characters The `/analysis` body's `characters`.
  * @returns {{ nodes: GraphNode[], edges: GraphEdge[] }}
  */
 export function relationshipGraph(pairs, characters) {
-  const round = (/** @type {number} */ n) => Math.round(n * 100) / 100
+  const ring = labelRing(characters.length)
   /** @type {GraphNode[]} */
   const nodes = characters.map((c, i) => {
     const a = -Math.PI / 2 + (2 * Math.PI * i) / characters.length
     const cos = Math.cos(a)
     const sin = Math.sin(a)
-    return { id: c.id, name: journeyName(c), x: round(50 + GRAPH_RADIUS * cos), y: round(50 + GRAPH_RADIUS * sin), labelX: round(50 + GRAPH_LABEL * cos), labelY: 50 + GRAPH_LABEL * sin, side: cos >= 0 ? 'start' : 'end' }
+    return { id: c.id, name: journeyName(c), x: 50 + (ring - DOT_GAP) * cos, y: 50 + (ring - DOT_GAP) * sin, labelX: 50 + ring * cos, labelY: 50 + ring * sin, side: cos >= 0 ? 'start' : 'end' }
   })
-  for (const side of ['start', 'end']) placeLabels(nodes.filter((n) => n.side === side))
   const byId = new Map(nodes.map((n) => [n.id, n]))
   const name = namesById(characters)
   const edges = pairs.flatMap((p, index) => {

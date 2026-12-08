@@ -64,14 +64,29 @@ export function productionFlags(r: Record<string, any> | null): {
     raised: string[];
     contained: Sourced | undefined;
 } | null;
+/** @typedef {{ id: string, name: string, x: number, y: number, labelX: number, labelY: number, side: 'start' | 'middle' | 'end' }} GraphNode */
+/** @typedef {{ index: number, name: string, type: string, from: GraphNode, to: GraphNode, scenes: number }} GraphEdge */
+/**
+ * How far a name turns from level, in degrees, along its own ray: -90 to 90, so it never reads
+ * upside down. A name on the end side reads back toward its dot.
+ * @param {GraphNode} n
+ * @returns {number}
+ */
+export function labelTurn(n: GraphNode): number;
+/**
+ * How long a name may run outward along its ray, in percent of the box, so that both of its outer
+ * corners, half a line box either side of the ray, stay inside the box.
+ * @param {GraphNode} n
+ * @returns {number}
+ */
+export function labelRoom(n: GraphNode): number;
 /**
  * The story's characters as a graph (operator, 2026-11-14: "Graph in the card"; K, 2026-12-08:
  * "All 27 characters"): every entry of `characters` is a node on one ring, clockwise from the top
  * in Engine's order, all one size; each read pair is an edge between its two ends, found by id,
  * and its `scenes` is its own evidence scene count. Skipped pairs draw nothing, and a pair with an
  * end the list does not hold draws no edge. A label reads away from the centre, right where its
- * node's cosine is at least 0; the labels on each side are spaced so none overlaps another, then
- * set out from the centre so none covers an edge.
+ * node's cosine is at least 0, and each name sits on its own dot's ray, just outside the dots.
  * `index` is the pair's place in the relationships list, as `OverviewSelection` takes it.
  * @param {readonly Record<string, any>[]} pairs The relationships list, read or skipped.
  * @param {readonly NamedCharacter[]} characters The `/analysis` body's `characters`.
