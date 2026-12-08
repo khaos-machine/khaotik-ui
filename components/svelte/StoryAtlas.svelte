@@ -18,7 +18,7 @@
   import StoryAtlasCanvas from './StoryAtlasCanvas.svelte'
   import StoryAtlasRelationship from './StoryAtlasRelationship.svelte'
   import { createLayouts } from './lib/atlas/layout.js'
-  import { edgeKey, icons, stateLabel, tones } from './lib/atlas/appearance.js'
+  import { edgeKey, icons, showsState, stateLabel, tones } from './lib/atlas/appearance.js'
 
   /** @typedef {'all' | 'character' | 'location' | 'scene'} AtlasLens */
   /** @typedef {{ destination: 'characters' | 'places' | 'scenes', select: string }} AtlasReveal */
@@ -226,7 +226,7 @@
         <EmptyState title="Your story has no Atlas nodes yet" description="Import a screenplay to explore its characters, locations and scenes." icon="graph" />
       </div>{/if}
     {#if hovered && hovered.id !== selectedId}<div class="ui-story-atlas__hover" role="status">
-        <b>{hovered.label}</b><span>{stateLabel[hovered.state]}</span>
+        <b>{hovered.label}</b>{#if showsState(hovered)}<span>{stateLabel[hovered.state]}</span>{/if}
       </div>{/if}
   </main>
   {#if selected || selectedEdge}
@@ -237,7 +237,7 @@
             <Button onclick={clear}>Close details</Button>
             {#if portraitUrls[selected.id]}<div class="ui-story-atlas__portrait"><Portrait src={portraitUrls[selected.id]} name={selected.label} identity={selected.id} aspect="1 / 1" /></div>{/if}
             <SectionHeader eyebrow={selected.kind === 'scene' ? `Scene ${selected.number}` : selected.kind} title={selected.label} />
-            <StatusPill tone={tones[selected.state]} text={stateLabel[selected.state]} />
+            {#if showsState(selected)}<StatusPill tone={tones[selected.state]} text={stateLabel[selected.state]} />{/if}
             {#each selected.reasons as reason, index (index)}<p>{reason}</p>{/each}
             <!-- Engine measures no word or line count for a scene (A1), so a scene has no cards. -->
             {#if selected.kind !== 'scene'}<div class="ui-story-atlas__metrics" data-ui-id="story.atlas.metrics">
