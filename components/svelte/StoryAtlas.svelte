@@ -248,7 +248,8 @@
             {#if selected.kind !== 'scene'}<div class="ui-story-atlas__metrics" data-ui-id="story.atlas.metrics">
                 <MetricCard value={String(selected.raw.scene_count)} label={selected.kind === 'character' ? 'Speaking scenes' : 'Scenes'} />{#if selected.kind === 'character'}<MetricCard value={String(selected.raw.dialogue_lines)} label="Dialogue lines" />{/if}
               </div>{/if}
-            {#if selected.kind === 'scene'}<p>{selected.raw.slugline}</p>{/if}
+            <!-- Engine sets a scene's label and slugline both to its heading (m1): shown once. -->
+            {#if selected.kind === 'scene' && selected.raw.slugline !== selected.label}<p>{selected.raw.slugline}</p>{/if}
             <div class="ui-story-atlas__actions" data-ui-id="story.atlas.actions">
               {#if selected.kind === 'location' && onDesignPlace}<Button icon="paint-brush" onclick={() => onDesignPlace(selected.id)}>Design place…</Button>{/if}
               {#if selected.kind === 'character' && onBuildAppearance}<Button icon="user-focus" onclick={() => onBuildAppearance(selected.id)}>Build appearance…</Button>{/if}

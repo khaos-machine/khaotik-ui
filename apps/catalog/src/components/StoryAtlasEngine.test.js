@@ -124,3 +124,21 @@ describe('a scene with no heading reads "Scene {n}" (m6, A16)', () => {
     expect(entry.textContent.replace(/^\s+/, '')).toBe(`${scene.number}.`)
   })
 })
+
+describe("a scene's heading is shown once (m1, A14)", () => {
+  it('a captured scene, whose slugline is its label, shows the heading once', () => {
+    const node = firstOf('scene')
+    expect(node.raw.slugline).toBe(node.label)
+    render(StoryAtlas, { props: { atlas, selectedRecordId: node.id } })
+    expect(within(inspector()).getAllByText(node.label)).toHaveLength(1)
+  })
+  it('a D62 scene whose slugline differs from its label shows both', () => {
+    const node = firstOf('scene')
+    const slugline = `${node.raw.slugline} (CONTINUOUS)`
+    const graph = (g) => ({ ...g, nodes: g.nodes.map((n) => (n.id === node.id ? { ...n, raw: { ...n.raw, slugline } } : n)) })
+    const data = { ...atlas, lenses: Object.fromEntries(Object.entries(atlas.lenses).map(([k, g]) => [k, graph(g)])) }
+    render(StoryAtlas, { props: { atlas: data, selectedRecordId: node.id } })
+    expect(within(inspector()).getByText(node.label)).toBeInTheDocument()
+    expect(within(inspector()).getByText(slugline)).toBeInTheDocument()
+  })
+})
