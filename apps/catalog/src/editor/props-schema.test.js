@@ -156,7 +156,7 @@ describe('the props schema, read out of the components', () => {
       'ReviewSide.group', 'ReviewSide.item',
       // The Scenes destination's analysis records, standings and per-scene read counts: the
       // engine's or measured by the host, never typed in.
-      'SceneAnalysis.analysis', 'SceneDetail.analysis', 'SceneDetail.standing',
+      'SceneAnalysis.analysis', 'SceneAnalysis.madeBy', 'SceneDetail.analysis', 'SceneDetail.madeBy', 'SceneDetail.standing',
       'SceneReads.offer',
       'SceneTable.reads', 'SceneTable.standings',
       // Runtime media keyed by the host's scene ids has no literal editor control.

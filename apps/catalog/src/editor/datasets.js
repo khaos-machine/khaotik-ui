@@ -14,7 +14,8 @@
 // same move as SECTION_EMPTY and FlowStrip's missing-step paragraph.
 //
 // These are the same files `fixtures.js` imports, not a second copy. Regenerate
-// them with `scripts/fetch-all.sh`; nothing here is hand-written, and
+// them with `scripts/fetch-all.sh`, and the `engine-v0/` capture with
+// `scripts/fetch-engine.sh`; nothing here is hand-written, and
 // `datasets.test.js` asserts this module contains no array literal of its own so
 // a fabricated row cannot be slipped in beside the real ones.
 
@@ -31,7 +32,7 @@ import storyGraph from '../data/story-graph.json'
 import composition from '../data/composition.json'
 import catalog from '../data/catalog.json'
 import pacing from '../data/pacing.json'
-import sceneAnalyses from '../data/scene-analyses.json'
+import engineAnalysis from '../data/engine-v0/analysis.json'
 import characterAnalyses from '../data/character-analyses.json'
 import locationAnalyses from '../data/location-analyses.json'
 
@@ -45,6 +46,10 @@ import locationAnalyses from '../data/location-analyses.json'
  * @property {'collection'|'record'} shape
  * @property {unknown} value
  */
+
+// Khaos Engine's scene analyses (`GET /v0/stories/{id}/analysis`, `scenes[]`), keyed by
+// `sceneId` as the other analysis records are keyed by id: each the `analysis` SceneAnalysis takes.
+const sceneAnalyses = Object.fromEntries(engineAnalysis.scenes.map((s) => [s.sceneId, s.analysis]))
 
 /** @type {readonly Dataset[]} */
 export const DATASETS = [
@@ -66,7 +71,7 @@ export const DATASETS = [
   { id: 'pacing-series', label: 'Pacing · series', file: 'pacing.json', entity: 'SeriesPoint', shape: 'collection', value: pacing.series },
   // Keyed by entity id or name — the shape the four workspaces declare as
   // `Record<string, any>`.
-  { id: 'scene-analyses', label: 'Scene analyses', file: 'scene-analyses.json', entity: 'SceneAnalysis', shape: 'record', value: sceneAnalyses },
+  { id: 'scene-analyses', label: 'Scene analyses', file: 'engine-v0/analysis.json', entity: 'SceneAnalysis', shape: 'record', value: sceneAnalyses },
   { id: 'character-analyses', label: 'Character analyses', file: 'character-analyses.json', entity: 'CharacterAnalysis', shape: 'record', value: characterAnalyses },
   { id: 'location-analyses', label: 'Location analyses', file: 'location-analyses.json', entity: 'LocationAnalysis', shape: 'record', value: locationAnalyses },
 ]

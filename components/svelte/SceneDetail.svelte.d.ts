@@ -35,9 +35,13 @@ declare const SceneDetail: import("svelte").Component<{
      */
     onselectline?: (elementId: string) => void;
     /**
-     * The scene's analysis record from khaosd.
+     * The scene's analysis: Khaos Engine's `/analysis` read, the scene's `scenes[]` entry's `analysis`, as `SceneAnalysis` takes it.
      */
     analysis?: Record<string, unknown> | null;
+    /**
+     * The same entry's `madeBy`, passed to `SceneAnalysis`.
+     */
+    madeBy?: import("./lib/scene-analysis.js").AnalysisMadeBy | null;
     /**
      * Characters, objects and places, for the analysis's suggestions.
      */
@@ -94,9 +98,13 @@ type Props = {
      */
     onselectline?: (elementId: string) => void;
     /**
-     * The scene's analysis record from khaosd.
+     * The scene's analysis: Khaos Engine's `/analysis` read, the scene's `scenes[]` entry's `analysis`, as `SceneAnalysis` takes it.
      */
     analysis?: Record<string, unknown> | null;
+    /**
+     * The same entry's `madeBy`, passed to `SceneAnalysis`.
+     */
+    madeBy?: import("./lib/scene-analysis.js").AnalysisMadeBy | null;
     /**
      * Characters, objects and places, for the analysis's suggestions.
      */

@@ -6,11 +6,12 @@
  */
 export function suggestionWords(suggestion: string, bindTo: string, names: ViewLookup["names"]): string;
 /**
- * @param {Record<string, unknown> | undefined | null} analysis
+ * @param {Record<string, unknown> | undefined | null} analysis The entry's `analysis`.
  * @param {ViewLookup} lookup
+ * @param {AnalysisMadeBy | Record<string, unknown> | null} [madeBy] The entry's `madeBy`.
  * @returns {SceneAnalysisView | null}
  */
-export function sceneAnalysisView(analysis: Record<string, unknown> | undefined | null, lookup: ViewLookup): SceneAnalysisView | null;
+export function sceneAnalysisView(analysis: Record<string, unknown> | undefined | null, lookup: ViewLookup, madeBy?: AnalysisMadeBy | Record<string, unknown> | null): SceneAnalysisView | null;
 export type Interaction = {
     from: string;
     to: string;
@@ -46,20 +47,45 @@ export type SuggestionView = {
      */
     evidence: string[];
 };
+/**
+ * What made an analysis, as Engine serves it beside the analysis in each `/analysis` entry
+ * (`GET /v0/stories/{id}/analysis`, Engine 0.4.0).
+ */
+export type AnalysisMadeBy = {
+    /**
+     * The provider the model ran on.
+     */
+    provider: string;
+    /**
+     * The model.
+     */
+    model: string;
+    /**
+     * The analysis run that wrote it. Not shown.
+     */
+    run: string;
+    /**
+     * Not shown.
+     */
+    producer_version?: string;
+};
 export type Provenance = {
     /**
-     * The prompt that made it, id and version.
+     * The prompt that made it; null, because Engine does not serve it.
      */
-    process: string;
+    process: string | null;
     /**
-     * The model that made it and the provider it ran on (`made_by`); null on an analysis from before it was recorded.
+     * The model that made it and the provider it ran on, from `madeBy`; null when `madeBy` names neither.
      */
     model: string | null;
     /**
-     * The Stage 1 ledger change the analysis was shown.
+     * The Stage 1 data the analysis was shown; null, because Engine does not serve it.
      */
-    storyDataChange: string;
-    fingerprint: string;
+    storyDataChange: string | null;
+    /**
+     * Null, because Engine does not serve it.
+     */
+    fingerprint: string | null;
 };
 export type SceneAnalysisView = {
     title: string;
@@ -80,6 +106,9 @@ export type SceneAnalysisView = {
      * Every suggestion the engine reviewed, accepted or not. Suggestions, never decisions.
      */
     suggestions: SuggestionView[];
+    /**
+     * Null when the host passes no `madeBy`.
+     */
     provenance: Provenance | null;
 };
 /**

@@ -6,21 +6,20 @@ import SceneDetail from '@khaos-machine/khaotik-ui/components/svelte/SceneDetail
 import SceneSide from '@khaos-machine/khaotik-ui/components/svelte/SceneSide.svelte'
 import SceneTable from '@khaos-machine/khaotik-ui/components/svelte/SceneTable.svelte'
 import destination from '../data/scenes-destination.json'
+import { analysis as engineAnalysis } from '../engine-capture.js'
 
 // Khaos App's Scenes panes, moved into the kit (catalog app-coverage plan, T3). Each is checked
 // for what it reports and for its empty state; the host's models stay in the app. The
-// SceneAnalysis cases are the app's, fed the artifact khaosd serves rather than its view.
+// SceneAnalysis cases are fed the analysis Khaos Engine serves rather than its view.
 
-// The approved first-scene artifact's shape (B4P scene 1, khaos-tools v0.58.0), trimmed.
+// Engine's first captured scene analysis (`GET /v0/stories/{id}/analysis`, `scenes[0]`), with
+// its suggestions trimmed to one the guards rejected.
+const engineScene = engineAnalysis.scenes[0]
 const artifact = {
-  title: 'Locked Out',
-  summary: 'Madison finds an eviction notice.',
-  pacing: 'fast',
-  narrative: { themes: ['eviction'], plot_beats: ['She finds the notice.'], emotional_tone: 'tense', story_role: 'setup' },
+  ...engineScene.analysis,
   _pending_suggestions: [
     { record_id: 'ref_2', suggestion: 'new', bind_to: '', evidence_event_ids: ['action_9'], kind: 'reference', outcome: 'rejected', reason: 'evidence outside this scene' },
   ],
-  _provenance: { input: { prompt: { id: 'scene-analysis-first', version: '2.0.0' }, story_data: { change_id: 'change_1' } }, fingerprint: 'sha256:f' },
 }
 
 describe('SceneAnalysis', () => {
@@ -36,13 +35,31 @@ describe('SceneAnalysis', () => {
     render(SceneAnalysis, { props: { analysis: artifact, standing: { state: 'stale', reasons: ['stage 1 story data changed'], details: ['a Stage 1 record changed'] } } })
     expect(screen.getByText('stage 1 story data changed')).toBeTruthy()
     expect(screen.getByText('a Stage 1 record changed')).toBeTruthy()
-    expect(screen.getByText('Locked Out')).toBeTruthy()
+    expect(screen.getByText('Eviction and a Call for Help')).toBeTruthy()
   })
 
-  it('names the process that made it and says the model is not recorded', () => {
-    render(SceneAnalysis, { props: { analysis: artifact } })
-    expect(screen.getByText('scene-analysis-first 2.0.0')).toBeTruthy()
-    expect(screen.getByText('Not recorded in the analysis')).toBeTruthy()
+  it("draws the captured analysis's themes and plot beats, Engine's {text} objects (#79)", () => {
+    render(SceneAnalysis, { props: { analysis: engineScene.analysis, madeBy: engineScene.madeBy } })
+    // The Themes row is a group named Themes, and so is the token list inside it.
+    const themes = within(screen.getAllByRole('group', { name: 'Themes' }).at(-1) ?? document.body)
+    for (const t of engineScene.analysis.narrative.themes) expect(themes.getByText(t.text)).toBeTruthy()
+    const beats = /** @type {HTMLElement} */ (document.querySelector('[data-ui-id^="story.analysis.beats"]'))
+    expect(within(beats).getAllByRole('listitem').map((li) => li.textContent)).toEqual(engineScene.analysis.narrative.plot_beats.map((b) => b.text))
+  })
+
+  it("says who made it from Engine's madeBy: the model and provider, and no row Engine does not serve", () => {
+    render(SceneAnalysis, { props: { analysis: engineScene.analysis, madeBy: engineScene.madeBy } })
+    const made = within(/** @type {HTMLElement} */ (document.querySelector('[data-ui-id^="story.analysis.provenance"]')))
+    expect(made.getByText('deepseek/deepseek-v4.1-flash · Fireworks')).toBeTruthy()
+    for (const label of ['Process', 'Stage 1 data', 'Fingerprint']) expect(made.queryByText(label)).toBeNull()
+    expect(made.queryByText(engineScene.madeBy.run)).toBeNull()
+  })
+
+  it('draws no Made by section without madeBy', () => {
+    render(SceneAnalysis, { props: { analysis: engineScene.analysis } })
+    expect(screen.getByText('Eviction and a Call for Help')).toBeTruthy()
+    expect(document.querySelector('[data-ui-id^="story.analysis.provenance"]')).toBeNull()
+    expect(screen.queryByText('Made by')).toBeNull()
   })
 
   it("shows the engine's refusal where there is no analysis", () => {
@@ -50,9 +67,12 @@ describe('SceneAnalysis', () => {
     expect(screen.getByText('scene 2 is not analysed: …')).toBeTruthy()
   })
 
-  it('draws the captured analysis of the first scene', () => {
-    render(SceneAnalysis, { props: { analysis: destination.focus.analysis } })
-    expect(screen.getByText(/** @type {string} */ (destination.focus.analysis.title))).toBeTruthy()
+  it("draws every captured scene's analysis", () => {
+    for (const entry of engineAnalysis.scenes) {
+      const { unmount } = render(SceneAnalysis, { props: { analysis: entry.analysis, madeBy: entry.madeBy } })
+      expect(screen.getByRole('heading', { name: entry.analysis.title })).toBeTruthy()
+      unmount()
+    }
   })
 })
 
@@ -130,6 +150,12 @@ describe('SceneDetail', () => {
     render(SceneDetail, { props: { scene, segment, readOpen: true, readOpening: true, read: snippet('the read timeline') } })
     expect(screen.getByRole('radio', { name: 'Read' })).toBeInTheDocument()
     expect(screen.getByText('the read timeline')).toBeInTheDocument()
+  })
+
+  it("passes the analysis's madeBy through to its Analysis view", async () => {
+    render(SceneDetail, { props: { scene, segment, analysis: engineScene.analysis, madeBy: engineScene.madeBy } })
+    await fireEvent.click(screen.getByRole('radio', { name: 'Analysis' }))
+    expect(screen.getByText('deepseek/deepseek-v4.1-flash · Fireworks')).toBeInTheDocument()
   })
 
   it("shows the engine's raw text when the scene has no composition", () => {

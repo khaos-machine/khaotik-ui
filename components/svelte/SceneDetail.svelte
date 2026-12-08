@@ -27,7 +27,8 @@
    * @property {SceneTextRead} [sceneText] The scene's raw text, shown when there is no segment.
    * @property {string} [selectedLine] The selected element's id.
    * @property {(elementId: string) => void} [onselectline] Reports a selected line.
-   * @property {Record<string, unknown> | null} [analysis] The scene's analysis record from khaosd.
+   * @property {Record<string, unknown> | null} [analysis] The scene's analysis: Khaos Engine's `/analysis` read, the scene's `scenes[]` entry's `analysis`, as `SceneAnalysis` takes it.
+   * @property {import('./lib/scene-analysis.js').AnalysisMadeBy | null} [madeBy] The same entry's `madeBy`, passed to `SceneAnalysis`.
    * @property {readonly { id: string, name: string }[]} [names] Characters, objects and places, for the analysis's suggestions.
    * @property {import('./lib/types.js').SceneStanding | undefined} [standing] The analysis's standing.
    * @property {boolean} [readOpen] A read of this scene is open or opening: the Read view is offered.
@@ -43,6 +44,7 @@
     selectedLine = '',
     onselectline = undefined,
     analysis = null,
+    madeBy = null,
     names = [],
     standing = undefined,
     readOpen = false,
@@ -94,7 +96,7 @@
           <EmptyState title="No scene text" description="The engine has no screenplay text for this scene." icon="text-align-left" />
         {/if}
       {:else}
-        <SceneAnalysis {analysis} {names} events={segment?.events ?? []} {standing} />
+        <SceneAnalysis {analysis} {madeBy} {names} events={segment?.events ?? []} {standing} />
       {/if}
     </div>
   </div>

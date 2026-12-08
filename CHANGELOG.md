@@ -20,6 +20,16 @@ current pin.
 
 ## [Unreleased]
 
+## [0.192.0] — 2026-12-08
+
+### Changed
+
+- **Breaking: `SceneAnalysis`, `SceneDetail` and `sceneAnalysisView` take Khaos Engine's scene analysis** (D97). The input is a `scenes[]` entry of Engine's `GET /v0/stories/{id}/analysis`: its `analysis`, and its `madeBy` as the new optional `madeBy` prop (`SceneDetail` passes it through to `SceneAnalysis`; `sceneAnalysisView` takes it as a third argument). khaosd's `_provenance` is no longer read. The Made by section shows Engine's model and provider as `model · provider`, and is left out without `madeBy`. Process, Stage 1 data and Fingerprint are not served by Engine, so `Provenance.process`, `storyDataChange` and `fingerprint` are `null` and their rows are left out. Themes and plot beats are read as Engine's `{text, anchor_event_id, evidence_event_ids}` objects; plain strings are not read. `lib-0.191.0` is the last release that takes khaosd's shape.
+
+### Fixed
+
+- **`SceneAnalysis`: themes and plot beats show for an analysis Engine made** (#79). Each is an object, and the view kept only strings, so both were dropped without a word.
+
 ## [0.191.0] — 2026-12-08
 
 ### Changed
