@@ -89,8 +89,9 @@ describe('the props schema, read out of the components', () => {
       // The Images and Audio destinations' records, peaks and resolved URLs: the engine's or
       // the host's, never typed in.
       'AudioSide.recording', 'AudioTable.peaks',
-      // khaosd's analysis record, read by lib/character-analysis.js: the engine's, never typed in.
-      'CharacterAnalysis.analysis',
+      // Engine's character analysis and its madeBy, read by lib/character-analysis.js: the
+      // engine's, never typed in.
+      'CharacterAnalysis.analysis', 'CharacterAnalysis.madeBy',
       // Identity-keyed drafts are opaque maps, not freeform catalog controls.
       // Host-resolved media and interaction lock maps have no literal editor control.
       'CharacterAppearanceWorkbench.imageURLs',
@@ -129,7 +130,7 @@ describe('the props schema, read out of the components', () => {
       // The Places and Objects destinations' reads, designs and standings: the engine's or the
       // host's, never typed in.
       'ObjectDetail.imageUrls', 'ObjectDetail.images', 'ObjectSide.design',
-      'PlaceAnalysis.analysis',
+      'PlaceAnalysis.analysis', 'PlaceAnalysis.madeBy',
       'PlaceAppearanceWorkbench.imageURLs',
       'PlaceDetail.areas', 'PlaceDetail.imageUrls', 'PlaceDetail.images',
       // A place definition: khaosd's, read through KSPD, never typed in.

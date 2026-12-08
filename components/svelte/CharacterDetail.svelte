@@ -50,8 +50,9 @@
    */
 
   /**
-   * The character's detail read: `idle` before one is asked for.
-   * @typedef {{ kind: 'idle' } | { kind: 'loading' } | { kind: 'failed', message?: string } | { kind: 'loaded', analysis: Record<string, unknown> | null }} DetailRead
+   * The character's detail read: `idle` before one is asked for. Loaded, it carries the character's
+   * entry of Khaos Engine's `/analysis` read: its `analysis`, and its `madeBy`, passed to `CharacterAnalysis`.
+   * @typedef {{ kind: 'idle' } | { kind: 'loading' } | { kind: 'failed', message?: string } | { kind: 'loaded', analysis: Record<string, unknown> | null, madeBy?: import('./lib/scene-analysis.js').AnalysisMadeBy | null }} DetailRead
    */
 
   /**
@@ -63,7 +64,7 @@
    * @property {(elementId: string) => void} [onSelectLine] Reports a selected line.
    * @property {{ wording: string, occurrences: readonly MentionLine[] } | null} [mention] A mention chosen in the inspector; its lines replace the view.
    * @property {() => void} [onClearMention] Reports a view chosen while a mention shows.
-   * @property {DetailRead} [detail] The character's detail read, which carries its analysis.
+   * @property {DetailRead} [detail] The character's detail read, which carries its analysis and its `madeBy`.
    * @property {{ state: string, reasons?: readonly string[], details?: readonly unknown[] } | undefined} [standing] The engine's standing for this character's analysis: why a stale one is stale; undefined for a character with no analysis.
    * @property {import('./lib/types.js').SubjectImagesRead} [images] The character's images read.
    * @property {Readonly<Record<string, string>>} [imageUrls] Resolved image URLs by reference id.
@@ -104,6 +105,7 @@
     /** @type {SceneSummary[]} */ ((character?.scenes ?? []).map((id) => scenes.find((s) => s.id === id)).filter(Boolean)),
   )
   const analysis = $derived(detail.kind === 'loaded' ? detail.analysis : null)
+  const madeBy = $derived(detail.kind === 'loaded' ? (detail.madeBy ?? null) : null)
   const view = $derived(characterAnalysisView(analysis))
   /** @param {string} sceneId */
   const sceneHeading = (sceneId) => {
@@ -190,7 +192,7 @@
       {:else if detail.kind === 'loading'}
         <EmptyState title="Reading the analysis…" icon="circle-notch" />
       {:else if view}
-        <div class="ui-character-detail__analysis"><AnalysisStale {standing} /><CharacterAnalysis {analysis} /></div>
+        <div class="ui-character-detail__analysis"><AnalysisStale {standing} /><CharacterAnalysis {analysis} {madeBy} /></div>
       {:else if detail.kind === 'loaded'}
         <EmptyState title="Analysed by an older process" description="The analysis the engine holds for {character.name} is in a shape it no longer writes. Analyse Character in the toolbar replaces it." icon="sparkle" />
       {:else}

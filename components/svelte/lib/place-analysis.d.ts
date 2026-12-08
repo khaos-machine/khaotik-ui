@@ -1,9 +1,10 @@
 /**
  * The view, or null when the record holds neither a story nor a setting reading.
- * @param {Dict | undefined | null} analysis
+ * @param {Dict | undefined | null} analysis The entry's `analysis`.
+ * @param {import('./scene-analysis.js').AnalysisMadeBy | Dict | null} [by] The entry's `madeBy`.
  * @returns {PlaceAnalysisView | null}
  */
-export function placeAnalysisView(analysis: Dict | undefined | null): PlaceAnalysisView | null;
+export function placeAnalysisView(analysis: Dict | undefined | null, by?: import("./scene-analysis.js").AnalysisMadeBy | Dict | null): PlaceAnalysisView | null;
 export type Dict = import("./analysis-labels.js").Dict;
 export type Cited = import("./character-analysis.js").Cited;
 export type Suggested = import("./character-analysis.js").Suggested;
@@ -16,7 +17,7 @@ export type Mention = {
      */
     wording: string;
     /**
-     * `means`: "This place", "Part of this place", another place's name, "Elsewhere: the street", "Not a place" or "Cannot tell". `decidedBy`: "Both readers 0.88", "Analysis" or "Review".
+     * `means`: "This place", "Part of this place", another place's name, or "Another place" when the reading carries no name, "Elsewhere: the street", "Not a place" or "Cannot tell". `decidedBy`: "Both readers 0.88", "Analysis" or "Decision model 0.96".
      */
     readings: {
         means: string;
@@ -25,23 +26,6 @@ export type Mention = {
             scene: string;
             text: string;
         }[];
-    }[];
-};
-/**
- * How this place joins another, with the lines that say so.
- */
-export type Connection = {
-    /**
-     * "ROOFTOP is inside FIFTH'S LOFT".
-     */
-    sentence: string;
-    /**
-     * "Decision model 0.95", or "Mentions 0.93" for one the mentions imply.
-     */
-    decidedBy: string;
-    evidence: {
-        scene: string;
-        words: string;
     }[];
 };
 export type PlaceAnalysisView = {
@@ -67,13 +51,16 @@ export type PlaceAnalysisView = {
             scenes: string;
         }[];
     };
+    /**
+     * What the engine counted; null when the analysis carries no `facts`.
+     */
     facts: {
         scenes: number;
         interiorExterior: string;
         timeOfDay: string;
         parts: string[];
         spokenOf: number;
-    };
+    } | null;
     setting: {
         atmosphere: string;
         stated: Cited[];
@@ -85,12 +72,7 @@ export type PlaceAnalysisView = {
      */
     mentions: Mention[];
     /**
-     * Suggestions, never applied.
+     * Null when the host passes no `madeBy`.
      */
-    connections: Connection[];
-    review: {
-        reading: string;
-        finding: string;
-    }[];
     madeBy: import("./analysis-labels.js").MadeBy | null;
 };

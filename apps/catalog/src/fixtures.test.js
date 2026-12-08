@@ -441,6 +441,29 @@ describe('a view that changes with the setup path shows each state', () => {
     expect(checked).toBeGreaterThanOrEqual(2)
   })
 
+  // The A1 review's lesson, for places and characters: an example that is not declared
+  // illustrative and draws Engine's analysis shows only what the capture holds. Engine's capture
+  // holds no place or character standing, and the entry's own `madeBy` goes with its analysis.
+  it("draws Engine's place and character analyses with nothing outside the capture unless the example is illustrative", () => {
+    const entries = [...engineAnalysis.places, ...engineAnalysis.characters]
+    const names = ['PlaceAnalysis', 'PlaceDetail', 'CharacterAnalysis', 'CharacterDetail']
+    let checked = 0
+    for (const f of fixtures.filter((x) => names.includes(x.name))) {
+      for (const e of f.examples) {
+        const analysis = e.props?.analysis ?? e.props?.detail?.analysis
+        const entry = entries.find((x) => x.analysis === analysis)
+        if (!entry) continue
+        if (e.label.includes('illustrative')) continue
+        // Only an Analysis example can be all Engine's: a Detail one carries khaosd's row.
+        expect(Object.keys(e.props).sort(), `${f.name}: ${e.label}`).toEqual(['analysis', 'madeBy'])
+        expect(e.props.madeBy, `${f.name}: ${e.label}`).toBe(entry.madeBy)
+        checked += 1
+      }
+    }
+    // PlaceAnalysis's and CharacterAnalysis's Engine capture examples.
+    expect(checked).toBe(2)
+  })
+
   it('offers on-device engines on the launcher only on Advanced, and Clone only with Git sync', () => {
     const welcome = fixtures.find((f) => f.name === 'WelcomeWindow')
     const props = (label) => welcome.examples.find((e) => e.label === label).props
