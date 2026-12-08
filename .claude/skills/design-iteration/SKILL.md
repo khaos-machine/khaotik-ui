@@ -119,9 +119,12 @@ assumptions usually break, and it toggles the theme from its own app shell.
 The catalog's demo data is fetched from the live khaosd daemon and committed;
 regenerate it with `apps/catalog/scripts/fetch-all.sh`. The rule from `AGENTS.md`
 is absolute: **real data, never fabricated** — "gaps are reported, not papered
-over." `apps/catalog/AGENTS.md:110-112` states it as a data-integrity rule with
-a live example: `coverage.json`'s `logline` is currently empty, and that is
-recorded as "a real gap, not a fabricated value."
+over." `apps/catalog/AGENTS.md`, "Real data — Khaos Engine and the khaosd API",
+states it as a data-integrity rule. A live example: in Khaos Engine's capture
+(`apps/catalog/src/data/engine-v0/scene-items.json`), scenes 43 and 54
+(`DESMOND'S APARTMENT - NIGHT`, `DESMOND'S CAR - DAY`) have a `type` of `null`,
+because their headings name neither INT. nor EXT. That is a real gap, and
+the committed capture keeps it as Engine sent it rather than filling it in.
 
 When a design needs something the tokens or the data do not provide, route it
 rather than invent it. `docs/harvest-khaos-machine-tokens.md` is the established
