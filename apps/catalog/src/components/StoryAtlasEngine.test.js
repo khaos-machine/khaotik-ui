@@ -89,3 +89,12 @@ describe('speaking scenes (A2)', () => {
     expect(cards.queryByText('Speaking scenes')).toBeNull()
   })
 })
+
+describe('reasons (A4)', () => {
+  it('a captured node with no reasons renders no paragraph', () => {
+    const node = firstOf('character')
+    expect(node?.reasons).toEqual([])
+    render(StoryAtlas, { props: { atlas, selectedRecordId: node.id } })
+    expect(inspector().querySelectorAll('p')).toHaveLength(0)
+  })
+})
