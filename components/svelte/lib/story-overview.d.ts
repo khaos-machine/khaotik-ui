@@ -282,6 +282,8 @@ export type InflectionPoint = {
  * absent when not scored (:371, :379); names.points is optional (:387). profile is required (:10)
  * and read as optional, so a read without it still renders.
  * A lens carries its beats as used (:330) and, when scored, its excess over the rotation null (:377).
+ * As Khaos Engine serves it: the `structure` entry's `analysis` in `GET /v0/stories/{id}/analysis`
+ * (Engine 0.4.0). Who named the turns is that entry's `madeBy`, beside it rather than in it.
  */
 export type StoryStructure = {
     fit: {
@@ -307,11 +309,6 @@ export type StoryStructure = {
         scenes: readonly InflectionPoint[];
     };
     acts?: readonly StructureAct[];
-    _provenance?: {
-        made_by?: {
-            model?: string;
-        };
-    };
 };
 /**
  * A turn on the story timeline: where it falls (0–1), its height against the story's strongest

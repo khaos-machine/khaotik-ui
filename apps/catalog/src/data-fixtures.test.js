@@ -25,10 +25,11 @@ import casting from './data/casting.json'
 //
 // The leakage check used to run only over fixtures carrying a `_provenance`,
 // which meant the one committed fixture with a real machine path in it —
-// coverage.json's `sourcePath` — was exempted by the shape of the filter rather
-// than by any decision, and the suite reported green on "does not pin the
-// machine it was captured on" while the path sat in the tree unexamined. It now
-// walks every scalar in every fixture, and the exemptions are named below.
+// coverage.json's `sourcePath`, a file since deleted (D99) — was exempted by the
+// shape of the filter rather than by any decision, and the suite reported green
+// on "does not pin the machine it was captured on" while the path sat in the tree
+// unexamined. It now walks every scalar in every fixture, and the exemptions are
+// named below.
 
 const DATA_DIR = join(import.meta.dirname, 'data')
 
@@ -39,7 +40,7 @@ const MACHINE_PATH = /\/Users\/|\/home\//
 // recording it, which is the line the real-data rule draws. Exempt by field
 // name, not by file, and asserted still-reachable below so the list cannot rot
 // into a blanket pass.
-const API_OWNED_PATH_FIELDS = ['sourcePath', 'detail', 'location']
+const API_OWNED_PATH_FIELDS = ['detail', 'location']
 
 const fixtures = readdirSync(DATA_DIR)
   .filter((f) => f.endsWith('.json'))

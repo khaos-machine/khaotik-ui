@@ -178,10 +178,11 @@ describe('the props schema, read out of the components', () => {
       // layout's, never typed in.
       // StoryAtlas.activityFeed: the activity panel's paged feed (#40), as Activity.feed above.
       'StoryAtlas.activityFeed', 'StoryAtlas.portraitUrls', 'StoryAtlasCanvas.portraits', 'StoryAtlasCanvas.related',
-      // The story-wide analyses: khaosd's premise, structure and coverage reads, and a selection
-      // by index into them. Never typed in.
-      'StoryOverview.coverage', 'StoryOverview.journeys', 'StoryOverview.premise', 'StoryOverview.relationships', 'StoryOverview.structure',
-      'StoryOverviewOutline.coverage', 'StoryOverviewOutline.journeys', 'StoryOverviewOutline.premise', 'StoryOverviewOutline.relationships', 'StoryOverviewOutline.structure', 'StoryOverviewScreen.coverage', 'StoryOverviewScreen.journeys', 'StoryOverviewScreen.premise', 'StoryOverviewScreen.relationships', 'StoryOverviewScreen.strip', 'StoryOverviewScreen.structure',
+      // The story-wide analyses: Engine's premise, structure and coverage documents and the
+      // structure's madeBy, the journeys and relationships reads, and a selection by index into
+      // them. Never typed in.
+      'StoryOverview.coverage', 'StoryOverview.journeys', 'StoryOverview.premise', 'StoryOverview.relationships', 'StoryOverview.structure', 'StoryOverview.structureMadeBy',
+      'StoryOverviewOutline.coverage', 'StoryOverviewOutline.journeys', 'StoryOverviewOutline.premise', 'StoryOverviewOutline.relationships', 'StoryOverviewOutline.structure', 'StoryOverviewScreen.coverage', 'StoryOverviewScreen.journeys', 'StoryOverviewScreen.premise', 'StoryOverviewScreen.relationships', 'StoryOverviewScreen.strip', 'StoryOverviewScreen.structure', 'StoryOverviewScreen.structureMadeBy',
       'StoryOverviewSide.coverage', 'StoryOverviewSide.journeys', 'StoryOverviewSide.relationships', 'StoryOverviewSide.selected', 'StoryOverviewSide.structure',
       'StoryPlayback.portraits', 'StoryPlayer.waveforms',
       // Resolved image URLs keyed by the host's reference ids: no literal control.

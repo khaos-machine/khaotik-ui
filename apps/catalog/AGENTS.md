@@ -219,15 +219,14 @@ no longer calls `khaos-tools`. `fetch-voices.sh` does the same for `voices.json`
 which runs them in order:
 
 ```bash
-bash scripts/fetch-kspd.sh    # scenes/characters/locations/dialogues/analyses/casting/coverage/engine/setup
+bash scripts/fetch-kspd.sh    # scenes/characters/locations/dialogues/analyses/casting/engine/setup
 bash scripts/fetch-voices.sh  # voice catalog + provider status
 bash scripts/fetch-all.sh     # both, in order
 ```
 
 - `characters.json` carries the real `dialogue_count`/`word_count`/`scene_count`
   (Desmond = 297 lines / 4024 words / 29 scenes); `casting.json` the real cast
-  assignments; `coverage.json` the coverage report (the `logline` is currently
-  **empty** — a real gap, not a fabricated value).
+  assignments.
 - Data integrity rule: **no canned data**. Real data or the honest empty state;
   a missing field is a gap to report (the catalog/KSPD/khaos-tools), never fabricated.
 - **Build-time export**: the committed `src/data/*.json` is the catalog's data

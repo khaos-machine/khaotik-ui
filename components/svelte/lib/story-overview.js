@@ -35,7 +35,9 @@
  * absent when not scored (:371, :379); names.points is optional (:387). profile is required (:10)
  * and read as optional, so a read without it still renders.
  * A lens carries its beats as used (:330) and, when scored, its excess over the rotation null (:377).
- * @typedef {{ fit: { outcome: string, reason: string, primary?: string, lenses: readonly { id: string, beats?: readonly { name: string, position: number }[], score?: number, excess?: number, p?: number }[] }, names?: { state: string, points?: readonly TurnPoint[] }, profile?: { scenes: readonly InflectionPoint[] }, acts?: readonly StructureAct[], _provenance?: { made_by?: { model?: string } } }} StoryStructure
+ * As Khaos Engine serves it: the `structure` entry's `analysis` in `GET /v0/stories/{id}/analysis`
+ * (Engine 0.4.0). Who named the turns is that entry's `madeBy`, beside it rather than in it.
+ * @typedef {{ fit: { outcome: string, reason: string, primary?: string, lenses: readonly { id: string, beats?: readonly { name: string, position: number }[], score?: number, excess?: number, p?: number }[] }, names?: { state: string, points?: readonly TurnPoint[] }, profile?: { scenes: readonly InflectionPoint[] }, acts?: readonly StructureAct[] }} StoryStructure
  */
 
 /**

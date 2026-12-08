@@ -9,15 +9,19 @@ declare const StoryOverview: import("svelte").Component<{
      */
     title?: string;
     /**
-     * `GET /api/v1/premise`'s `premise`.
+     * The `premise` entry's `analysis` in Khaos Engine's `GET /v0/stories/{id}/analysis` (Engine 0.4.0).
      */
     premise?: import("./lib/story-overview.js").SectionRead<import("./lib/story-overview.js").StoryPremise>;
     /**
-     * `GET /api/v1/structure`.
+     * The `structure` entry's `analysis` in the same read (Engine 0.4.0).
      */
     structure?: import("./lib/story-overview.js").SectionRead<import("./lib/story-overview.js").StoryStructure>;
     /**
-     * `GET /api/v1/coverage/report`.
+     * Who named the turns: the `structure` entry's `madeBy` (Engine 0.4.0). Advanced's shape details name its model, and leave it out without one.
+     */
+    structureMadeBy?: import("./lib/scene-analysis.js").AnalysisMadeBy | null;
+    /**
+     * The `coverage` entry's `analysis` in the same read (Engine 0.4.0).
      */
     coverage?: import("./lib/story-overview.js").SectionRead<Record<string, any>>;
     /**
@@ -231,15 +235,19 @@ type Props = {
      */
     title?: string;
     /**
-     * `GET /api/v1/premise`'s `premise`.
+     * The `premise` entry's `analysis` in Khaos Engine's `GET /v0/stories/{id}/analysis` (Engine 0.4.0).
      */
     premise?: import("./lib/story-overview.js").SectionRead<import("./lib/story-overview.js").StoryPremise>;
     /**
-     * `GET /api/v1/structure`.
+     * The `structure` entry's `analysis` in the same read (Engine 0.4.0).
      */
     structure?: import("./lib/story-overview.js").SectionRead<import("./lib/story-overview.js").StoryStructure>;
     /**
-     * `GET /api/v1/coverage/report`.
+     * Who named the turns: the `structure` entry's `madeBy` (Engine 0.4.0). Advanced's shape details name its model, and leave it out without one.
+     */
+    structureMadeBy?: import("./lib/scene-analysis.js").AnalysisMadeBy | null;
+    /**
+     * The `coverage` entry's `analysis` in the same read (Engine 0.4.0).
      */
     coverage?: import("./lib/story-overview.js").SectionRead<Record<string, any>>;
     /**

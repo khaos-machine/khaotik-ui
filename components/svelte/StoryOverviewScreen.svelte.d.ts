@@ -17,6 +17,10 @@ declare const StoryOverviewScreen: import("svelte").Component<{
      */
     structure?: import("./lib/story-overview.js").SectionRead<import("./lib/story-overview.js").StoryStructure>;
     /**
+     * Who named the turns, as StoryOverview takes it.
+     */
+    structureMadeBy?: import("./lib/scene-analysis.js").AnalysisMadeBy | null;
+    /**
      * As StoryOverview takes it.
      */
     coverage?: import("./lib/story-overview.js").SectionRead<Record<string, any>>;
@@ -66,6 +70,10 @@ type Props = {
      * As StoryOverview takes it.
      */
     structure?: import("./lib/story-overview.js").SectionRead<import("./lib/story-overview.js").StoryStructure>;
+    /**
+     * Who named the turns, as StoryOverview takes it.
+     */
+    structureMadeBy?: import("./lib/scene-analysis.js").AnalysisMadeBy | null;
     /**
      * As StoryOverview takes it.
      */

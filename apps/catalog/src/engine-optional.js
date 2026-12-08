@@ -10,5 +10,11 @@
 // `record` names the kind as the presence test does (for example `analysis.scenes[]`); `key` is
 // the key path from that item's root, array indices as `[]`.
 
+// The sources are khaos-engine at the capture's build (capture.json, d4ce4022).
 /** @type {readonly { record: string, key: string, source: string }[]} */
-export const ENGINE_OPTIONAL = []
+export const ENGINE_OPTIONAL = [
+  // Acts are sent only for an author-declared or inferred fit; the capture's fit is undetermined.
+  { record: 'analysis.structure', key: 'analysis.acts', source: 'src/analysis/structure/naming.rs:38-39, skip_serializing_if Vec::is_empty' },
+  { record: 'analysis.coverage', key: 'analysis.incompleteSections', source: 'src/analysis/coverage/report.rs:71-72, skip_serializing_if Vec::is_empty' },
+  { record: 'analysis.coverage', key: 'analysis.structure.acts', source: 'src/analysis/coverage/report.rs:113-114, skip_serializing_if Vec::is_empty' },
+]
