@@ -2645,6 +2645,8 @@ export const fixtures = [
     id: 'section-header', name: 'SectionHeader', kind: 'component', section: 'components', group: 'labels', component: SectionHeader,
     examples: [
       { label: 'Populated', props: { eyebrow: 'Local engine', title: 'Projects' } },
+      // StoryAtlas heads its Jobs section this way: an eyebrow, no title, so no heading (#76).
+      { label: 'Eyebrow only', props: { eyebrow: 'Jobs' } },
     ],
   },
   {

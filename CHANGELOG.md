@@ -20,6 +20,12 @@ current pin.
 
 ## [Unreleased]
 
+## [0.190.1] — 2026-12-08
+
+### Fixed
+
+- **`SectionHeader`: no `title`, no heading** (#76). The `h2` rendered even when `title` was empty, so a header given only an eyebrow announced a level-2 heading with no name. StoryAtlas's Connected, Jobs and Committed changes sections, and `StoryOverview` without a `title`, each drew one. The heading now renders only with a title; the eyebrow and the trailing content render as before.
+
 ## [0.190.0] — 2026-11-14
 
 ### Added
