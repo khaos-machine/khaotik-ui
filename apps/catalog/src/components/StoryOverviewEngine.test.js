@@ -488,17 +488,37 @@ describe("the relationship graph's 27 labels (item 9)", () => {
     })
   })
 
-  it('spaces the labels on each side at least 5 apart, inside 2.5 to 97.5', () => {
+  // A label's line box is 13.75px (11px caption × 1.25), 5.68% of the ring's box at the 300px
+  // figure, so a gap of 6 clears it (D2, review of 1b83229).
+  it('spaces the labels on each side at least 6 apart, inside 2.5 to 97.5 (R5)', () => {
     const nodes = graphNodes()
     for (const s of ['start', 'end']) {
       const ys = nodes.filter((n) => n.side === s).map((n) => n.labelY).sort((a, b) => a - b)
       expect(ys.length).toBeGreaterThan(10)
-      for (let i = 1; i < ys.length; i++) expect(ys[i] - ys[i - 1]).toBeGreaterThanOrEqual(5 - 1e-9)
+      for (let i = 1; i < ys.length; i++) expect(ys[i] - ys[i - 1]).toBeGreaterThanOrEqual(6 - 1e-9)
       for (const y of ys) {
         expect(y).toBeGreaterThanOrEqual(2.5)
         expect(y).toBeLessThanOrEqual(97.5)
       }
     }
+  })
+
+  // Every edge is a chord of the radius-30 ring with a hit line 3 wide, so every hit area lies
+  // within 31.5 of the centre; half a line box at the 300px figure is 2.84. Measured values, not
+  // the rule's own constants (D1, review of 1b83229).
+  it("keeps every label's line box clear of the hit lines (R6)", () => {
+    const HIT = 31.5
+    const HALF = 2.84
+    const covering = graphNodes().filter((n) => {
+      const dy = Math.max(0, Math.abs(n.labelY - 50) - HALF)
+      return Math.abs(n.labelX - 50) < Math.sqrt(Math.max(0, HIT ** 2 - dy ** 2)) - 1e-9
+    })
+    expect(covering.map((n) => `${n.name} at ${n.labelY.toFixed(1)}`)).toEqual([])
+  })
+
+  // C1: a label 28% wide whose inner end is within 32 of the centre ends inside the 112% figure.
+  it('starts every label within 32 of the centre (C1)', () => {
+    for (const n of graphNodes()) expect(Math.abs(n.labelX - 50), n.name).toBeLessThanOrEqual(32 + 1e-9)
   })
 
   it('carries each full name as its title (R3)', () => {

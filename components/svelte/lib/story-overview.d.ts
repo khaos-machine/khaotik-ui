@@ -70,7 +70,8 @@ export function productionFlags(r: Record<string, any> | null): {
  * in Engine's order, all one size; each read pair is an edge between its two ends, found by id,
  * and its `scenes` is its own evidence scene count. Skipped pairs draw nothing, and a pair with an
  * end the list does not hold draws no edge. A label reads away from the centre, right where its
- * node's cosine is at least 0, and the labels on each side are spaced so none overlaps another.
+ * node's cosine is at least 0; the labels on each side are spaced so none overlaps another, then
+ * set out from the centre so none covers an edge.
  * `index` is the pair's place in the relationships list, as `OverviewSelection` takes it.
  * @param {readonly Record<string, any>[]} pairs The relationships list, read or skipped.
  * @param {readonly NamedCharacter[]} characters The `/analysis` body's `characters`.
