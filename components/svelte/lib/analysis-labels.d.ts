@@ -8,12 +8,18 @@
 export function sceneLabels(analysis: Dict): SceneLabels;
 /**
  * @typedef {Object} MadeBy
- * @property {string} process
- * @property {string | null} model
- * @property {string} fingerprint
+ * @property {string | null} process The prompt that made it; null, because Engine does not serve it.
+ * @property {string | null} model The model that made it and the provider it ran on, from `madeBy`; null when `madeBy` names neither.
+ * @property {string | null} fingerprint Null, because Engine does not serve it.
  */
-/** Which process and model wrote the analysis; null when it records none. @param {Dict} analysis @returns {MadeBy | null} */
-export function madeBy(analysis: Dict): MadeBy | null;
+/**
+ * What made the analysis, from the `madeBy` Khaos Engine serves beside it in each `/analysis`
+ * entry (`GET /v0/stories/{id}/analysis`, Engine 0.4.0); null without one. Its `run` and
+ * `producer_version` are not shown.
+ * @param {unknown} by The entry's `madeBy`.
+ * @returns {MadeBy | null}
+ */
+export function madeBy(by: unknown): MadeBy | null;
 /** What the engine's own checks found wrong with an answer, by reading. @param {Dict} analysis @returns {{ reading: string, finding: string }[]} */
 export function engineChecks(analysis: Dict): {
     reading: string;
@@ -38,8 +44,17 @@ export type SceneLabels = {
     said: (prose: unknown) => string;
 };
 export type MadeBy = {
-    process: string;
+    /**
+     * The prompt that made it; null, because Engine does not serve it.
+     */
+    process: string | null;
+    /**
+     * The model that made it and the provider it ran on, from `madeBy`; null when `madeBy` names neither.
+     */
     model: string | null;
-    fingerprint: string;
+    /**
+     * Null, because Engine does not serve it.
+     */
+    fingerprint: string | null;
 };
 export type Dict = Record<string, unknown>;

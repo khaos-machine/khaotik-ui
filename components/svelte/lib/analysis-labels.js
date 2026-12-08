@@ -38,22 +38,22 @@ export function sceneLabels(analysis) {
 
 /**
  * @typedef {Object} MadeBy
- * @property {string} process
- * @property {string | null} model
- * @property {string} fingerprint
+ * @property {string | null} process The prompt that made it; null, because Engine does not serve it.
+ * @property {string | null} model The model that made it and the provider it ran on, from `madeBy`; null when `madeBy` names neither.
+ * @property {string | null} fingerprint Null, because Engine does not serve it.
  */
 
-/** Which process and model wrote the analysis; null when it records none. @param {Dict} analysis @returns {MadeBy | null} */
-export function madeBy(analysis) {
-  if (analysis['_provenance'] === undefined) return null
-  const provenance = dict(analysis['_provenance'])
-  const prompt = dict(dict(provenance['input'])['prompt'])
-  const by = dict(provenance['made_by'])
-  return {
-    process: [str(prompt['id']), str(prompt['version'])].filter(Boolean).join(' '),
-    model: [str(by['model']), str(by['provider'])].filter(Boolean).join(' · ') || null,
-    fingerprint: str(provenance['fingerprint']),
-  }
+/**
+ * What made the analysis, from the `madeBy` Khaos Engine serves beside it in each `/analysis`
+ * entry (`GET /v0/stories/{id}/analysis`, Engine 0.4.0); null without one. Its `run` and
+ * `producer_version` are not shown.
+ * @param {unknown} by The entry's `madeBy`.
+ * @returns {MadeBy | null}
+ */
+export function madeBy(by) {
+  if (!by) return null
+  const d = dict(by)
+  return { process: null, model: [str(d['model']), str(d['provider'])].filter(Boolean).join(' · ') || null, fingerprint: null }
 }
 
 /** What the engine's own checks found wrong with an answer, by reading. @param {Dict} analysis @returns {{ reading: string, finding: string }[]} */

@@ -33,8 +33,6 @@ import composition from '../data/composition.json'
 import catalog from '../data/catalog.json'
 import pacing from '../data/pacing.json'
 import engineAnalysis from '../data/engine-v0/analysis.json'
-import characterAnalyses from '../data/character-analyses.json'
-import locationAnalyses from '../data/location-analyses.json'
 
 /**
  * @typedef {Object} Dataset
@@ -50,6 +48,10 @@ import locationAnalyses from '../data/location-analyses.json'
 // Khaos Engine's scene analyses (`GET /v0/stories/{id}/analysis`, `scenes[]`), keyed by
 // `sceneId` as the other analysis records are keyed by id: each the `analysis` SceneAnalysis takes.
 const sceneAnalyses = Object.fromEntries(engineAnalysis.scenes.map((s) => [s.sceneId, s.analysis]))
+// The same read's `characters[]` and `places[]`, keyed by `id`: each the `analysis`
+// CharacterAnalysis and PlaceAnalysis take.
+const characterAnalyses = Object.fromEntries(engineAnalysis.characters.map((c) => [c.id, c.analysis]))
+const locationAnalyses = Object.fromEntries(engineAnalysis.places.map((p) => [p.id, p.analysis]))
 
 /** @type {readonly Dataset[]} */
 export const DATASETS = [
@@ -72,8 +74,8 @@ export const DATASETS = [
   // Keyed by entity id or name — the shape the four workspaces declare as
   // `Record<string, any>`.
   { id: 'scene-analyses', label: 'Scene analyses', file: 'engine-v0/analysis.json', entity: 'SceneAnalysis', shape: 'record', value: sceneAnalyses },
-  { id: 'character-analyses', label: 'Character analyses', file: 'character-analyses.json', entity: 'CharacterAnalysis', shape: 'record', value: characterAnalyses },
-  { id: 'location-analyses', label: 'Location analyses', file: 'location-analyses.json', entity: 'LocationAnalysis', shape: 'record', value: locationAnalyses },
+  { id: 'character-analyses', label: 'Character analyses', file: 'engine-v0/analysis.json', entity: 'CharacterAnalysis', shape: 'record', value: characterAnalyses },
+  { id: 'location-analyses', label: 'Location analyses', file: 'engine-v0/analysis.json', entity: 'LocationAnalysis', shape: 'record', value: locationAnalyses },
 ]
 
 const BY_ID = new Map(DATASETS.map((d) => [d.id, d]))

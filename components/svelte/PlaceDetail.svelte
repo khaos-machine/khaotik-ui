@@ -22,14 +22,15 @@
   /** @typedef {'analysis' | 'cast' | 'headings' | 'images' | 'areas'} PlaceView */
 
   /**
-   * The place's detail read: `idle` before one is asked for.
-   * @typedef {{ kind: 'idle' } | { kind: 'loading' } | { kind: 'failed', message?: string } | { kind: 'loaded', analysis: Record<string, unknown> | null, graphContext?: Record<string, unknown> | null }} PlaceDetailRead
+   * The place's detail read: `idle` before one is asked for. Loaded, it carries the place's entry of
+   * Khaos Engine's `/analysis` read: its `analysis`, and its `madeBy`, passed to `PlaceAnalysis`.
+   * @typedef {{ kind: 'idle' } | { kind: 'loading' } | { kind: 'failed', message?: string } | { kind: 'loaded', analysis: Record<string, unknown> | null, madeBy?: import('./lib/scene-analysis.js').AnalysisMadeBy | null, graphContext?: Record<string, unknown> | null }} PlaceDetailRead
    */
 
   /**
    * @typedef {Object} Props
    * @property {PlaceRecord | null} [place] The selected place's row; null when none is selected.
-   * @property {PlaceDetailRead} [detail] The place's detail read, which carries its analysis and graph context.
+   * @property {PlaceDetailRead} [detail] The place's detail read, which carries its analysis, its `madeBy` and its graph context.
    * @property {{ state: string, reasons: readonly string[], details: readonly string[] } | undefined} [standing] The engine's standing for the place's analysis.
    * @property {{ kind: 'loading' } | { kind: 'failed', message: string } | { kind: 'loaded', read: import('./lib/places.js').HeadingLocations }} [headings] The project's headings read.
    * @property {boolean} [headingsBusy] A headings change is being written.
@@ -62,6 +63,7 @@
   let tab = $state('analysis')
 
   const analysis = $derived(detail.kind === 'loaded' ? detail.analysis : null)
+  const madeBy = $derived(detail.kind === 'loaded' ? (detail.madeBy ?? null) : null)
   const view = $derived(placeAnalysisView(analysis))
   const castBars = $derived(placeCastBars(detail.kind === 'loaded' ? detail.graphContext : null))
   const VIEWS = [
@@ -100,7 +102,7 @@
         <EmptyState title="Reading the analysis…" icon="circle-notch" />
       {:else if view}
         <AnalysisStale {standing} />
-        <PlaceAnalysis {analysis} />
+        <PlaceAnalysis {analysis} {madeBy} />
       {:else if detail.kind === 'loaded'}
         <EmptyState title="Analysed by an older process" description="The analysis the engine holds for {place.name} is in a shape it no longer writes. Analyse Place in the toolbar replaces it." icon="sparkle" />
       {:else}

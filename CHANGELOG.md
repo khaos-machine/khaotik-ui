@@ -20,6 +20,16 @@ current pin.
 
 ## [Unreleased]
 
+## [0.193.0] — 2026-12-08
+
+### Changed
+
+- **Breaking: `PlaceAnalysis`, `CharacterAnalysis`, `PlaceDetail`, `CharacterDetail`, `placeAnalysisView` and `characterAnalysisView` take Khaos Engine's place and character analyses** (D98). The input is a `places[]` or `characters[]` entry of Engine's `GET /v0/stories/{id}/analysis`: its `analysis`, and its `madeBy` as the new optional `madeBy` prop on `PlaceAnalysis` and `CharacterAnalysis`, and as `madeBy` on the loaded `detail` read of `PlaceDetail` and `CharacterDetail`, which pass it through. Both views take it as a second argument. The shared `madeBy()` in `lib/analysis-labels.js` now takes that `madeBy`, not the analysis; khaosd's `_provenance` is no longer read. The Made by section shows Engine's model and provider as `model · provider`, and is left out without `madeBy`. Process and Fingerprint are not served by Engine, so `MadeBy.process` and `fingerprint` are `null` and their rows are left out. `PlaceAnalysisView.facts` is read from `facts` and is `null` when the analysis carries none. `PlaceAnalysisView` loses `connections` and `review`, and `PlaceAnalysis` its Connections and Engine checks sections: Engine names a connection's places by id alone (`a`, `b`), and keeps a place's checks in its provenance, which `/analysis` does not serve. A mention reading of another place shows "Another place", because Engine stores that place's id, not its name. `lib-0.191.0` is the last release that takes khaosd's shape.
+
+### Fixed
+
+- **`PlaceAnalysis`: Scenes shows the scenes Engine counted** (#80). It read khaosd's `_facts`, so a place Engine analysed showed "Scenes 0" and dropped interior or exterior, time of day and parts. With no facts at all, no Scenes row is drawn.
+
 ## [0.192.0] — 2026-12-08
 
 ### Changed

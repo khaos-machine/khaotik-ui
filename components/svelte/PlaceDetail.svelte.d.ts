@@ -9,7 +9,7 @@ declare const PlaceDetail: import("svelte").Component<{
      */
     place?: import("./lib/places.js").PlaceRecord | null;
     /**
-     * The place's detail read, which carries its analysis and graph context.
+     * The place's detail read, which carries its analysis, its `madeBy` and its graph context.
      */
     detail?: {
         kind: "idle";
@@ -21,6 +21,7 @@ declare const PlaceDetail: import("svelte").Component<{
     } | {
         kind: "loaded";
         analysis: Record<string, unknown> | null;
+        madeBy?: import("./lib/scene-analysis.js").AnalysisMadeBy | null;
         graphContext?: Record<string, unknown> | null;
     };
     /**
@@ -82,7 +83,7 @@ type Props = {
      */
     place?: import("./lib/places.js").PlaceRecord | null;
     /**
-     * The place's detail read, which carries its analysis and graph context.
+     * The place's detail read, which carries its analysis, its `madeBy` and its graph context.
      */
     detail?: {
         kind: "idle";
@@ -94,6 +95,7 @@ type Props = {
     } | {
         kind: "loaded";
         analysis: Record<string, unknown> | null;
+        madeBy?: import("./lib/scene-analysis.js").AnalysisMadeBy | null;
         graphContext?: Record<string, unknown> | null;
     };
     /**

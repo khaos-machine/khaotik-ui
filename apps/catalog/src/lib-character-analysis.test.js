@@ -1,107 +1,98 @@
 import { describe, expect, it } from 'vitest'
 import { characterAnalysisView } from '@khaos-machine/khaotik-ui/components/svelte/lib/character-analysis.js'
+import { analysis, missingPaths, recorder } from './engine-capture.js'
+import { ENGINE_OPTIONAL } from './engine-optional.js'
 
-// Moved from Khaos App with its assertions intact (catalog app-coverage plan, T2).
-// The shape khaos-tools' character analysis stores, read from a scratch khaosd's
-// /api/dashboard/detail for B4P's Desmond on 2026-10-11.
-const served = {
-  story: {
-    summary: 'Desmond grieves his brother.',
-    role: { weight: 'main', function: 'He drives the plot.' },
-    want: { goal: 'Find the killer.', obstacle: 'His past.', scenes: ['S2', 'S9'] },
-    arc: {
-      shape: 'changes',
-      start: { state: 'He mourns.', scenes: ['S1'] },
-      end: { state: 'He takes Ray at gunpoint.', scenes: ['S9'] },
-      turns: [{ scene: 'S2', kind: 'realisation', change: 'He learns Pop was killed.' }],
-    },
-    relationships: [{ with: 'C1', name: 'MADISON', basis: 'recurring', nature: 'close', development: 'He carries her out.', scenes: ['S1', 'S2'] }],
-  },
-  casting: {
-    appearance: { casting_note: 'A worn man.', stated: [{ detail: 'Black', scenes: ['S1'] }], changes: [], suggested: [{ detail: '30s', rests_on: 'a long past' }] },
-    demographics: { gender: { value: 'male', basis: 'stated', scenes: ['S1'] }, age: { value: 'not stated', basis: 'not stated', scenes: [] } },
-    voice: { manner: 'Direct.', habits: ['Blunt'], scenes: [] },
-    voice_profile: {
-      design_note: 'Weary, clipped.',
-      register: 'casual',
-      pace: 'measured',
-      energy: 'low',
-      talks: 'a lot',
-      accent: { value: 'not stated', scenes: [] },
-      audition_lines: [{ line: "I can't lose her", scene: 'S9' }],
-      suggested: [],
-    },
-  },
-  ties: {
-    pending: [
-      {
-        record: 'P1',
-        tie: 'brother',
-        why: 'The dead man at the funeral.',
-        people: [
-          { lines: ['L1'], reading: 'character', who: 'C14', name: 'POP', decided_by: 'review' },
-          { lines: ['L2'], reading: 'character', who: 'C14', name: 'POP', decided_by: 'decision', probability: 0.95 },
-        ],
-        lines: [
-          { label: 'L1', scene: 'S1', wording: 'his baby brother', text: 'He is holding the hand of the deceased.' },
-          { label: 'L2', scene: 'S2', speaker: 'DESMOND', wording: 'my little brother', text: 'My little brother.' },
-        ],
-      },
-      { record: 'P3', tie: 'mother', why: '', people: [{ lines: ['L1'], reading: 'offscreen', who: '', decided_by: 'analysis' }], lines: [{ label: 'L1', scene: 'S2', speaker: 'JETTA', wording: 'your mother', text: 'How is your mother?' }] },
-    ],
-  },
-  _response_review: { story: ['6 turns; at most five were asked for'], casting: [], ties: [] },
-  _scenes: { S1: { id: 'scene_a', number: 1, slugline: 'INT. FUNERAL HOME' }, S2: { id: 'scene_b', number: 4, slugline: 'EXT. GATE' }, S9: { id: 'scene_c', number: 57, slugline: 'EXT. QUEENS' } },
-  _provenance: { fingerprint: 'abc', input: { prompt: { id: 'character-story', version: '1.0.0' } }, made_by: { provider: 'openrouter', model: 'deepseek/deepseek-v4.1-flash' } },
+// Khaos Engine's `GET /v0/stories/{id}/analysis`, `characters[]`: each entry carries the
+// character's `analysis` and, beside it, `madeBy`. The capture is src/data/engine-v0/analysis.json.
+const entries = analysis.characters
+/** @param {string} name */
+const character = (name) => {
+  const entry = entries.find((c) => c.name === name)
+  if (!entry) throw new Error(`no captured character ${name}`)
+  return entry
 }
+const madison = character('MADISON')
+const desmond = character('DESMOND')
+
+describe('characterAnalysisView reads what Engine sends', () => {
+  it('reads only keys the captured character analyses hold', () => {
+    const { paths, wrap } = recorder()
+    let ran = 0
+    for (const entry of entries) {
+      if (!entry?.analysis) continue
+      const e = wrap(entry)
+      characterAnalysisView(e.analysis, e.madeBy)
+      ran += 1
+    }
+    // The empty-input guard: a run over nothing records nothing and would pass vacuously.
+    expect(ran).toBeGreaterThan(0)
+    expect(paths.size).toBeGreaterThan(0)
+    expect(missingPaths(entries, paths, 'analysis.characters[]', ENGINE_OPTIONAL)).toEqual([])
+  })
+
+  it('names the model and provider from madeBy, and nothing Engine does not serve', () => {
+    expect(characterAnalysisView(madison.analysis, madison.madeBy)?.madeBy).toEqual({
+      process: null,
+      model: 'deepseek/deepseek-v4.1-flash · Parasail',
+      fingerprint: null,
+    })
+  })
+
+  it('says who made it only when madeBy is given', () => {
+    expect(characterAnalysisView(madison.analysis)?.madeBy).toBeNull()
+    expect(characterAnalysisView(madison.analysis, null)?.madeBy).toBeNull()
+    expect(characterAnalysisView(madison.analysis, { run: madison.madeBy.run })?.madeBy?.model).toBeNull()
+  })
+})
 
 describe('characterAnalysisView', () => {
-  const view = characterAnalysisView(served)
+  const view = characterAnalysisView(desmond.analysis, desmond.madeBy)
 
   it("cites scenes by the script's number, not the request's label", () => {
-    // S9 is the ninth scene the character is in, and scene 57 of the script.
-    expect(view.arc.end.scenes).toBe('Sc 57')
-    expect(view.want.scenes).toBe('Sc 4, Sc 57')
-    expect(view.arc.turns[0]).toEqual({ scene: 'Sc 4', kind: 'realisation', change: 'He learns Pop was killed.' })
-    expect(view.voiceProfile?.auditionLines[0]?.scene).toBe('Sc 57')
+    // S2 is the second scene Desmond is in, and scene 6 of the script.
+    expect(view?.want.scenes).toBe('Sc 6, Sc 19, Sc 26, Sc 49, Sc 54')
+    const m = characterAnalysisView(madison.analysis)
+    expect(m?.arc.end.scenes).toBe('Sc 54')
+    expect(m?.arc.turns[0]).toEqual({ scene: 'Sc 2', kind: 'decision', change: madison.analysis.story.arc.turns[0].change })
+    expect(m?.voiceProfile?.auditionLines[0]).toEqual({ line: 'Shit! I thought I had two more days. Damn it!', scene: 'Sc 1' })
   })
 
   it("turns a scene label inside a sentence into the script's number too", () => {
-    const v = characterAnalysisView({
-      story: { summary: 'In S2 he vows revenge; by S9 he has Ray.', relationships: [{ with: 'C1', development: 'They argue (S2).' }] },
-      casting: { appearance: { suggested: [{ detail: 'tired', rests_on: 'He weeps in S1, and in S99.' }] } },
-      _scenes: served._scenes,
+    expect(characterAnalysisView(madison.analysis)?.relationships[0]).toMatchObject({
+      name: 'JASON',
+      basis: 'recurring',
+      scenes: 'Sc 1, Sc 2',
+      development: expect.stringContaining('she needs him (Sc 1).'),
     })
-    expect(v.summary).toBe('In Sc 4 he vows revenge; by Sc 57 he has Ray.')
-    expect(v.relationships[0].development).toBe('They argue (Sc 4).')
-    // A label the analysis does not explain is left as written.
-    expect(v.appearance.suggested[0].restsOn).toBe('He weeps in Sc 1, and in S99.')
   })
 
-  it('names a relationship by the character, and keeps a label only when no name was stored', () => {
-    expect(view.relationships[0]).toMatchObject({ name: 'MADISON', basis: 'recurring', scenes: 'Sc 1, Sc 4' })
-    expect(characterAnalysisView({ story: { relationships: [{ with: 'C2' }] } }).relationships[0].name).toBe('C2')
+  // D62: every captured relationship carries a name, so the one without is Madison's first
+  // with its name removed.
+  it('keeps the label only when no name was stored', () => {
+    const { name: _, ...unnamed } = madison.analysis.story.relationships[0]
+    const v = characterAnalysisView({ ...madison.analysis, story: { ...madison.analysis.story, relationships: [unnamed] } })
+    expect(v?.relationships[0].name).toBe('C1')
   })
 
   it('says who each tie line means, who settled it, and shows the line', () => {
-    const [brother, mother] = view.ties
-    expect(brother.tie).toBe('brother')
-    expect(brother.people.map((p) => [p.who, p.decidedBy])).toEqual([
-      ['POP', 'Review'],
-      ['POP', 'Decision model 0.95'],
+    expect(view?.ties.map((t) => [t.tie, t.people.map((p) => [p.who, p.decidedBy])])).toEqual([
+      ['brother', [['Cannot tell', 'Analysis']]],
+      ['friend', [['FIFTH', 'Decision model 0.97'], ['JETTA', 'Decision model 0.66']]],
     ])
-    expect(brother.people[1].lines[0]).toEqual({ scene: 'Sc 4', speaker: 'DESMOND', wording: 'my little brother', text: 'My little brother.' })
-    expect(mother.people[0]).toMatchObject({ who: 'Never brought on', decidedBy: 'Analysis' })
+    expect(view?.ties[1].people[0].lines[0]).toEqual({ scene: 'Sc 12', speaker: 'DESMOND', wording: 'my friend', text: "And he's not just my friend. He's your fucking brother. " })
+    expect(characterAnalysisView(character('MRS. PEACLE').analysis)?.ties[0].people[0]).toMatchObject({ who: 'Never brought on: Mr. Peacle', decidedBy: 'Analysis' })
   })
 
   it('shows what the script does not state as nothing', () => {
-    expect(view.demographics).toEqual({ gender: 'male', age: '' })
-    expect(view.voiceProfile?.accent).toBe('')
+    expect(view?.demographics).toEqual({ gender: 'male', age: '' })
+    expect(view?.voiceProfile?.accent).toBe('')
+    expect(characterAnalysisView(character('FIFTH').analysis)?.demographics.age).toBe('thirty two')
   })
 
-  it("carries the engine's own findings and what made the analysis", () => {
-    expect(view.review).toEqual([{ reading: 'story', finding: '6 turns; at most five were asked for' }])
-    expect(view.madeBy).toEqual({ process: 'character-story 1.0.0', model: 'deepseek/deepseek-v4.1-flash · openrouter', fingerprint: 'abc' })
+  it("carries the engine's own findings", () => {
+    expect(view?.review).toEqual(desmond.analysis._response_review.ties.map((finding) => ({ reading: 'ties', finding })))
+    expect(view?.review[0]).toEqual({ reading: 'ties', finding: 'P1 L1: assigned 0 times' })
   })
 
   it('is null for no analysis and for one in the shape the engine no longer writes', () => {
@@ -109,9 +100,11 @@ describe('characterAnalysisView', () => {
     expect(characterAnalysisView({ name: 'FIONA', analysis: { profile: {} } })).toBeNull()
   })
 
+  // D62: every captured character speaks, so the one who never does is Madison's analysis
+  // with no voice reading.
   it('reads a character who never speaks', () => {
-    const silent = characterAnalysisView({ story: { summary: 's' }, casting: { voice: null, voice_profile: null } })
-    expect(silent.voice).toBeNull()
-    expect(silent.voiceProfile).toBeNull()
+    const silent = characterAnalysisView({ ...madison.analysis, casting: { ...madison.analysis.casting, voice: null, voice_profile: null } })
+    expect(silent?.voice).toBeNull()
+    expect(silent?.voiceProfile).toBeNull()
   })
 })

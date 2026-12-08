@@ -10,6 +10,7 @@ import CharacterTable from '@khaos-machine/khaotik-ui/components/svelte/Characte
 import { aliasGroups } from '@khaos-machine/khaotik-ui/components/svelte/lib/character-aliases.js'
 import { sceneGroup } from '@khaos-machine/khaotik-ui/components/svelte/lib/recordings.js'
 import destination from '../data/characters-destination.json'
+import { analysis as engineAnalysis } from '../engine-capture.js'
 
 // Khaos App's Characters panes, moved into the kit (catalog app-coverage plan, T2). Each is
 // checked for the callbacks it reports and for its empty state; the host's models stay in the
@@ -185,10 +186,35 @@ describe('CharacterRecordings', () => {
   })
 })
 
+// Engine's captured character analysis (`GET /v0/stories/{id}/analysis`, `characters[]`), as sent.
+const engineMadison = /** @type {(typeof engineAnalysis.characters)[number]} */ (engineAnalysis.characters.find((c) => c.name === 'MADISON'))
+
 describe('CharacterAnalysis', () => {
   it("draws the captured analysis's readings, ties included", () => {
-    render(CharacterAnalysis, { props: { analysis: destination.focus.analysis } })
+    render(CharacterAnalysis, { props: { analysis: engineMadison.analysis, madeBy: engineMadison.madeBy } })
     for (const title of ['Story', 'Arc', 'Relationships', 'Appearance', 'Voice', 'Ties']) expect(screen.getByText(title)).toBeInTheDocument()
+  })
+
+  it("says who made it from Engine's madeBy: the model and provider, and no row Engine does not serve", () => {
+    render(CharacterAnalysis, { props: { analysis: engineMadison.analysis, madeBy: engineMadison.madeBy } })
+    const made = within(/** @type {HTMLElement} */ (document.querySelector('[data-ui-id="story.character.analysis.provenance"]')))
+    expect(made.getByText('deepseek/deepseek-v4.1-flash · Parasail')).toBeInTheDocument()
+    for (const label of ['Process', 'Fingerprint']) expect(made.queryByText(label)).toBeNull()
+    expect(made.queryByText(engineMadison.madeBy.run)).toBeNull()
+  })
+
+  it('draws no Made by section without madeBy', () => {
+    render(CharacterAnalysis, { props: { analysis: engineMadison.analysis } })
+    expect(screen.getByText('Story')).toBeInTheDocument()
+    expect(screen.queryByText('Made by')).toBeNull()
+  })
+
+  it("draws every captured character's analysis", () => {
+    for (const entry of engineAnalysis.characters) {
+      const { unmount } = render(CharacterAnalysis, { props: { analysis: entry.analysis, madeBy: entry.madeBy } })
+      expect(screen.getByText('Made by'), entry.name).toBeInTheDocument()
+      unmount()
+    }
   })
 
   it('draws nothing for no analysis, or one in a shape the engine no longer writes', () => {
@@ -266,13 +292,23 @@ describe('CharacterDetail', () => {
   })
 
   it('draws the analysis it is given, and says when there is none or it is in an older shape', async () => {
-    const { unmount } = render(CharacterDetail, { props: { character: desmond, detail: { kind: 'loaded', analysis: destination.focus.analysis } } })
+    const { unmount } = render(CharacterDetail, { props: { character: desmond, detail: { kind: 'loaded', analysis: engineMadison.analysis, madeBy: engineMadison.madeBy } } })
     await fireEvent.click(screen.getByRole('radio', { name: 'Analysis' }))
     expect(screen.getByText('Ties')).toBeInTheDocument()
+    // The read's madeBy reaches the analysis.
+    const made = within(/** @type {HTMLElement} */ (document.querySelector('[data-ui-id="story.character.analysis.provenance"]')))
+    expect(made.getByText('deepseek/deepseek-v4.1-flash · Parasail')).toBeInTheDocument()
     unmount()
     render(CharacterDetail, { props: { character: desmond, detail: { kind: 'loaded', analysis: { profile: {} } } } })
     await fireEvent.click(screen.getByRole('radio', { name: 'Analysis' }))
     expect(screen.getByText('Analysed by an older process')).toBeInTheDocument()
+  })
+
+  it('draws the analysis with no Made by section when the read carries no madeBy', async () => {
+    render(CharacterDetail, { props: { character: desmond, detail: { kind: 'loaded', analysis: engineMadison.analysis } } })
+    await fireEvent.click(screen.getByRole('radio', { name: 'Analysis' }))
+    expect(screen.getByText('Ties')).toBeInTheDocument()
+    expect(screen.queryByText('Made by')).toBeNull()
   })
 
   it('is empty with no character selected', () => {

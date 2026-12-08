@@ -1057,10 +1057,10 @@ const illustrativeFailure = {
 }
 
 // The Characters destination's panes (catalog app-coverage plan, T2), on Madison as khaosd
-// serves her (characters-destination.json): her row, her analysis, her recordings and her
-// mentions, verbatim. Only the stranded mentions are illustrative: khaosd answers them when an
-// alias is removed, and a capture would have to remove one. They are built from her captured
-// "Madi" lines, so the words are the script's.
+// serves her (characters-destination.json): her row, her recordings and her mentions, verbatim.
+// Her analysis is Khaos Engine's (below). The stranded mentions are illustrative: khaosd answers
+// them when an alias is removed, and a capture would have to remove one. They are built from her
+// captured "Madi" lines, so the words are the script's.
 const madisonRow = charactersDestination.characters.find((c) => c.id === charactersDestination.focus.id)
 const madisonMentions = charactersDestination.focus.mentions
 const madiLines = (madisonMentions.find((m) => m.wording === 'Madi')?.occurrences ?? []).slice(0, 3)
@@ -1075,12 +1075,23 @@ const castReadiness = Object.fromEntries([
 ])
 const characterStandings = Object.fromEntries(stalenessData.characters.map((c) => [c.entity_id, { state: c.state }]))
 const storyScenes = scenesData.map((sc) => ({ id: sc.id, index: sc.number - 1, slugline: sc.slugline }))
+// Madison's analysis is Khaos Engine's (engine-v0/analysis.json, `GET /v0/stories/{id}/analysis`,
+// her `characters[]` entry): the `analysis` and the `madeBy` beside it. Engine's capture holds no
+// standing for a character, so an example labelled as its capture shows none.
+const engineMadison = engineAnalysis.characters.find((c) => c.name === 'MADISON')
+// khaosd's captured standing of Madison's analysis (staleness.json): stale, because khaosd's
+// analysis predates its fingerprints. It describes khaosd's analysis, not Engine's.
+const khaosdMadisonStanding = stalenessData.characters.find((c) => c.entity_id === madisonRow?.id)
+// ILLUSTRATIVE (D62, as D74 widened it), and every CharacterDetail example that spreads it: it
+// mixes sources. Engine's: the analysis and `madeBy` (engineMadison). NOT Engine's: the row,
+// the story's scenes, the lines and the recordings, which are khaosd's captures
+// (characters-destination.json, scenes.json, dialogues.json), and the images and portrait, which
+// are the catalog's illustrative figure. No standing is passed: Engine's capture holds none.
 const madisonDetail = {
   character: madisonRow,
   scenes: storyScenes,
   dialogues: { kind: 'loaded', lines: dialoguesData.filter((l) => l.character === 'Madison') },
-  detail: { kind: 'loaded', analysis: charactersDestination.focus.analysis },
-  standing: stalenessData.characters.find((c) => c.entity_id === madisonRow?.id),
+  detail: { kind: 'loaded', analysis: engineMadison?.analysis ?? null, madeBy: engineMadison?.madeBy ?? null },
   images: { kind: 'loaded', rows: [{ referenceId: 'ref-front', label: 'Front' }] },
   imageUrls: { 'ref-front': madisonFigure },
   recordings: { kind: 'loaded', recordings: charactersDestination.focus.recordings },
@@ -1106,7 +1117,11 @@ const characterPanes = [
   {
     id: 'character-analysis', name: 'CharacterAnalysis', kind: 'component', section: 'screens', group: 'characters', component: CharacterAnalysis,
     examples: [
-      { label: 'Madison (captured)', props: { analysis: charactersDestination.focus.analysis } },
+      { label: 'MADISON (Engine capture)', props: { analysis: engineMadison?.analysis, madeBy: engineMadison?.madeBy } },
+      // ILLUSTRATIVE (D62, as D74 widened it): every character in Engine's capture carries a
+      // `madeBy`, so a host that passes none is shown by leaving it out: no Made by section.
+      // The analysis is Engine's capture.
+      { label: 'No madeBy (illustrative)', props: { analysis: engineMadison?.analysis } },
       { label: 'Empty', props: { analysis: { story: {}, casting: {} } } },
     ],
   },
@@ -1160,13 +1175,18 @@ const characterPanes = [
     ],
   },
   {
-    // Madison's captured lines (dialogues.json), scenes, analysis, recordings and mention lines.
-    // Images have no capture: the illustrative figure stands in (D62).
+    // Madison's captured lines (dialogues.json), scenes, recordings and mention lines, khaosd's,
+    // and Engine's analysis of her: see madisonDetail, which says what is whose. Images have no
+    // capture: the illustrative figure stands in (D62).
     id: 'character-detail', name: 'CharacterDetail', kind: 'component', section: 'screens', group: 'characters', component: CharacterDetail,
     examples: [
-      { label: 'Madison (captured)', props: { ...madisonDetail, onSelectLine: () => {}, onview: () => {} } },
-      { label: 'Mention chosen', props: { ...madisonDetail, mention: madisonMentions[0] ?? null, onClearMention: () => {} } },
-      { label: 'Reading the lines', props: { ...madisonDetail, dialogues: { kind: 'loading' } } },
+      { label: 'Madison (illustrative: Engine analysis, khaosd row and lines)', props: { ...madisonDetail, onSelectLine: () => {}, onview: () => {} } },
+      // ILLUSTRATIVE, as madisonDetail is, and the standing is NOT Engine's either: it is khaosd's
+      // captured standing of Madison (staleness.json), stale for khaosd's analysis. Engine's
+      // capture holds no character standing, so no stale state can be drawn from it.
+      { label: 'Stale (illustrative: khaosd standing)', props: { ...madisonDetail, standing: khaosdMadisonStanding } },
+      { label: 'Mention chosen (illustrative)', props: { ...madisonDetail, mention: madisonMentions[0] ?? null, onClearMention: () => {} } },
+      { label: 'Reading the lines (illustrative)', props: { ...madisonDetail, dialogues: { kind: 'loading' } } },
       { label: 'Not analysed yet', props: { ...madisonDetail, detail: { kind: 'idle' } } },
       { label: 'Empty', props: { character: null } },
     ],
@@ -1304,8 +1324,9 @@ const scenePanes = [
 
 // The Places and Objects destinations' panes (catalog app-coverage plan, T4), on Broken in 4
 // Places as khaosd serves it: the place and object rows (scenes-destination.json), and for the
-// place with the most scenes its analysis, graph context and the project's headings
-// (places-destination.json). The project has no heading decisions yet, so the merge and
+// place with the most scenes its graph context and the project's headings
+// (places-destination.json). That place's analysis is Khaos Engine's (enginePlace, below). The
+// project has no heading decisions yet, so the merge and
 // kept-apart examples are built from its captured headings, and say so; designs have no
 // capture and use the illustrative figures the workbench fixtures use (D62).
 const placeRecords = scenesDestination.locations
@@ -1382,10 +1403,22 @@ const overviewStrip = {
   next: { label: 'Find relationships', icon: 'sparkle' },
 }
 
+// The focus place's analysis is Khaos Engine's (engine-v0/analysis.json, `GET
+// /v0/stories/{id}/analysis`, the `places[]` entry of the same name): the `analysis` and the
+// `madeBy` beside it. Engine's capture holds no standing for a place, so an example labelled as
+// its capture shows none.
+const enginePlace = engineAnalysis.places.find((p) => p.name === focusPlace?.name)
+// Every place in Engine's capture carries `facts` (D62): the record without them is its analysis
+// with `facts` removed, nothing else changed.
+const enginePlaceNoFacts = enginePlace && Object.fromEntries(Object.entries(enginePlace.analysis).filter(([key]) => key !== 'facts'))
+// ILLUSTRATIVE (D62, as D74 widened it), and every PlaceDetail example that spreads it: it mixes
+// sources. Engine's: the analysis and `madeBy` (enginePlace). NOT Engine's: the place's row
+// (scenes-destination.json), its cast (the graph context) and the headings
+// (places-destination.json), which are khaosd's captures. No standing is passed: Engine's
+// capture holds none.
 const focusPlaceDetail = {
   place: focusPlace,
-  detail: { kind: 'loaded', analysis: placesDestination.focus.analysis, graphContext: placesDestination.focus.graphContext },
-  standing: placeStandings[placesDestination.focus.id],
+  detail: { kind: 'loaded', analysis: enginePlace?.analysis ?? null, madeBy: enginePlace?.madeBy ?? null, graphContext: placesDestination.focus.graphContext },
   headings: { kind: 'loaded', read: placeHeadings },
   images: { kind: 'loaded', rows: [] },
   onview: () => {},
@@ -1408,7 +1441,14 @@ const placePanes = [
   {
     id: 'place-analysis', name: 'PlaceAnalysis', kind: 'component', section: 'screens', group: 'places', component: PlaceAnalysis,
     examples: [
-      { label: `${focusPlace?.name ?? 'Place'} (captured)`, props: { analysis: placesDestination.focus.analysis } },
+      { label: `${enginePlace?.name ?? 'Place'} (Engine capture)`, props: { analysis: enginePlace?.analysis, madeBy: enginePlace?.madeBy } },
+      // ILLUSTRATIVE (D62): Engine's captured analysis of the place with `facts` removed, so no
+      // Scenes row is drawn, never "Scenes 0" (#80). The `madeBy` is Engine's capture.
+      { label: 'No facts (illustrative)', props: { analysis: enginePlaceNoFacts, madeBy: enginePlace?.madeBy } },
+      // ILLUSTRATIVE (D62, as D74 widened it): every place in Engine's capture carries a
+      // `madeBy`, so a host that passes none is shown by leaving it out: no Made by section.
+      // The analysis is Engine's capture.
+      { label: 'No madeBy (illustrative)', props: { analysis: enginePlace?.analysis } },
       { label: 'Empty', props: { analysis: { story: {}, setting: {} } } },
     ],
   },
@@ -1425,7 +1465,11 @@ const placePanes = [
   {
     id: 'place-detail', name: 'PlaceDetail', kind: 'component', section: 'screens', group: 'places', component: PlaceDetail,
     examples: [
-      { label: `${focusPlace?.name ?? 'Place'} (captured)`, props: focusPlaceDetail },
+      { label: `${focusPlace?.name ?? 'Place'} (illustrative: Engine analysis, khaosd row, cast and headings)`, props: focusPlaceDetail },
+      // ILLUSTRATIVE, as focusPlaceDetail is, and the standing is NOT Engine's either: it is
+      // khaosd's captured standing of this place (staleness.json), stale for khaosd's analysis.
+      // Engine's capture holds no place standing, so no stale state can be drawn from it.
+      { label: 'Stale (illustrative: khaosd standing)', props: { ...focusPlaceDetail, standing: placeStandings[placesDestination.focus.id] } },
       { label: 'Reading the analysis', props: { ...focusPlaceDetail, detail: { kind: 'loading' } } },
       { label: 'Not analysed yet', props: { ...focusPlaceDetail, detail: { kind: 'idle' } } },
       { label: `${placeBuilderStates.name}: areas (captured)`, props: { place: { id: 'location_01M5MJB4BPSTAAFR77ADHVD4SF', name: placeBuilderStates.name }, areas: { kind: 'loaded', areas: placeBuilderStates.preparation.areas } } },
