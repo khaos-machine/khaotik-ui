@@ -1,0 +1,1964 @@
+[
+  {
+    "aliases": [],
+    "id": "location_01M99FM0MFET759C4JRKQN8CT6",
+    "mentions": [],
+    "name": "INDUSTRIAL ARTIST SPACE",
+    "scenes": [
+      {
+        "heading": "INT. INDUSTRIAL ARTIST SPACE - DAY",
+        "id": "scene_01M99FM0MFD89HN7QEMWN610QD",
+        "index": 0
+      }
+    ],
+    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+  },
+  {
+    "aliases": [],
+    "id": "location_01M99FM0MFBACGX23J5T521BBN",
+    "mentions": [
+      {
+        "id": "appear_01M99FM72GRX5WHQF1C8000014",
+        "lineNumber": 27,
+        "lineText": "Madison struggles to retrieve the keys to Jason's apartment out of her pocket while juggling her supplies. She gets the door open.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MFVSF4T9ZD55EX4R8S",
+        "sourcePhrase": "Jason's apartment",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FM72GRX5WHQF1C800001K",
+        "lineNumber": 27,
+        "lineText": "Madison struggles to retrieve the keys to Jason's apartment out of her pocket while juggling her supplies. She gets the door open.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MFVSF4T9ZD55EX4R8S",
+        "sourcePhrase": "her pocket",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FM72GRX5WHQF1C8000016",
+        "lineNumber": 29,
+        "lineText": "As soon as she enters the apartment she hears the unmistakable moans and groans of wild sex coming from the bedroom.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MFVSF4T9ZD55EX4R8S",
+        "sourcePhrase": "the apartment",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FM72GRX5WHQF1C800001A",
+        "lineNumber": 29,
+        "lineText": "As soon as she enters the apartment she hears the unmistakable moans and groans of wild sex coming from the bedroom.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MFVSF4T9ZD55EX4R8S",
+        "sourcePhrase": "the bedroom",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FM72GRX5WHQF1C800001C",
+        "lineNumber": 31,
+        "lineText": "Madison heads back for the door but hesitates. She puts her supplies down quietly and then opens a large can of paint. She walks to the bedroom, flings the door open and throws the paint all over Jason and his lover.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MFVSF4T9ZD55EX4R8S",
+        "sourcePhrase": "the bedroom",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FM72GRX5WHQF1C8000018",
+        "lineNumber": 42,
+        "lineText": "Madison beams the empty paint can directly at Jason's head. It hits the mark and knocks Jason out. Madison storms out of the apartment.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MFVSF4T9ZD55EX4R8S",
+        "sourcePhrase": "the apartment",
+        "status": "pending"
+      }
+    ],
+    "name": "JASON'S APARTMENT",
+    "scenes": [
+      {
+        "heading": "INT. JASON'S APARTMENT - DAY",
+        "id": "scene_01M99FM0MFVSF4T9ZD55EX4R8S",
+        "index": 1
+      }
+    ],
+    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+  },
+  {
+    "aliases": [],
+    "id": "location_01M99FM0MFK47XHMCXJMC87DK0",
+    "mentions": [
+      {
+        "id": "appear_01M99FM72GK4CR2HXYYC00000Q",
+        "lineNumber": 50,
+        "lineText": "A small low lite funeral home is filled with Black mourners. There's crying and carrying on. DESMOND is draped over a coffin in the front on the home.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MF7Y4E9389K3KMQZR8",
+        "sourcePhrase": "funeral home",
+        "status": "pending"
+      }
+    ],
+    "name": "FUNERAL HOME",
+    "scenes": [
+      {
+        "heading": "INT. FUNERAL HOME - DAY",
+        "id": "scene_01M99FM0MF7Y4E9389K3KMQZR8",
+        "index": 2
+      }
+    ],
+    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+  },
+  {
+    "aliases": [],
+    "id": "location_01M99FM0MFRGST1K5WX8RR6NH0",
+    "mentions": [
+      {
+        "id": "appear_01M99FM72GQ2KNWMYWY000000Z",
+        "lineNumber": 74,
+        "lineText": "Jetta is a beautiful black women sporting a tank top and plenty of tattoos. She is escorted back to her cell by a correction officer.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MF2Z8SED1ZEH4RWQ5F",
+        "sourcePhrase": "her cell",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FM72GQ2KNWMYWY0000011",
+        "lineNumber": 82,
+        "lineText": "The C.O. walks away and before the door to the cell closes two female inmates slip into Jetta's cell. The door slams close.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MF2Z8SED1ZEH4RWQ5F",
+        "sourcePhrase": "Jetta's cell",
+        "status": "pending"
+      }
+    ],
+    "name": "WOMENS PENITENTIARY",
+    "scenes": [
+      {
+        "heading": "INT. WOMENS PENITENTIARY - DAY",
+        "id": "scene_01M99FM0MF2Z8SED1ZEH4RWQ5F",
+        "index": 3
+      }
+    ],
+    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+  },
+  {
+    "aliases": [],
+    "id": "location_01M99FM0MF9XSYX60FFRC46TSP",
+    "mentions": [
+      {
+        "id": "appear_01M99FM72G5WZVJ6CPQ4000015",
+        "lineNumber": 105,
+        "lineText": "FIFTH is speeding down New York city streets. He is being chased by Private Investigators, a fire truck and the Police. Fifth has a huge smile on his face.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MFVCKWHP94Y852GMR5",
+        "sourcePhrase": "New York city streets",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FM72G5WZVJ6CPQ4000017",
+        "lineNumber": 109,
+        "lineText": "When Fifth looks forward he sees a kid running across the street. Fifth swerves to avoid the kid and collides into a double parked car. Fifth is shaken up but composes himself and jumps out of the car.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MFVCKWHP94Y852GMR5",
+        "sourcePhrase": "the street",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FM72G5WZVJ6CPQ4000019",
+        "lineNumber": 111,
+        "lineText": "Fifth hears the approaching sirens and looks around for a building to run into. He spots one and sprints into it. The police and fire engine speed up to the scene of the collision.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MFVCKWHP94Y852GMR5",
+        "sourcePhrase": "a building",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FM72G5WZVJ6CPQ400001B",
+        "lineNumber": 111,
+        "lineText": "Fifth hears the approaching sirens and looks around for a building to run into. He spots one and sprints into it. The police and fire engine speed up to the scene of the collision.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MFVCKWHP94Y852GMR5",
+        "sourcePhrase": "the scene of the collision",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FM72G5WZVJ6CPQ400001D",
+        "lineNumber": 113,
+        "lineText": "Fifth sprints up the stairs to the roof. The Investigators give chase but can't keep up with him. Once on the roof Fifth throws off his suit jacket revealing a “LIFE IS BEAUTIFUL” T-shirt.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MFVCKWHP94Y852GMR5",
+        "sourcePhrase": "the stairs",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FM72G5WZVJ6CPQ400001F",
+        "lineNumber": 113,
+        "lineText": "Fifth sprints up the stairs to the roof. The Investigators give chase but can't keep up with him. Once on the roof Fifth throws off his suit jacket revealing a “LIFE IS BEAUTIFUL” T-shirt.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MFVCKWHP94Y852GMR5",
+        "sourcePhrase": "the roof",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FM72G5WZVJ6CPQ400001H",
+        "lineNumber": 113,
+        "lineText": "Fifth sprints up the stairs to the roof. The Investigators give chase but can't keep up with him. Once on the roof Fifth throws off his suit jacket revealing a “LIFE IS BEAUTIFUL” T-shirt.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MFVCKWHP94Y852GMR5",
+        "sourcePhrase": "the roof",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FM72G5WZVJ6CPQ400001K",
+        "lineNumber": 115,
+        "lineText": "The investigators reach the roof.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MFVCKWHP94Y852GMR5",
+        "sourcePhrase": "the roof",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FM72G5WZVJ6CPQ400001N",
+        "lineNumber": 120,
+        "lineText": "Fifth sees them and sprints to the edge of the roof and leaps off.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MFVCKWHP94Y852GMR5",
+        "sourcePhrase": "the edge of the roof",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FN6J1DXTYKYDWQ400002T",
+        "lineNumber": 1928,
+        "lineText": "A devious smile spreads across Fifth's face as he speeds past his opponents. He cuts them off sharply causing them to break and they lose control and hit the island.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MG9CCG0BRA1Y12KRHY",
+        "sourcePhrase": "the island",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FN6J1DXTYKYDWQ400002W",
+        "lineNumber": 1946,
+        "lineText": "Fifth speeds through a busy intersection. He hits a hot dog stand.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MG9CCG0BRA1Y12KRHY",
+        "sourcePhrase": "a busy intersection",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FN6J1DXTYKYDWQ400003H",
+        "lineNumber": 1946,
+        "lineText": "Fifth speeds through a busy intersection. He hits a hot dog stand.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MG9CCG0BRA1Y12KRHY",
+        "sourcePhrase": "a hot dog stand",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FN6J1DXTYKYDWQ4000030",
+        "lineNumber": 1956,
+        "lineText": "Desmond's eyes widen. He hits Fifth square in the jaw. Fifth releases the wheel. Des turns hard left then pulls the emergency break. The car skids and jumps the curve colliding into a park bench.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MG9CCG0BRA1Y12KRHY",
+        "sourcePhrase": "the curve",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FN6J1DXTYKYDWQ4000034",
+        "lineNumber": 1969,
+        "lineText": "The park old man's face shines sincere concern and genuine bewilderment. He backs away. Fifth spots a squirrel over by a tree. He walks over to it, kneels down and starts tossing nuts to it.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MG9CCG0BRA1Y12KRHY",
+        "sourcePhrase": "The park",
+        "status": "pending"
+      }
+    ],
+    "name": "SPEEDING CAR",
+    "scenes": [
+      {
+        "heading": "EXT. SPEEDING CAR - DAY",
+        "id": "scene_01M99FM0MFVCKWHP94Y852GMR5",
+        "index": 4
+      },
+      {
+        "heading": "INT. SPEEDING CAR - DAY",
+        "id": "scene_01M99FM0MG9CCG0BRA1Y12KRHY",
+        "index": 27
+      }
+    ],
+    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+  },
+  {
+    "aliases": [],
+    "id": "location_01M99FM0MGT0ZEFW158Z7JC3T9",
+    "mentions": [
+      {
+        "id": "appear_01M99FM72G4N5S9PXDTC00002N",
+        "lineNumber": 128,
+        "lineText": "Desmond is still in his black suit from the funeral. He's speeding on the highway headed upstate. He's jamming to some music when the phone rings.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGDH6J6JT7247RJHA0",
+        "sourcePhrase": "the highway",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FM72G4N5S9PXDTC00002Q",
+        "lineNumber": 128,
+        "lineText": "Desmond is still in his black suit from the funeral. He's speeding on the highway headed upstate. He's jamming to some music when the phone rings.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGDH6J6JT7247RJHA0",
+        "sourcePhrase": "upstate",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FM72G4N5S9PXDTC00002S",
+        "lineNumber": 149,
+        "lineText": "Moments later Desmond pulls up to the release gate of the women's penitentiary that Jetta served time at. Jetta comes out.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGDH6J6JT7247RJHA0",
+        "sourcePhrase": "the release gate of the women's penitentiary",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMHEH7QGM9R4YZG00000K",
+        "lineNumber": 685,
+        "lineText": "Desmond pulls into the parking lot of the Mental hospital where Fifth is being treated. Everybody exits the car and enter the hospital.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MG2W9D7FFGFTSS9FHE",
+        "sourcePhrase": "the parking lot of the Mental hospital",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMHEH7QGM9R4YZG00000N",
+        "lineNumber": 685,
+        "lineText": "Desmond pulls into the parking lot of the Mental hospital where Fifth is being treated. Everybody exits the car and enter the hospital.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MG2W9D7FFGFTSS9FHE",
+        "sourcePhrase": "the hospital",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FN6J1C8XJYMZKD800001H",
+        "lineNumber": 2103,
+        "lineText": "A four-way shouting match ensues with so much cursing and shouting that hardly a word can be understood. This argument transitions into Desmond's car where it maintains it's intensity.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MG87GCH694JMMQRKV2",
+        "sourcePhrase": "Desmond's car",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FN6J1KDQT7D2VGG000014",
+        "lineNumber": 2130,
+        "lineText": "They circle around the club.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MG8FSKBAMEY7E77E1J",
+        "sourcePhrase": "the club",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FN6J1KDQT7D2VGG000016",
+        "lineNumber": 2149,
+        "lineText": "Des speeds up the block to get to a parking spot that just opened up. Another vehicle reverses down the same block at dangerous speed. The vehicle backs into the spot very awkwardly. Des pulls up beside the car. The passengers appear to be yuppies.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MG8FSKBAMEY7E77E1J",
+        "sourcePhrase": "the block",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FN6J1KDQT7D2VGG00001M",
+        "lineNumber": 2149,
+        "lineText": "Des speeds up the block to get to a parking spot that just opened up. Another vehicle reverses down the same block at dangerous speed. The vehicle backs into the spot very awkwardly. Des pulls up beside the car. The passengers appear to be yuppies.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MG8FSKBAMEY7E77E1J",
+        "sourcePhrase": "a parking spot",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FN6J1KDQT7D2VGG00001A",
+        "lineNumber": 2149,
+        "lineText": "Des speeds up the block to get to a parking spot that just opened up. Another vehicle reverses down the same block at dangerous speed. The vehicle backs into the spot very awkwardly. Des pulls up beside the car. The passengers appear to be yuppies.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MG8FSKBAMEY7E77E1J",
+        "sourcePhrase": "the spot",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FN6J1KDQT7D2VGG00001C",
+        "lineNumber": 2160,
+        "lineText": "The Yuppie car quickly speeds out of the spot and screeches up the block.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MG8FSKBAMEY7E77E1J",
+        "sourcePhrase": "the spot",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FN6J1KDQT7D2VGG000018",
+        "lineNumber": 2160,
+        "lineText": "The Yuppie car quickly speeds out of the spot and screeches up the block.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MG8FSKBAMEY7E77E1J",
+        "sourcePhrase": "the block",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FP8TFQ8SB1Z27SG000019",
+        "lineNumber": 4312,
+        "lineText": "Des sits in his car in the hospital parking lot. He been trying to reach Fifth for the last 5 minutes.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MG515PCP6DPJ50FB51",
+        "sourcePhrase": "the hospital parking lot",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FP8TFQ8SB1Z27SG00001G",
+        "lineNumber": 4319,
+        "lineText": "Moments later Jetta is already in the car and their off to the airport.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MG515PCP6DPJ50FB51",
+        "sourcePhrase": "the airport",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FPR368S2K9T1CCC00000M",
+        "lineNumber": 4438,
+        "lineText": "Desmond's car is back on the highway. It's takes an exit in some industrial, abandoned part of Queens. The car pulls into a lot surrounded by old factories.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MG2AV96G09V273D750",
+        "sourcePhrase": "the highway",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FPR368S2K9T1CCC00000P",
+        "lineNumber": 4438,
+        "lineText": "Desmond's car is back on the highway. It's takes an exit in some industrial, abandoned part of Queens. The car pulls into a lot surrounded by old factories.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MG2AV96G09V273D750",
+        "sourcePhrase": "some industrial, abandoned part of Queens",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FPR368S2K9T1CCC00000R",
+        "lineNumber": 4438,
+        "lineText": "Desmond's car is back on the highway. It's takes an exit in some industrial, abandoned part of Queens. The car pulls into a lot surrounded by old factories.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MG2AV96G09V273D750",
+        "sourcePhrase": "a lot surrounded by old factories",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FPR368S2K9T1CCC00000T",
+        "lineNumber": 4447,
+        "lineText": "They walk off towards one of the abandoned factories.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MG2AV96G09V273D750",
+        "sourcePhrase": "one of the abandoned factories",
+        "status": "pending"
+      }
+    ],
+    "name": "DESMOND'S CAR",
+    "scenes": [
+      {
+        "heading": "INT. DESMOND'S CAR - DAY",
+        "id": "scene_01M99FM0MGDH6J6JT7247RJHA0",
+        "index": 5
+      },
+      {
+        "heading": "INT. DESMOND'S CAR - NIGHT",
+        "id": "scene_01M99FM0MG2W9D7FFGFTSS9FHE",
+        "index": 11
+      },
+      {
+        "heading": "INT. DESMOND'S CAR - NIGHT",
+        "id": "scene_01M99FM0MG5QWC0CDRDWVE02A4",
+        "index": 15
+      },
+      {
+        "heading": "INT. DESMOND'S CAR - NIGHT",
+        "id": "scene_01M99FM0MG8FSKBAMEY7E77E1J",
+        "index": 29
+      },
+      {
+        "heading": "DESMOND'S CAR - DAY",
+        "id": "scene_01M99FM0MG515PCP6DPJ50FB51",
+        "index": 54
+      },
+      {
+        "heading": "EXT. DESMOND'S CAR - DAY",
+        "id": "scene_01M99FM0MG2AV96G09V273D750",
+        "index": 56
+      }
+    ],
+    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+  },
+  {
+    "aliases": [],
+    "id": "location_01M99FM0MGG8VVJTT5K79RK2GM",
+    "mentions": [
+      {
+        "id": "appear_01M99FM72GDX47DG9RZC00000Q",
+        "lineNumber": 275,
+        "lineText": "Mr. Gathers the third grade teacher is huddled in the corner of his classroom. Jetta has a large hand gun aimed at him.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGQBS1SESG23BRXGHS",
+        "sourcePhrase": "his classroom",
+        "status": "pending"
+      }
+    ],
+    "name": "CLASSROOM",
+    "scenes": [
+      {
+        "heading": "INT. CLASSROOM - DAY",
+        "id": "scene_01M99FM0MGQBS1SESG23BRXGHS",
+        "index": 6
+      }
+    ],
+    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+  },
+  {
+    "aliases": [],
+    "id": "location_01M99FM0MGBXZF568E0X5AKW6Z",
+    "mentions": [],
+    "name": "JETTA'S HOUSE",
+    "scenes": [
+      {
+        "heading": "INT. JETTA'S HOUSE - NIGHT",
+        "id": "scene_01M99FM0MG0QZNMNZPVPPR2WK6",
+        "index": 7
+      }
+    ],
+    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+  },
+  {
+    "aliases": [],
+    "id": "location_01M99FM0MG4W2TQP9EF90JD2AY",
+    "mentions": [
+      {
+        "id": "appear_01M99FMHEHZNHWETZFB8000025",
+        "lineNumber": 343,
+        "lineText": "They arrive at the airport. Des parks near the terminal and gets out. Jetta follows. She walks over to Des and gives him a hug. She then backs up and sucker punches him square in the stomach.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGMFPVE292TH3ZHQ5X",
+        "sourcePhrase": "the airport",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMHEHZNHWETZFB8000027",
+        "lineNumber": 343,
+        "lineText": "They arrive at the airport. Des parks near the terminal and gets out. Jetta follows. She walks over to Des and gives him a hug. She then backs up and sucker punches him square in the stomach.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGMFPVE292TH3ZHQ5X",
+        "sourcePhrase": "the terminal",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMHEHZNHWETZFB8000029",
+        "lineNumber": 349,
+        "lineText": "Des bends over from the blow. Then he laughs out loud. The two walk into the terminal. Moments later they walk out with Madison. Madison is running her mouth and Des appears very annoyed.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGMFPVE292TH3ZHQ5X",
+        "sourcePhrase": "the terminal",
+        "status": "pending"
+      }
+    ],
+    "name": "AIRPORT",
+    "scenes": [
+      {
+        "heading": "EXT. AIRPORT - NIGHT",
+        "id": "scene_01M99FM0MGMFPVE292TH3ZHQ5X",
+        "index": 8
+      }
+    ],
+    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+  },
+  {
+    "aliases": [],
+    "id": "location_01M99FM0MG8NYXTSDVA9T5YPSA",
+    "mentions": [
+      {
+        "id": "appear_01M99FMHEHAS5WR45NTG00002H",
+        "lineNumber": 466,
+        "lineText": "BLAINE WELLWORTH is the cofounder and current President of an investment firm that he started with Fifth. Blaine is at the hospital today to visit Fifth",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGFNFRDA38ZYWM8BKC",
+        "sourcePhrase": "the hospital",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMHEHAS5WR45NTG00002K",
+        "lineNumber": 468,
+        "lineText": "He is walking down the hallway to Fifth's room with Dr. Mitchell a long legged gorgeous psychiatrist.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGFNFRDA38ZYWM8BKC",
+        "sourcePhrase": "Fifth's room",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMHEHAS5WR45NTG00002S",
+        "lineNumber": 501,
+        "lineText": "They arrive at the room. An orderly meets them at the door. Blaine peeks in through the glass and sees Fifth, restrained by a straight jacket dancing around in the room.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGFNFRDA38ZYWM8BKC",
+        "sourcePhrase": "the room",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMHEHAS5WR45NTG00002V",
+        "lineNumber": 501,
+        "lineText": "They arrive at the room. An orderly meets them at the door. Blaine peeks in through the glass and sees Fifth, restrained by a straight jacket dancing around in the room.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGFNFRDA38ZYWM8BKC",
+        "sourcePhrase": "the room",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMHEHAS5WR45NTG00002Y",
+        "lineNumber": 609,
+        "lineText": "Fifth sneaks out the door and down the hallway. As he runs out of the facility the alarms go off. Fifth digs around in the jacket pocket and retrieves some cars keys. He looks around in the lot and spots the shiny convertible Mustang. He jumps in and takes off.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGFNFRDA38ZYWM8BKC",
+        "sourcePhrase": "the facility",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMHEHAS5WR45NTG000030",
+        "lineNumber": 609,
+        "lineText": "Fifth sneaks out the door and down the hallway. As he runs out of the facility the alarms go off. Fifth digs around in the jacket pocket and retrieves some cars keys. He looks around in the lot and spots the shiny convertible Mustang. He jumps in and takes off.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGFNFRDA38ZYWM8BKC",
+        "sourcePhrase": "the lot",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMHEHAS5WR45NTG000032",
+        "lineNumber": 611,
+        "lineText": "Two investigators are sitting in a parked car in the hospital's parking lot. They see Fifth jump in the Mustang and they take off after him.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGFNFRDA38ZYWM8BKC",
+        "sourcePhrase": "the hospital's parking lot",
+        "status": "pending"
+      }
+    ],
+    "name": "MENTAL HOSPITAL",
+    "scenes": [
+      {
+        "heading": "INT. MENTAL HOSPITAL - DAY",
+        "id": "scene_01M99FM0MGFNFRDA38ZYWM8BKC",
+        "index": 9
+      }
+    ],
+    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+  },
+  {
+    "aliases": [],
+    "id": "location_01M99FM0MGNPASVEX3YDW0RPJ5",
+    "mentions": [
+      {
+        "id": "appear_01M99FMHEH97BQYK62C800000G",
+        "lineNumber": 617,
+        "lineText": "Fifth is starring at the ledge. On his T-shirt reads \"LIFE IS BEAUTIFUL\" in bold letters. Behind him are the two investigators hired by his firm to prevent him from committing suicide.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGNKQ04SVV0W4J91Q9",
+        "sourcePhrase": "the ledge",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMHEH97BQYK62C800000J",
+        "lineNumber": 619,
+        "lineText": "Fifth ignores their pleas and runs to the ledge and leaps. The investigators don't react. From the ground looking up Fifth comes careening to the street.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGNKQ04SVV0W4J91Q9",
+        "sourcePhrase": "the ledge",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMHEH97BQYK62C800000P",
+        "lineNumber": 619,
+        "lineText": "Fifth ignores their pleas and runs to the ledge and leaps. The investigators don't react. From the ground looking up Fifth comes careening to the street.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGNKQ04SVV0W4J91Q9",
+        "sourcePhrase": "the ground",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMHEH97BQYK62C800000M",
+        "lineNumber": 619,
+        "lineText": "Fifth ignores their pleas and runs to the ledge and leaps. The investigators don't react. From the ground looking up Fifth comes careening to the street.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGNKQ04SVV0W4J91Q9",
+        "sourcePhrase": "the street",
+        "status": "pending"
+      }
+    ],
+    "name": "ROOFTOP",
+    "scenes": [
+      {
+        "heading": "EXT. ROOFTOP - DAY",
+        "id": "scene_01M99FM0MGNKQ04SVV0W4J91Q9",
+        "index": 10
+      }
+    ],
+    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+  },
+  {
+    "aliases": [],
+    "id": "location_01M99FM0MG7C9HTKR3NYVKHZJS",
+    "mentions": [
+      {
+        "id": "appear_01M99FP8TFBE6V0AZKKM00001K",
+        "lineNumber": 4210,
+        "lineText": "Des is walking down to hallway to Madi's room. He's holding a vase filled with flowers. A sudden sharp pain strike him in the chest. He drops the vase on the floor and it breaks upon impact.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGCK0JWH51AA9FRCTV",
+        "sourcePhrase": "hallway",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FP8TFBE6V0AZKKM00001N",
+        "lineNumber": 4210,
+        "lineText": "Des is walking down to hallway to Madi's room. He's holding a vase filled with flowers. A sudden sharp pain strike him in the chest. He drops the vase on the floor and it breaks upon impact.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGCK0JWH51AA9FRCTV",
+        "sourcePhrase": "Madi's room",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FP8TFBE6V0AZKKM00002B",
+        "lineNumber": 4210,
+        "lineText": "Des is walking down to hallway to Madi's room. He's holding a vase filled with flowers. A sudden sharp pain strike him in the chest. He drops the vase on the floor and it breaks upon impact.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGCK0JWH51AA9FRCTV",
+        "sourcePhrase": "the floor",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FP8TFBE6V0AZKKM00001Q",
+        "lineNumber": 4227,
+        "lineText": "Des with the flowers in hand walks into Madi's room. She's sleeping.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGCK0JWH51AA9FRCTV",
+        "sourcePhrase": "Madi's room",
+        "status": "pending"
+      }
+    ],
+    "name": "HOSPITAL",
+    "scenes": [
+      {
+        "heading": "INT. HOSPITAL - DAY",
+        "id": "scene_01M99FM0MGWSS0BBXVBZ3QDNFM",
+        "index": 12
+      },
+      {
+        "heading": "EXT. HOSPITAL - NIGHT",
+        "id": "scene_01M99FM0MGK85V2JRNPMM6K4QT",
+        "index": 14
+      },
+      {
+        "heading": "INT. HOSPITAL - DAY",
+        "id": "scene_01M99FM0MGCK0JWH51AA9FRCTV",
+        "index": 53
+      }
+    ],
+    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+  },
+  {
+    "aliases": [],
+    "id": "location_01M99FM0MGP48TYHEPR13CVJ36",
+    "mentions": [
+      {
+        "id": "appear_01M99FMHEHSK87NKF89C00001A",
+        "lineNumber": 798,
+        "lineText": "The club file out of the hospital one by one.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MG4CKCBA6A1PZ8T3XY",
+        "sourcePhrase": "the hospital",
+        "status": "pending"
+      }
+    ],
+    "name": "HOSPITAL WAITING ROOM",
+    "scenes": [
+      {
+        "heading": "INT. HOSPITAL WAITING ROOM - NIGHT",
+        "id": "scene_01M99FM0MG4CKCBA6A1PZ8T3XY",
+        "index": 13
+      }
+    ],
+    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+  },
+  {
+    "aliases": [],
+    "id": "location_01M99FM0MGJ9AXRKM01AKAAMM8",
+    "mentions": [],
+    "name": "FRENCH CAFE",
+    "scenes": [
+      {
+        "heading": "INT. FRENCH CAFE - NIGHT",
+        "id": "scene_01M99FM0MGV1VEC5XYQZB6P34V",
+        "index": 16
+      }
+    ],
+    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+  },
+  {
+    "aliases": [],
+    "id": "location_01M99FM0MG26MBVD0YKCH22Q9D",
+    "mentions": [
+      {
+        "id": "appear_01M99FMXWH9FHVCYHABW00000E",
+        "lineNumber": 932,
+        "lineText": "Fifth and Madison stumble out of the car and walk into the lobby of the building.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MG8H21C7MDP3MRPJJT",
+        "sourcePhrase": "the lobby of the building",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMXWH9FHVCYHABW00000G",
+        "lineNumber": 939,
+        "lineText": "Des speeds off. Minutes later he pulls up to his brownstone. He looks around for a parking space but can't find one.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MG8H21C7MDP3MRPJJT",
+        "sourcePhrase": "his brownstone",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMXWH9FHVCYHABW00000M",
+        "lineNumber": 939,
+        "lineText": "Des speeds off. Minutes later he pulls up to his brownstone. He looks around for a parking space but can't find one.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MG8H21C7MDP3MRPJJT",
+        "sourcePhrase": "a parking space",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMXWH102F61W6RM00001S",
+        "lineNumber": 1073,
+        "lineText": "Fifth is on the roof of his building starring at the sunrise. He's dangerously close to the edge but seems un-phased by this. A huge smile lights up his face.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGFNTBKNAH7B69QJ7D",
+        "sourcePhrase": "the roof of his building",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMXWH102F61W6RM00001V",
+        "lineNumber": 1075,
+        "lineText": "Fifth moves away from the ledge and exits the roof. Back inside his apartment he walks to the fridge and grabs a carton of orange juice. He heads toward the bathroom.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGFNTBKNAH7B69QJ7D",
+        "sourcePhrase": "the roof",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMXWH102F61W6RM00001Z",
+        "lineNumber": 1075,
+        "lineText": "Fifth moves away from the ledge and exits the roof. Back inside his apartment he walks to the fridge and grabs a carton of orange juice. He heads toward the bathroom.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGFNTBKNAH7B69QJ7D",
+        "sourcePhrase": "his apartment",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMXWH102F61W6RM000021",
+        "lineNumber": 1075,
+        "lineText": "Fifth moves away from the ledge and exits the roof. Back inside his apartment he walks to the fridge and grabs a carton of orange juice. He heads toward the bathroom.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGFNTBKNAH7B69QJ7D",
+        "sourcePhrase": "the bathroom",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMXWH102F61W6RM000023",
+        "lineNumber": 1077,
+        "lineText": "Madison is nestled comfortably on the sofa surrounded by pillows. She is woken by the crashing sound of running water. Fifth is drawing water for a bath. Madison drags herself into the bathroom. Fifth is lounging in the bathtub. Madison pulls her panties down and plops on the toilet. Her pee is quite loud.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGFNTBKNAH7B69QJ7D",
+        "sourcePhrase": "the bathroom",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMXWH102F61W6RM000025",
+        "lineNumber": 1256,
+        "lineText": "Fifth flashes Madi a look like whatever. He dunks his head under the water. Madi walks out of the bathroom.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGFNTBKNAH7B69QJ7D",
+        "sourcePhrase": "the bathroom",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMXWH85A15NTJAG000016",
+        "lineNumber": 1321,
+        "lineText": "Fifth is getting dress in his bedroom. He enters a lavish walk-in closet. There are rows of suits, dozens of boxes of shoes and a T-shirt rack. Fifth throws on a “We're Pregnant” T-shirt and grabs a Cub scout hat off the shelf.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGC52ECN5RPWSH3MB6",
+        "sourcePhrase": "his bedroom",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMXWH85A15NTJAG000018",
+        "lineNumber": 1321,
+        "lineText": "Fifth is getting dress in his bedroom. He enters a lavish walk-in closet. There are rows of suits, dozens of boxes of shoes and a T-shirt rack. Fifth throws on a “We're Pregnant” T-shirt and grabs a Cub scout hat off the shelf.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGC52ECN5RPWSH3MB6",
+        "sourcePhrase": "a lavish walk-in closet",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMXWH85A15NTJAG00001A",
+        "lineNumber": 1340,
+        "lineText": "Fifth comes walking out of the room with some yellow sneakers on. Madison looks him up and down.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGC52ECN5RPWSH3MB6",
+        "sourcePhrase": "the room",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMXWH85A15NTJAG00001G",
+        "lineNumber": 1376,
+        "lineText": "Fifth and Madison walk out the door. They hop in the elevator and exit on the ground floor. At the door JESSIE is coming in as they are walking out. Sidney and Fifth make eye contact and they both turn to look back at each other.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGC52ECN5RPWSH3MB6",
+        "sourcePhrase": "the ground floor",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FNMY651YMMHK7C4000014",
+        "lineNumber": 2424,
+        "lineText": "Morning in Fifth's loft finds a similar setting. Madi lay asleep held by Ray. A satin sheet is blown elegantly over them by a breeze coming from the open window. The sun creates beautiful silhouettes in the room.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGP1M02FX6YQ683R61",
+        "sourcePhrase": "Fifth's loft",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FNMY651YMMHK7C400001D",
+        "lineNumber": 2434,
+        "lineText": "Fifth leaps out of the tub and wraps a towel around his waist. He grabs a T-shirt that reads “Cowboy” off the floor and rushes out of the bathroom. As he leaves the television plunges into the tub causing the outlet on the wall to explode.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGP1M02FX6YQ683R61",
+        "sourcePhrase": "the floor",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FNMY651YMMHK7C4000016",
+        "lineNumber": 2434,
+        "lineText": "Fifth leaps out of the tub and wraps a towel around his waist. He grabs a T-shirt that reads “Cowboy” off the floor and rushes out of the bathroom. As he leaves the television plunges into the tub causing the outlet on the wall to explode.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGP1M02FX6YQ683R61",
+        "sourcePhrase": "the bathroom",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FNMY6YT70V3QW4000000K",
+        "lineNumber": 2732,
+        "lineText": "Ray takes Madi's hand and kisses it. He walks out the door. Madi starts to dance around. She walks to the bathroom where she sees the television in the tub but there's no sign of Fifth. She starts searching the loft.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGH9FGR8YRZXYXVPN8",
+        "sourcePhrase": "the bathroom",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FNMY6YT70V3QW4000000N",
+        "lineNumber": 2732,
+        "lineText": "Ray takes Madi's hand and kisses it. He walks out the door. Madi starts to dance around. She walks to the bathroom where she sees the television in the tub but there's no sign of Fifth. She starts searching the loft.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGH9FGR8YRZXYXVPN8",
+        "sourcePhrase": "the loft",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FNMY6SMGW8GJ5EG00000Z",
+        "lineNumber": 2779,
+        "lineText": "Madi's in the kitchen eating and talking on the phone.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGCZYV0RGY3A488572",
+        "sourcePhrase": "the kitchen",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FNMY6SMGW8GJ5EG000012",
+        "lineNumber": 2798,
+        "lineText": "As Madi speaks she's looking around for a note. There's a big chalk board on a side wall near the kitchen.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGCZYV0RGY3A488572",
+        "sourcePhrase": "a side wall near the kitchen",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FNMY6SMGW8GJ5EG000014",
+        "lineNumber": 2800,
+        "lineText": "Scribbled in chalk is a message from Fifth reading “Went to apartment F”",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGCZYV0RGY3A488572",
+        "sourcePhrase": "apartment F",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FNY2ARE0MSDRRZG00001P",
+        "lineNumber": 3427,
+        "lineText": "Fifth smiles then struts into the kitchen",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGEJ9XDEX83M52X781",
+        "sourcePhrase": "the kitchen",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FNY2ARE0MSDRRZG00001R",
+        "lineNumber": 3444,
+        "lineText": "Sidney walks out the door. Seconds later Fifth returns from the kitchen with a bottle of wine and some glasses.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGEJ9XDEX83M52X781",
+        "sourcePhrase": "the kitchen",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FNY2ACFSFM6D2Y8000011",
+        "lineNumber": 3647,
+        "lineText": "Madi leans over and whispers something in Ray's ear. He does a double take at her. The two rise and stumble into the bedroom.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MG7TDDRGS93ZAX67DM",
+        "sourcePhrase": "the bedroom",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FP8TFEA58WTK4MC00002T",
+        "lineNumber": 3662,
+        "lineText": "Madi is speaking very low in the living room. The bedroom can be seen in the background.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGP64DR4EG6YGZ7B2T",
+        "sourcePhrase": "the living room",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FP8TFEA58WTK4MC00002W",
+        "lineNumber": 3662,
+        "lineText": "Madi is speaking very low in the living room. The bedroom can be seen in the background.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGP64DR4EG6YGZ7B2T",
+        "sourcePhrase": "The bedroom",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FP8TFEA58WTK4MC000030",
+        "lineNumber": 3698,
+        "lineText": "Back at Fifth's apartment Madi is fighting for her life. While down on the floor she grabs an umbrella and smacks Ray in the head with it. He stumbles back then lunges at her.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGP64DR4EG6YGZ7B2T",
+        "sourcePhrase": "Fifth's apartment",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FP8TFEA58WTK4MC00002Y",
+        "lineNumber": 3715,
+        "lineText": "Madi tries to scramble into the kitchen but Ray grabs her from behind and stabs her in the back with the broken wine bottle. She screams out in pain.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGP64DR4EG6YGZ7B2T",
+        "sourcePhrase": "the kitchen",
+        "status": "pending"
+      }
+    ],
+    "name": "FIFTH'S LOFT",
+    "scenes": [
+      {
+        "heading": "EXT. FIFTH'S LOFT - NIGHT",
+        "id": "scene_01M99FM0MG8H21C7MDP3MRPJJT",
+        "index": 17
+      },
+      {
+        "heading": "INT/EXT. FIFTH'S LOFT - DAY",
+        "id": "scene_01M99FM0MGFNTBKNAH7B69QJ7D",
+        "index": 20
+      },
+      {
+        "heading": "INT. FIFTH'S LOFT - DAY",
+        "id": "scene_01M99FM0MGC52ECN5RPWSH3MB6",
+        "index": 22
+      },
+      {
+        "heading": "INT. FIFTH'S LOFT - DAY",
+        "id": "scene_01M99FM0MGP1M02FX6YQ683R61",
+        "index": 32
+      },
+      {
+        "heading": "INT. FIFTH'S LOFT - DAY",
+        "id": "scene_01M99FM0MGH9FGR8YRZXYXVPN8",
+        "index": 36
+      },
+      {
+        "heading": "INT. FIFTH'S LOFT - DAY",
+        "id": "scene_01M99FM0MGCZYV0RGY3A488572",
+        "index": 38
+      },
+      {
+        "heading": "INT. FIFTH'S LOFT - NIGHT",
+        "id": "scene_01M99FM0MGEJ9XDEX83M52X781",
+        "index": 44
+      },
+      {
+        "heading": "INT. FIFTH'S LOFT - NIGHT",
+        "id": "scene_01M99FM0MG7TDDRGS93ZAX67DM",
+        "index": 46
+      },
+      {
+        "heading": "INT. FIFTH'S LOFT - NIGHT",
+        "id": "scene_01M99FM0MGP64DR4EG6YGZ7B2T",
+        "index": 48
+      }
+    ],
+    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+  },
+  {
+    "aliases": [],
+    "id": "location_01M99FM0MG69FY8CW1XASE2AKD",
+    "mentions": [
+      {
+        "id": "appear_01M99FMXWHQ6CYF6QW74000010",
+        "lineNumber": 956,
+        "lineText": "Des and Jetta get out of the car. As they approach the stairs to the Brownstone they see three figures waiting for them.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MG6NK1VWBVM384R5WS",
+        "sourcePhrase": "the stairs to the Brownstone",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMXWHQ6CYF6QW74000014",
+        "lineNumber": 1008,
+        "lineText": "Des walks enters the brownstone. Jetta waits outside.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MG6NK1VWBVM384R5WS",
+        "sourcePhrase": "the brownstone",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMXWHF7NNEPXCYR00001K",
+        "lineNumber": 1019,
+        "lineText": "Des walks into his apartment. He turns the lights on in his kitchen. He reaches behind his back and pulls out a .45 Caliber handgun. He places it on the kitchen counter.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGGJ6TMNMTPKFSKXS2",
+        "sourcePhrase": "his apartment",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMXWHF7NNEPXCYR00001N",
+        "lineNumber": 1019,
+        "lineText": "Des walks into his apartment. He turns the lights on in his kitchen. He reaches behind his back and pulls out a .45 Caliber handgun. He places it on the kitchen counter.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGGJ6TMNMTPKFSKXS2",
+        "sourcePhrase": "his kitchen",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMXWHF7NNEPXCYR00001Q",
+        "lineNumber": 1019,
+        "lineText": "Des walks into his apartment. He turns the lights on in his kitchen. He reaches behind his back and pulls out a .45 Caliber handgun. He places it on the kitchen counter.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGGJ6TMNMTPKFSKXS2",
+        "sourcePhrase": "the kitchen",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMXWHF7NNEPXCYR00001V",
+        "lineNumber": 1023,
+        "lineText": "He walks back down the long hallway to the door. Minutes later Desmond and Jetta come through the door. Des throws down the roofing ax on the table. It's stained with blood. Jetta goes into the living room.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGGJ6TMNMTPKFSKXS2",
+        "sourcePhrase": "the long hallway",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMXWHF7NNEPXCYR000021",
+        "lineNumber": 1023,
+        "lineText": "He walks back down the long hallway to the door. Minutes later Desmond and Jetta come through the door. Des throws down the roofing ax on the table. It's stained with blood. Jetta goes into the living room.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGGJ6TMNMTPKFSKXS2",
+        "sourcePhrase": "the living room",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMXWHF7NNEPXCYR00001S",
+        "lineNumber": 1025,
+        "lineText": "Des walks into the kitchen and grabs a couple of glasses and a bottle of Jack Daniels. He walks into the living room.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGGJ6TMNMTPKFSKXS2",
+        "sourcePhrase": "the kitchen",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMXWHF7NNEPXCYR000023",
+        "lineNumber": 1025,
+        "lineText": "Des walks into the kitchen and grabs a couple of glasses and a bottle of Jack Daniels. He walks into the living room.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGGJ6TMNMTPKFSKXS2",
+        "sourcePhrase": "the living room",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMXWHF7NNEPXCYR00002Q",
+        "lineNumber": 1065,
+        "lineText": "Desmond stumbles to the linen closet and grabs a blanket.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGGJ6TMNMTPKFSKXS2",
+        "sourcePhrase": "the linen closet",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMXWHF7NNEPXCYR000025",
+        "lineNumber": 1067,
+        "lineText": "Jetta walks slowly into the bathroom to take a bath.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGGJ6TMNMTPKFSKXS2",
+        "sourcePhrase": "the bathroom",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMXWHG6A76YW17G00001Q",
+        "lineNumber": 1285,
+        "lineText": "Jetta goes into the kitchen to get something to drink",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGJ4NN4X2NFBHCQSMM",
+        "sourcePhrase": "the kitchen",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMXWHG6A76YW17G00001S",
+        "lineNumber": 1305,
+        "lineText": "Des grabs his jacket and rushes out the door. As he walks down the steps of his Brownstone blood stains are visible all over the steps. Desmond spots his neighbor Jonesy hosing down the sidewalk.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGJ4NN4X2NFBHCQSMM",
+        "sourcePhrase": "his Brownstone",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMXWHG6A76YW17G00001V",
+        "lineNumber": 1305,
+        "lineText": "Des grabs his jacket and rushes out the door. As he walks down the steps of his Brownstone blood stains are visible all over the steps. Desmond spots his neighbor Jonesy hosing down the sidewalk.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGJ4NN4X2NFBHCQSMM",
+        "sourcePhrase": "the sidewalk",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMXWHG6A76YW17G00001X",
+        "lineNumber": 1311,
+        "lineText": "Jonesy nods yes and Desmond crosses the street to hop in his car. There's no ticket. He drives off.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGJ4NN4X2NFBHCQSMM",
+        "sourcePhrase": "the street",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMXWHG6A76YW17G00001Z",
+        "lineNumber": 1313,
+        "lineText": "From the window Jetta watches Desmond drive away. She walks around the apartment looking at various things. She wanders into his bedroom which is very neat. She walks over to his dresser.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGJ4NN4X2NFBHCQSMM",
+        "sourcePhrase": "the apartment",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FMXWHG6A76YW17G000021",
+        "lineNumber": 1313,
+        "lineText": "From the window Jetta watches Desmond drive away. She walks around the apartment looking at various things. She wanders into his bedroom which is very neat. She walks over to his dresser.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGJ4NN4X2NFBHCQSMM",
+        "sourcePhrase": "his bedroom",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FN6J1CXA6P4FSR400002W",
+        "lineNumber": 1654,
+        "lineText": "Des is sitting in his living room. He's deep in thought. A bottle of Jack Daniels keeps his company. He puts his hands over his eyes. His thoughts are painful.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGK4XZF85NA3ZE3B7N",
+        "sourcePhrase": "his living room",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FN6J1CXA6P4FSR400002Z",
+        "lineNumber": 1696,
+        "lineText": "Des gets up and walks towards the bathroom.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGK4XZF85NA3ZE3B7N",
+        "sourcePhrase": "the bathroom",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FN6J1CXA6P4FSR4000031",
+        "lineNumber": 1705,
+        "lineText": "Des walks into the bathroom.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGK4XZF85NA3ZE3B7N",
+        "sourcePhrase": "the bathroom",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FN6J1C8XJYMZKD800001H",
+        "lineNumber": 2103,
+        "lineText": "A four-way shouting match ensues with so much cursing and shouting that hardly a word can be understood. This argument transitions into Desmond's car where it maintains it's intensity.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MG87GCH694JMMQRKV2",
+        "sourcePhrase": "Desmond's car",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FN6J1BM1BC4XAC000000H",
+        "lineNumber": 2416,
+        "lineText": "The sun beams through the open window in Desmond's bedroom. He lays comfortably asleep holding in his arms the young girl that was Ray's escort last night.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGARBXBKDJB1NZAXEA",
+        "sourcePhrase": "Desmond's bedroom",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FNMY6PFM7JAF56W00001Y",
+        "lineNumber": 2470,
+        "lineText": "Des walks out of his bedroom in his boxers. Trailing behind him is the fully dressed young women. They stop at the door and share a short kiss.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGTAYAS4GDXP543E6F",
+        "sourcePhrase": "his bedroom",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FNMY6PFM7JAF56W000024",
+        "lineNumber": 2478,
+        "lineText": "Des opens the door and she walks through. He turns and goes over to the kitchen to prepare himself some cereal.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGTAYAS4GDXP543E6F",
+        "sourcePhrase": "the kitchen",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FNMY6PFM7JAF56W000026",
+        "lineNumber": 2623,
+        "lineText": "Des gets up with the now empty cereal bowl and carries it to the kitchen.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGTAYAS4GDXP543E6F",
+        "sourcePhrase": "the kitchen",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FNY2A2JAQNVP04000002R",
+        "lineNumber": 3110,
+        "lineText": "Des and Jetta walk into the apartment with groceries. Jetta starts to put the groceries away as Des checks the messages on the answering machine.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGE0FF2NV2SJ9CDJK0",
+        "sourcePhrase": "the apartment",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FNY2A2JAQNVP04000002T",
+        "lineNumber": 3159,
+        "lineText": "Des crumbles his paper and walks to the kitchen",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGE0FF2NV2SJ9CDJK0",
+        "sourcePhrase": "the kitchen",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FNY2A2JAQNVP04000002W",
+        "lineNumber": 3252,
+        "lineText": "Moments later they're cooking food together in the kitchen. The buzzer rings. Des rings back then opens the door.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGE0FF2NV2SJ9CDJK0",
+        "sourcePhrase": "the kitchen",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FNY2A2JAQNVP040000030",
+        "lineNumber": 3293,
+        "lineText": "Des walks into the bedroom. Fifth follows him. In the bedroom Des hands Fifth an envelope filled with bills.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGE0FF2NV2SJ9CDJK0",
+        "sourcePhrase": "the bedroom",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FNY2A2JAQNVP040000032",
+        "lineNumber": 3293,
+        "lineText": "Des walks into the bedroom. Fifth follows him. In the bedroom Des hands Fifth an envelope filled with bills.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGE0FF2NV2SJ9CDJK0",
+        "sourcePhrase": "the bedroom",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FNY2A2JAQNVP04000002Y",
+        "lineNumber": 3316,
+        "lineText": "Back in the kitchen Sidney is adding spices to the food and her and Jetta are joking around.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGE0FF2NV2SJ9CDJK0",
+        "sourcePhrase": "the kitchen",
+        "status": "pending"
+      }
+    ],
+    "name": "DESMOND'S APARTMENT",
+    "scenes": [
+      {
+        "heading": "EXT. DESMOND'S APARTMENT - NIGHT",
+        "id": "scene_01M99FM0MG6NK1VWBVM384R5WS",
+        "index": 18
+      },
+      {
+        "heading": "INT. DESMOND'S APARTMENT - NIGHT",
+        "id": "scene_01M99FM0MGGJ6TMNMTPKFSKXS2",
+        "index": 19
+      },
+      {
+        "heading": "INT. DESMOND'S APARTMENT - DAY",
+        "id": "scene_01M99FM0MGJ4NN4X2NFBHCQSMM",
+        "index": 21
+      },
+      {
+        "heading": "INT. DESMOND'S APARTMENT - NIGHT",
+        "id": "scene_01M99FM0MGK4XZF85NA3ZE3B7N",
+        "index": 26
+      },
+      {
+        "heading": "INT. DESMOND'S APARTMENT - NIGHT",
+        "id": "scene_01M99FM0MG87GCH694JMMQRKV2",
+        "index": 28
+      },
+      {
+        "heading": "INT. DESMOND'S APARTMENT - DAY",
+        "id": "scene_01M99FM0MGARBXBKDJB1NZAXEA",
+        "index": 31
+      },
+      {
+        "heading": "INT. DESMOND'S APARTMENT - DAY",
+        "id": "scene_01M99FM0MGTAYAS4GDXP543E6F",
+        "index": 34
+      },
+      {
+        "heading": "DESMOND'S APARTMENT - NIGHT",
+        "id": "scene_01M99FM0MGE0FF2NV2SJ9CDJK0",
+        "index": 43
+      },
+      {
+        "heading": "INT. DESMOND'S APARTMENT - NIGHT",
+        "id": "scene_01M99FM0MG3XYQWZXFDWG76GAD",
+        "index": 45
+      },
+      {
+        "heading": "INT. DESMOND'S APARTMENT - NIGHT",
+        "id": "scene_01M99FM0MGYB8T90QGVRGTW81K",
+        "index": 47
+      },
+      {
+        "heading": "INT. DESMOND'S APARTMENT - DAY",
+        "id": "scene_01M99FM0MG0S9FMGTFHXTWWEA9",
+        "index": 50
+      }
+    ],
+    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+  },
+  {
+    "aliases": [],
+    "id": "location_01M99FM0MG2M86T3KZ41FZXNC9",
+    "mentions": [
+      {
+        "id": "appear_01M99FMXWHHJWZ21VZXM00000E",
+        "lineNumber": 1382,
+        "lineText": "Fifth and Madison are walking down a busy New York street",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MG4EDBMT5F7WVBVA2Y",
+        "sourcePhrase": "a busy New York street",
+        "status": "pending"
+      }
+    ],
+    "name": "CITY STREET",
+    "scenes": [
+      {
+        "heading": "EXT. CITY STREET - DAY",
+        "id": "scene_01M99FM0MG4EDBMT5F7WVBVA2Y",
+        "index": 23
+      }
+    ],
+    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+  },
+  {
+    "aliases": [],
+    "id": "location_01M99FM0MGPS6V5S51653G83ZK",
+    "mentions": [
+      {
+        "id": "appear_01M99FN6J1AR0X0H8TRG00002A",
+        "lineNumber": 1406,
+        "lineText": "Jetta is walking around asking in restaurants and shops about work. From outside a man in a restaurant can be seen shaking his head no. Jetta walks out.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGDN59178E6B6M17AA",
+        "sourcePhrase": "restaurants",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FN6J1AR0X0H8TRG00002C",
+        "lineNumber": 1406,
+        "lineText": "Jetta is walking around asking in restaurants and shops about work. From outside a man in a restaurant can be seen shaking his head no. Jetta walks out.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGDN59178E6B6M17AA",
+        "sourcePhrase": "shops",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FN6J1AR0X0H8TRG00002E",
+        "lineNumber": 1406,
+        "lineText": "Jetta is walking around asking in restaurants and shops about work. From outside a man in a restaurant can be seen shaking his head no. Jetta walks out.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGDN59178E6B6M17AA",
+        "sourcePhrase": "a restaurant",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FN6J1AR0X0H8TRG00002G",
+        "lineNumber": 1408,
+        "lineText": "After walking in and out of several more restaurants Jetta spots a tattoo shop. She walks in as a bell on the door rings.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGDN59178E6B6M17AA",
+        "sourcePhrase": "several more restaurants",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FN6J1AR0X0H8TRG00002J",
+        "lineNumber": 1408,
+        "lineText": "After walking in and out of several more restaurants Jetta spots a tattoo shop. She walks in as a bell on the door rings.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGDN59178E6B6M17AA",
+        "sourcePhrase": "a tattoo shop",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FN6J1AR0X0H8TRG00002M",
+        "lineNumber": 1410,
+        "lineText": "A heavily tattooed young white guy appears from the back of the store. Rock music fills the shop.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGDN59178E6B6M17AA",
+        "sourcePhrase": "the back of the store",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FN6J1AR0X0H8TRG00002R",
+        "lineNumber": 1410,
+        "lineText": "A heavily tattooed young white guy appears from the back of the store. Rock music fills the shop.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGDN59178E6B6M17AA",
+        "sourcePhrase": "the shop",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FN6J1AR0X0H8TRG00002P",
+        "lineNumber": 1421,
+        "lineText": "As Nacho is speaking rudely Tony appears from the back of the store. Tony is also heavily tattooed but is older and not as grimy in appearance as Nacho",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGDN59178E6B6M17AA",
+        "sourcePhrase": "the back of the store",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FN6J1AR0X0H8TRG00002T",
+        "lineNumber": 1488,
+        "lineText": "Jetta grabs her shirt and turns to walk out of the shop.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGDN59178E6B6M17AA",
+        "sourcePhrase": "the shop",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FN6J1AR0X0H8TRG00002W",
+        "lineNumber": 1508,
+        "lineText": "Nacho picks himself up off the ground. His nose is broken and bleeding.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGDN59178E6B6M17AA",
+        "sourcePhrase": "the ground",
+        "status": "pending"
+      }
+    ],
+    "name": "HELL'S KITCHEN",
+    "scenes": [
+      {
+        "heading": "EXT. HELL'S KITCHEN - DAY",
+        "id": "scene_01M99FM0MGDN59178E6B6M17AA",
+        "index": 24
+      }
+    ],
+    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+  },
+  {
+    "aliases": [],
+    "id": "location_01M99FM0MG1GDY0166AXERBR06",
+    "mentions": [
+      {
+        "id": "appear_01M99FN6J1R0NPC0VTBR00001Q",
+        "lineNumber": 1648,
+        "lineText": "Desmond leaves the coffee shop. Marcos is still sitting and watches him from the window.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGXQTRRPRB5XV42TZC",
+        "sourcePhrase": "the coffee shop",
+        "status": "pending"
+      }
+    ],
+    "name": "COFFEE SHOP",
+    "scenes": [
+      {
+        "heading": "INT. COFFEE SHOP - DAY",
+        "id": "scene_01M99FM0MGXQTRRPRB5XV42TZC",
+        "index": 25
+      }
+    ],
+    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+  },
+  {
+    "aliases": [],
+    "id": "location_01M99FM0MGQ02BWDY2SMSMHV6D",
+    "mentions": [
+      {
+        "id": "appear_01M99FN6J1QHX4P43FEG00003C",
+        "lineNumber": 2171,
+        "lineText": "The quartet hustle into the club. It's a mature crowd. Guys in suits, chics in fancy dresses and designer backdrop.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGK8PD5S2YRK3Z9W6T",
+        "sourcePhrase": "the club",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FN6J1QHX4P43FEG00003F",
+        "lineNumber": 2176,
+        "lineText": "Jetta starts bouncing to the music. She grabs Fifth and heads straight for the dance floor.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGK8PD5S2YRK3Z9W6T",
+        "sourcePhrase": "the dance floor",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FN6J1QHX4P43FEG00003H",
+        "lineNumber": 2315,
+        "lineText": "On the dance floor Fifth and Jetta are tearing it up. Jetta is freaking Fifth. Women are flocking around to get a look at him. One tries to cut in and dance with Fifth but Jetta mushes her out the way.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGK8PD5S2YRK3Z9W6T",
+        "sourcePhrase": "the dance floor",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FN6J1QHX4P43FEG00003K",
+        "lineNumber": 2381,
+        "lineText": "Madi looks over at the dance floor to see her brother break-dancing in the center.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGK8PD5S2YRK3Z9W6T",
+        "sourcePhrase": "the dance floor",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FN6J1QHX4P43FEG00003R",
+        "lineNumber": 2408,
+        "lineText": "Moments pass. Des and Madi join Fifth and Jetta at a booth in the VIP section of the club.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGK8PD5S2YRK3Z9W6T",
+        "sourcePhrase": "the VIP section of the club",
+        "status": "pending"
+      }
+    ],
+    "name": "NIGHT CLUB",
+    "scenes": [
+      {
+        "heading": "INT. NIGHT CLUB - NIGHT",
+        "id": "scene_01M99FM0MGK8PD5S2YRK3Z9W6T",
+        "index": 30
+      }
+    ],
+    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+  },
+  {
+    "aliases": [],
+    "id": "location_01M99FM0MGE8YJ1EW7PEB3KVNQ",
+    "mentions": [
+      {
+        "id": "appear_01M99FNMY6APQP607BZW000016",
+        "lineNumber": 2440,
+        "lineText": "Wearing only a towel and the T-shirt Fifth still dripping wet bangs on the door of apartment F. He hears someone approach the door.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGZ1610V1N64GJTGKT",
+        "sourcePhrase": "apartment F",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FNMY6APQP607BZW000018",
+        "lineNumber": 2455,
+        "lineText": "Sidney grabs Fifth by the shirt and pulls him into the apartment. The door slams shut. She pulls Fifth all the way into her bathroom.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGZ1610V1N64GJTGKT",
+        "sourcePhrase": "the apartment",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FNMY6APQP607BZW00001A",
+        "lineNumber": 2455,
+        "lineText": "Sidney grabs Fifth by the shirt and pulls him into the apartment. The door slams shut. She pulls Fifth all the way into her bathroom.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGZ1610V1N64GJTGKT",
+        "sourcePhrase": "her bathroom",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FNMY6PCP8865DPC00000V",
+        "lineNumber": 2688,
+        "lineText": "Sidney walks into the kitchen. Fifth gets a chance to look around the apartment. It's smaller than his but the decor is amazing.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGD1VWSY0CF4Q2Q2T3",
+        "sourcePhrase": "the kitchen",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FNMY6PCP8865DPC00000X",
+        "lineNumber": 2688,
+        "lineText": "Sidney walks into the kitchen. Fifth gets a chance to look around the apartment. It's smaller than his but the decor is amazing.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGD1VWSY0CF4Q2Q2T3",
+        "sourcePhrase": "the apartment",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FNMY6PCP8865DPC00000Z",
+        "lineNumber": 2703,
+        "lineText": "Fifth laughs. Sidney walks over to the living room with a tray of coffee and some bagels and condiments. Fifth comes over to join her.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGD1VWSY0CF4Q2Q2T3",
+        "sourcePhrase": "the living room",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FNMY63JDHYB8HBW000014",
+        "lineNumber": 2841,
+        "lineText": "Fifth closes the door in Madi's face. Madi stands there for a moment dumbstruck. She puts her ear to the door Inside the apartment Fifth and Sidney are in the bedroom. Sidney is on top of Fifth riding him.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGMBNZP8FRSK9YHEN2",
+        "sourcePhrase": "the bedroom",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FNY2AMMGTG34NNR00000J",
+        "lineNumber": 3013,
+        "lineText": "Through the fogged glass of Sidney's shower we can see the blurry image two people embraced.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGGJGN515EMEMRAPT7",
+        "sourcePhrase": "Sidney's shower",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FNY2AMMGTG34NNR00000M",
+        "lineNumber": 3015,
+        "lineText": "Moments later Fifth is standing on the balcony of Sidney's apartment looking at the life in the streets.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGGJGN515EMEMRAPT7",
+        "sourcePhrase": "the balcony of Sidney's apartment",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FNY2AMMGTG34NNR00000P",
+        "lineNumber": 3015,
+        "lineText": "Moments later Fifth is standing on the balcony of Sidney's apartment looking at the life in the streets.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGGJGN515EMEMRAPT7",
+        "sourcePhrase": "the streets",
+        "status": "pending"
+      }
+    ],
+    "name": "SIDNEY'S APARTMENT",
+    "scenes": [
+      {
+        "heading": "EXT/INT. SIDNEY'S APARTMENT - DAY",
+        "id": "scene_01M99FM0MGZ1610V1N64GJTGKT",
+        "index": 33
+      },
+      {
+        "heading": "INT. SIDNEY'S APARTMENT - DAY",
+        "id": "scene_01M99FM0MGD1VWSY0CF4Q2Q2T3",
+        "index": 35
+      },
+      {
+        "heading": "INT. SIDNEY'S APARTMENT - DAY",
+        "id": "scene_01M99FM0MGGNFYZPE4NRXV77WN",
+        "index": 37
+      },
+      {
+        "heading": "INT. SIDNEY'S APARTMENT - DAY",
+        "id": "scene_01M99FM0MGMBNZP8FRSK9YHEN2",
+        "index": 39
+      },
+      {
+        "heading": "INT. SIDNEY'S APARTMENT - DAY",
+        "id": "scene_01M99FM0MGGJGN515EMEMRAPT7",
+        "index": 41
+      },
+      {
+        "heading": "INT. SIDNEY'S APARTMENT - DAY",
+        "id": "scene_01M99FM0MG649S9VNHZ0H5M9ST",
+        "index": 51
+      }
+    ],
+    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+  },
+  {
+    "aliases": [],
+    "id": "location_01M99FM0MGZA6WZW0KDG5QE1SV",
+    "mentions": [
+      {
+        "id": "appear_01M99FNY2ASGR9103NBG00001A",
+        "lineNumber": 2858,
+        "lineText": "Des and Jetta are walking through the streets on their way to meet up with Marcos.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGWMCW4NMJFX7J22V6",
+        "sourcePhrase": "the streets",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FNY2ASGR9103NBG00001D",
+        "lineNumber": 2896,
+        "lineText": "Des and Jetta approach Central park near Columbus circle. A Latin percussions band can be heard in the distance.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGWMCW4NMJFX7J22V6",
+        "sourcePhrase": "Central park",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FNY2ASGR9103NBG00001F",
+        "lineNumber": 2896,
+        "lineText": "Des and Jetta approach Central park near Columbus circle. A Latin percussions band can be heard in the distance.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGWMCW4NMJFX7J22V6",
+        "sourcePhrase": "Columbus circle",
+        "status": "pending"
+      }
+    ],
+    "name": "NYC STREETS",
+    "scenes": [
+      {
+        "heading": "EXT. NYC STREETS - DAY",
+        "id": "scene_01M99FM0MGWMCW4NMJFX7J22V6",
+        "index": 40
+      }
+    ],
+    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+  },
+  {
+    "aliases": [],
+    "id": "location_01M99FM0MGX6QJZJP9Y28KDJZB",
+    "mentions": [],
+    "name": "STREETS",
+    "scenes": [
+      {
+        "heading": "EXT. STREETS - DAY",
+        "id": "scene_01M99FM0MGMPWPM4W9NR222P9D",
+        "index": 42
+      }
+    ],
+    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+  },
+  {
+    "aliases": [],
+    "id": "location_01M99FM0MGD5Q0HCBVSSZ4FAVE",
+    "mentions": [
+      {
+        "id": "appear_01M99FP8TFCPY7HVWHB000000P",
+        "lineNumber": 3753,
+        "lineText": "Des is in a small hospital room. Madi lay on the bed still unconscious. A doctor comes in",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MG2GTYY293EMHCXA93",
+        "sourcePhrase": "a small hospital room",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FP8TFCPY7HVWHB000000R",
+        "lineNumber": 3761,
+        "lineText": "Two Orderlies come in the room and take Madi out.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MG2GTYY293EMHCXA93",
+        "sourcePhrase": "the room",
+        "status": "pending"
+      }
+    ],
+    "name": "EMERGENCY ROOM",
+    "scenes": [
+      {
+        "heading": "INT. EMERGENCY ROOM - NIGHT",
+        "id": "scene_01M99FM0MG2GTYY293EMHCXA93",
+        "index": 49
+      }
+    ],
+    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+  },
+  {
+    "aliases": [],
+    "id": "location_01M99FM0MG10D72WJ6DMX327NF",
+    "mentions": [
+      {
+        "id": "appear_01M99FP8TFCC0YNFVR5400003Z",
+        "lineNumber": 4050,
+        "lineText": "Nacho emerges from the back room. He is wearing a suit and his hair is groomed in a rather feminant style.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGGGXZKG31993WQ700",
+        "sourcePhrase": "the back room",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FP8TFCC0YNFVR54000041",
+        "lineNumber": 4058,
+        "lineText": "Fifth and the Peacles' sit in the back room. There's a large safe and a glass wall with stunning jewelry displayed in it. From the safe Mr. Peacle retrieves a sparkling ring with an amazingly cut stone on it.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGGGXZKG31993WQ700",
+        "sourcePhrase": "the back room",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FP8TFCC0YNFVR54000046",
+        "lineNumber": 4126,
+        "lineText": "Fifth walks through the front. Nacho is dusting a display of tennis bracelets. Fifth walks out. He turns the corner then hops in the car.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGGGXZKG31993WQ700",
+        "sourcePhrase": "the front",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FP8TFCC0YNFVR54000048",
+        "lineNumber": 4172,
+        "lineText": "Everyone in the street stop dead in there tracks when they here Sidney's scream. Typical New Yorkers are being nosey and looking over at the couple.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGGGXZKG31993WQ700",
+        "sourcePhrase": "the street",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FP8TFCC0YNFVR5400004A",
+        "lineNumber": 4181,
+        "lineText": "Sidney straddles Fifth's lap and the two kiss. In the background the street light simultaneously turns green.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGGGXZKG31993WQ700",
+        "sourcePhrase": "the street",
+        "status": "pending"
+      },
+      {
+        "id": "appear_01M99FP8TFCC0YNFVR5400004C",
+        "lineNumber": 4204,
+        "lineText": "Sidney looks down at her ring and speeds pass a red light into the intersection. Neither her or Fifth ever see the moving truck. It slams into the car from the passenger side and the car is totalled.",
+        "record": "locationAppearance",
+        "sceneId": "scene_01M99FM0MGGGXZKG31993WQ700",
+        "sourcePhrase": "the intersection",
+        "status": "pending"
+      }
+    ],
+    "name": "FIFTH'S CAR",
+    "scenes": [
+      {
+        "heading": "EXT. FIFTH'S CAR - DAY",
+        "id": "scene_01M99FM0MGGGXZKG31993WQ700",
+        "index": 52
+      }
+    ],
+    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+  },
+  {
+    "aliases": [],
+    "id": "location_01M99FM0MG218F7VJFS4XNX3Y6",
+    "mentions": [],
+    "name": "AIRPORT TERMINAL",
+    "scenes": [
+      {
+        "heading": "INT. AIRPORT TERMINAL - DAY",
+        "id": "scene_01M99FM0MG0X62ZNC0FJDKYZCM",
+        "index": 55
+      }
+    ],
+    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+  }
+]
