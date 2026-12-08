@@ -1,11 +1,12 @@
-// A character's Stage 2 analysis as the Characters detail shows it. Pure: the artifact khaosd
-// serves on the character's detail (`/api/dashboard/detail`, `.analysis`) in, the view out.
-// The engine makes it in three readings, the story, the casting profile and the ties, and
-// stores what each scene and line label it cites stands for. Nothing is inferred here: a part
-// the engine did not write is empty. A tie's `why` is left out: it is the ties call's own
-// reasoning in the request's labels, and it still argues that call's reading where Review or
-// the decision model settled the line otherwise. Moved from Khaos App's
-// `src/app/character-analysis.ts` (catalog app-coverage plan, T2).
+// A character's Stage 2 analysis as the Characters detail shows it. Pure: Khaos Engine's
+// character analysis in (`GET /v0/stories/{id}/analysis`, a `characters[]` entry's `analysis`,
+// with the `madeBy` beside it), the view out. The engine makes it in three readings, the story,
+// the casting profile and the ties, and stores what each scene and line label it cites stands
+// for. Nothing is inferred here: a part the engine did not write is empty. A tie's `why` is left
+// out: it is the ties call's own reasoning in the request's labels, and it still argues that
+// call's reading where Review or the decision model settled the line otherwise. Moved from Khaos
+// App's `src/app/character-analysis.ts` (catalog app-coverage plan, T2); measured against Engine
+// 0.4.0's capture.
 
 import { dict, engineChecks, list, madeBy, sceneLabels, str, strs } from './analysis-labels.js'
 
@@ -95,7 +96,7 @@ import { dict, engineChecks, list, madeBy, sceneLabels, str, strs } from './anal
  * @property {VoiceProfile | null} voiceProfile
  * @property {Tie[]} ties Who the people the script ties to them are. Suggestions for Review, never applied.
  * @property {{ reading: string, finding: string }[]} review What the engine's own checks found wrong with an answer, by reading.
- * @property {MadeBy | null} madeBy
+ * @property {MadeBy | null} madeBy Null when the host passes no `madeBy`.
  */
 
 /** "not stated" is the engine's word for a thing the script does not say; shown as nothing. @param {unknown} v */
@@ -109,10 +110,11 @@ const READINGS = { offscreen: 'Never brought on', cannot_tell: 'Cannot tell' }
 /**
  * The view, or null when the record holds neither a story nor a casting reading: an analysis
  * in a shape the engine no longer writes, or none.
- * @param {Dict | undefined | null} analysis
+ * @param {Dict | undefined | null} analysis The entry's `analysis`.
+ * @param {import('./scene-analysis.js').AnalysisMadeBy | Dict | null} [by] The entry's `madeBy`.
  * @returns {CharacterAnalysisView | null}
  */
-export function characterAnalysisView(analysis) {
+export function characterAnalysisView(analysis, by = null) {
   if (!analysis || (analysis['story'] === undefined && analysis['casting'] === undefined)) return null
   const { scene, scenes, said } = sceneLabels(analysis)
   /** @param {unknown} v @param {string} key @returns {Cited} */
@@ -185,6 +187,6 @@ export function characterAnalysisView(analysis) {
       }
     }),
     review: engineChecks(analysis),
-    madeBy: madeBy(analysis),
+    madeBy: madeBy(by),
   }
 }

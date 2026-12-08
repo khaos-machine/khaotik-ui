@@ -10,6 +10,7 @@ import PlaceSide from '@khaos-machine/khaotik-ui/components/svelte/PlaceSide.sve
 import PlaceTable from '@khaos-machine/khaotik-ui/components/svelte/PlaceTable.svelte'
 import SubjectDesign from '@khaos-machine/khaotik-ui/components/svelte/SubjectDesign.svelte'
 import places from '../data/places-destination.json'
+import { analysis as engineAnalysis } from '../engine-capture.js'
 
 // Khaos App's Places and Objects panes, moved into the kit (catalog app-coverage plan, T4).
 // Each is checked for what it reports and for its empty state; the host's models stay in the
@@ -85,11 +86,54 @@ describe('PlaceTable', () => {
   })
 })
 
+// Engine's captured place analysis (`GET /v0/stories/{id}/analysis`, `places[]`), as sent:
+// DESMOND'S APARTMENT, eleven scenes.
+const apartment = /** @type {(typeof engineAnalysis.places)[number]} */ (engineAnalysis.places.find((p) => p.name === "DESMOND'S APARTMENT"))
+/** @param {string} label */
+const row = (label) => screen.getByRole('group', { name: label }).querySelector('.prop__value')?.textContent
+
 describe('PlaceAnalysis', () => {
-  it("draws the captured place's readings", () => {
-    render(PlaceAnalysis, { props: { analysis: places.focus.analysis } })
+  it("draws the captured place's readings and Engine's facts (#80)", () => {
+    render(PlaceAnalysis, { props: { analysis: apartment.analysis, madeBy: apartment.madeBy } })
     expect(screen.getByText('Story')).toBeInTheDocument()
     expect(screen.getByText('Mentions')).toBeInTheDocument()
+    expect(row('Scenes')).toBe(String(apartment.analysis.facts.scenes.length))
+    expect(row('Scenes')).toBe('11')
+    expect(row('Interior or exterior')).toBe('INT 9 · EXT 1')
+    expect(row('Time of day')).toBe('NIGHT 7 · DAY 4')
+  })
+
+  // D62: every captured place carries `facts`, so the record without them is the captured
+  // apartment with `facts` removed.
+  it('draws no Scenes row, rather than "Scenes 0", for an analysis with no facts', () => {
+    const { facts: _, ...withoutFacts } = apartment.analysis
+    render(PlaceAnalysis, { props: { analysis: withoutFacts, madeBy: apartment.madeBy } })
+    expect(screen.getByText('Story')).toBeInTheDocument()
+    for (const label of ['Scenes', 'Interior or exterior', 'Time of day']) expect(screen.queryByRole('group', { name: label })).toBeNull()
+  })
+
+  it("says who made it from Engine's madeBy: the model and provider, and no row Engine does not serve", () => {
+    render(PlaceAnalysis, { props: { analysis: apartment.analysis, madeBy: apartment.madeBy } })
+    const made = within(/** @type {HTMLElement} */ (document.querySelector('[data-ui-id="story.place.analysis.provenance"]')))
+    expect(made.getByText('deepseek/deepseek-v4.1-flash · Fireworks')).toBeInTheDocument()
+    for (const label of ['Process', 'Fingerprint']) expect(made.queryByText(label)).toBeNull()
+    expect(made.queryByText(apartment.madeBy.run)).toBeNull()
+  })
+
+  it('draws no Made by section without madeBy, and no connections or engine checks Engine does not serve', () => {
+    render(PlaceAnalysis, { props: { analysis: apartment.analysis } })
+    expect(screen.getByText('Story')).toBeInTheDocument()
+    expect(screen.queryByText('Made by')).toBeNull()
+    expect(screen.queryByText('Connections')).toBeNull()
+    expect(screen.queryByText('Engine checks')).toBeNull()
+  })
+
+  it("draws every captured place's analysis", () => {
+    for (const entry of engineAnalysis.places) {
+      const { unmount } = render(PlaceAnalysis, { props: { analysis: entry.analysis, madeBy: entry.madeBy } })
+      expect(row('Scenes'), entry.name).toBe(String(entry.analysis.facts.scenes.length))
+      unmount()
+    }
   })
 
   it('draws nothing for an analysis in a shape the engine no longer writes', () => {
@@ -108,6 +152,18 @@ describe('PlaceDetail', () => {
     expect(onview).toHaveBeenCalledWith('cast')
     const first = /** @type {{ name: string }} */ (places.focus.graphContext.characters[0])
     expect(screen.getByText(first.name)).toBeInTheDocument()
+  })
+
+  it("passes the read's madeBy to its analysis", () => {
+    render(PlaceDetail, { props: { place: { id: apartment.id, name: apartment.name }, detail: { kind: 'loaded', analysis: apartment.analysis, madeBy: apartment.madeBy } } })
+    const made = within(/** @type {HTMLElement} */ (document.querySelector('[data-ui-id="story.place.analysis.provenance"]')))
+    expect(made.getByText('deepseek/deepseek-v4.1-flash · Fireworks')).toBeInTheDocument()
+  })
+
+  it('draws the analysis with no Made by section when the read carries no madeBy', () => {
+    render(PlaceDetail, { props: { place: { id: apartment.id, name: apartment.name }, detail: { kind: 'loaded', analysis: apartment.analysis } } })
+    expect(screen.getByText('Story')).toBeInTheDocument()
+    expect(screen.queryByText('Made by')).toBeNull()
   })
 
   it('shows its headings on the Headings view', async () => {

@@ -25,7 +25,7 @@ import casting from './data/casting.json'
 //
 // The leakage check used to run only over fixtures carrying a `_provenance`,
 // which meant the one committed fixture with a real machine path in it —
-// coverage.json's `sourcePath`, a file since deleted (D98) — was exempted by the
+// coverage.json's `sourcePath`, a file since deleted (D99) — was exempted by the
 // shape of the filter rather than by any decision, and the suite reported green
 // on "does not pin the machine it was captured on" while the path sat in the tree
 // unexamined. It now walks every scalar in every fixture, and the exemptions are

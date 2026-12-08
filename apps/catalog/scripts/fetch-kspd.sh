@@ -95,7 +95,7 @@ khaosd_curl "/api/casting?projectPath=$ENC" \
   | jq 'sort_by(.characterId, .voiceProfileId)' | write_json src/data/casting.json
 
 # The coverage report is no longer captured here: coverage.json lost its last reader
-# when the Overview took Khaos Engine's coverage (D98), so it was deleted.
+# when the Overview took Khaos Engine's coverage (D99), so it was deleted.
 
 # ---- character co-appearance graph (khaosd /api/story/graph) ----
 #

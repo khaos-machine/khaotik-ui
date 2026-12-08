@@ -1,8 +1,9 @@
 <script>
   // A character's Analysis view: the story reading, the casting profile and the ties, as the
   // engine's three readings wrote them. The ties are suggestions: each says who settled it, and
-  // nothing here decides one. Takes the analysis record khaosd serves on the character's detail;
-  // `lib/character-analysis.js` reads it. Moved from Khaos App (catalog app-coverage plan, T2).
+  // nothing here decides one. Takes a character entry of Khaos Engine's `/analysis` read, its
+  // `analysis` and its `madeBy`; `lib/character-analysis.js` reads them. Moved from Khaos App
+  // (catalog app-coverage plan, T2).
   import InspectorSection from './InspectorSection.svelte'
   import PropertyRow from './PropertyRow.svelte'
   import StatusPill from './StatusPill.svelte'
@@ -10,13 +11,14 @@
 
   /**
    * @typedef {Object} Props
-   * @property {Record<string, unknown> | null} [analysis] The analysis record from khaosd's `/api/dashboard/detail` (`.analysis`). Null, or a record with neither a story nor a casting reading, draws nothing.
+   * @property {Record<string, unknown> | null} [analysis] The character's analysis: Khaos Engine's `GET /v0/stories/{id}/analysis`, a `characters[]` entry's `analysis` (Engine 0.4.0). Null, or a record with neither a story nor a casting reading, draws nothing.
+   * @property {import('./lib/scene-analysis.js').AnalysisMadeBy | null} [madeBy] What made it: the same entry's `madeBy`. The Made by section shows its model and provider, and is left out without it.
    */
 
   /** @type {Props} */
-  let { analysis = null } = $props()
+  let { analysis = null, madeBy = null } = $props()
 
-  const view = $derived(characterAnalysisView(analysis))
+  const view = $derived(characterAnalysisView(analysis, madeBy))
 
   /** @type {Record<string, 'success' | 'info' | 'neutral'>} */
   const DECIDED_TONE = { Review: 'success', Analysis: 'neutral' }
@@ -125,7 +127,7 @@
 
     {#if view.madeBy}
       <InspectorSection title="Made by" uiId="story.character.analysis.provenance">
-        <PropertyRow label="Process" value={view.madeBy.process} />
+        {#if view.madeBy.process}<PropertyRow label="Process" value={view.madeBy.process} />{/if}
         <PropertyRow label="Model" value={view.madeBy.model ?? 'Not recorded in the analysis'} />
         {#if view.madeBy.fingerprint}<PropertyRow label="Fingerprint" value={view.madeBy.fingerprint} />{/if}
       </InspectorSection>

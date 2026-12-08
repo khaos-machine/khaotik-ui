@@ -1,12 +1,15 @@
-// A place's Stage 2 analysis as the Places detail shows it. Pure: the artifact khaosd serves on
-// the place's detail (`/api/dashboard/detail`, `.analysis`) in, the view out. The engine makes
-// it in three readings, the story, the setting and the mentions, counts the facts itself, and
-// has the decision model read how places connect. Nothing is inferred here: a part the engine
-// did not write is empty. A wording's `why` is left out, as a tie's is: it argues the mentions
-// call's own reading where the decision model read the line otherwise. Moved from Khaos App's
-// `src/app/place-analysis.ts` (catalog app-coverage plan, T4).
+// A place's Stage 2 analysis as the Places detail shows it. Pure: Khaos Engine's place analysis
+// in (`GET /v0/stories/{id}/analysis`, a `places[]` entry's `analysis`, with the `madeBy` beside
+// it), the view out. The engine makes it in three readings, the story, the setting and the
+// mentions, and counts the facts itself. Nothing is inferred here: a part the engine did not
+// write is empty, and facts it did not send are null, never 0. A wording's `why` is left out, as
+// a tie's is: it argues the mentions call's own reading where the decision model read the line
+// otherwise. Engine names a connection's places by id alone, so connections are not shown, and
+// keeps a place's own checks in its provenance, which `/analysis` does not serve. Moved from Khaos App's
+// `src/app/place-analysis.ts` (catalog app-coverage plan, T4); measured against Engine 0.4.0's
+// capture (#80).
 
-import { dict, engineChecks, list, madeBy, sceneLabels, str, strs } from './analysis-labels.js'
+import { dict, list, madeBy, sceneLabels, str, strs } from './analysis-labels.js'
 
 /** @typedef {import('./analysis-labels.js').Dict} Dict */
 /** @typedef {import('./character-analysis.js').Cited} Cited */
@@ -16,15 +19,7 @@ import { dict, engineChecks, list, madeBy, sceneLabels, str, strs } from './anal
  * What the script's loose wording in this place's scenes means.
  * @typedef {Object} Mention
  * @property {string} wording "the kitchen", "his brownstone".
- * @property {{ means: string, decidedBy: string, lines: { scene: string, text: string }[] }[]} readings `means`: "This place", "Part of this place", another place's name, "Elsewhere: the street", "Not a place" or "Cannot tell". `decidedBy`: "Both readers 0.88", "Analysis" or "Review".
- */
-
-/**
- * How this place joins another, with the lines that say so.
- * @typedef {Object} Connection
- * @property {string} sentence "ROOFTOP is inside FIFTH'S LOFT".
- * @property {string} decidedBy "Decision model 0.95", or "Mentions 0.93" for one the mentions imply.
- * @property {{ scene: string, words: string }[]} evidence
+ * @property {{ means: string, decidedBy: string, lines: { scene: string, text: string }[] }[]} readings `means`: "This place", "Part of this place", another place's name, or "Another place" when the reading carries no name, "Elsewhere: the street", "Not a place" or "Cannot tell". `decidedBy`: "Both readers 0.88", "Analysis" or "Decision model 0.96".
  */
 
 /**
@@ -34,33 +29,23 @@ import { dict, engineChecks, list, madeBy, sceneLabels, str, strs } from './anal
  * @property {{ weight: string, does: string }} role
  * @property {{ scene: string, what: string }[]} events
  * @property {{ kind: string, what: string, scenes: string, phases: { state: string, scenes: string }[] }} change
- * @property {{ scenes: number, interiorExterior: string, timeOfDay: string, parts: string[], spokenOf: number }} facts
+ * @property {{ scenes: number, interiorExterior: string, timeOfDay: string, parts: string[], spokenOf: number } | null} facts What the engine counted; null when the analysis carries no `facts`.
  * @property {{ atmosphere: string, stated: Cited[], changes: Cited[], suggested: Suggested[] }} setting
  * @property {Mention[]} mentions Suggestions for Review, never applied.
- * @property {Connection[]} connections Suggestions, never applied.
- * @property {{ reading: string, finding: string }[]} review
- * @property {import('./analysis-labels.js').MadeBy | null} madeBy
+ * @property {import('./analysis-labels.js').MadeBy | null} madeBy Null when the host passes no `madeBy`.
  */
 
 /** @type {Record<string, string>} */
 const MEANS = {
   this_place: 'This place',
   part_of_this_place: 'Part of this place',
+  other_place: 'Another place',
   elsewhere: 'Elsewhere',
   not_a_place: 'Not a place',
   cannot_tell: 'Cannot tell',
 }
 /** @type {Record<string, string>} */
-const DECIDED_BY = { both: 'Both readers', analysis: 'Analysis', review: 'Review', decision: 'Decision model', mention: 'Mentions' }
-/** @type {Record<string, string>} */
-const RELATIONS = {
-  above: 'is above',
-  below: 'is below',
-  inside: 'is inside',
-  contains: 'contains',
-  next_to: 'is next to',
-  in_same_building_as: 'is in the same building as',
-}
+const DECIDED_BY = { both: 'Both readers', analysis: 'Analysis', review: 'Review', decision: 'Decision model' }
 
 /** @param {Dict} v */
 const decidedBy = (v) => {
@@ -77,10 +62,11 @@ const tally = (v) =>
 
 /**
  * The view, or null when the record holds neither a story nor a setting reading.
- * @param {Dict | undefined | null} analysis
+ * @param {Dict | undefined | null} analysis The entry's `analysis`.
+ * @param {import('./scene-analysis.js').AnalysisMadeBy | Dict | null} [by] The entry's `madeBy`.
  * @returns {PlaceAnalysisView | null}
  */
-export function placeAnalysisView(analysis) {
+export function placeAnalysisView(analysis, by = null) {
   if (!analysis || (analysis['story'] === undefined && analysis['setting'] === undefined)) return null
   const { scene, scenes, said } = sceneLabels(analysis)
   /** @param {unknown} v @param {string} key @returns {Cited} */
@@ -89,7 +75,7 @@ export function placeAnalysisView(analysis) {
   const role = dict(story['role'])
   const change = dict(story['change'])
   const setting = dict(analysis['setting'])
-  const facts = dict(analysis['_facts'])
+  const facts = analysis['facts'] ? dict(analysis['facts']) : null
 
   return {
     summary: said(story['summary']),
@@ -102,7 +88,7 @@ export function placeAnalysisView(analysis) {
       scenes: scenes(change['scenes']),
       phases: list(change['phases']).map(dict).map((p) => ({ state: str(p['state']), scenes: scenes(p['scenes']) })),
     },
-    facts: {
+    facts: facts && {
       scenes: list(facts['scenes']).length,
       interiorExterior: tally(facts['interior_exterior']),
       timeOfDay: tally(facts['time_of_day']),
@@ -121,9 +107,9 @@ export function placeAnalysisView(analysis) {
         wording: str(w['wording']) || str(w['record']),
         readings: list(w['readings']).map(dict).map((r) => {
           const reading = str(r['reading'])
-          const named = str(r['name']) || str(r['which'])
+          const name = str(r['name'])
           return {
-            means: reading === 'other_place' ? named : [MEANS[reading] ?? reading, reading === 'elsewhere' ? named : ''].filter(Boolean).join(': '),
+            means: reading === 'other_place' ? name || MEANS[reading] : [MEANS[reading] ?? reading, reading === 'elsewhere' ? name : ''].filter(Boolean).join(': '),
             decidedBy: decidedBy(r),
             lines: strs(r['lines']).map((label) => {
               const l = dict(lines.get(label))
@@ -133,12 +119,6 @@ export function placeAnalysisView(analysis) {
         }),
       }
     }),
-    connections: list(analysis['connections']).map(dict).map((c) => ({
-      sentence: [str(c['a_name']), RELATIONS[str(c['relation'])] ?? str(c['relation']), str(c['b_name'])].filter(Boolean).join(' '),
-      decidedBy: decidedBy(c),
-      evidence: list(c['evidence']).map(dict).map((e) => ({ scene: scene(e['scene']), words: str(e['words']) })),
-    })),
-    review: engineChecks(analysis),
-    madeBy: madeBy(analysis),
+    madeBy: madeBy(by),
   }
 }

@@ -64,7 +64,7 @@ declare const CharacterDetail: import("svelte").Component<{
      */
     onClearMention?: () => void;
     /**
-     * The character's detail read, which carries its analysis.
+     * The character's detail read, which carries its analysis and its `madeBy`.
      */
     detail?: {
         kind: "idle";
@@ -76,6 +76,7 @@ declare const CharacterDetail: import("svelte").Component<{
     } | {
         kind: "loaded";
         analysis: Record<string, unknown> | null;
+        madeBy?: import("./lib/scene-analysis.js").AnalysisMadeBy | null;
     };
     /**
      * The engine's standing for this character's analysis: why a stale one is stale; undefined for a character with no analysis.
@@ -179,7 +180,7 @@ type Props = {
      */
     onClearMention?: () => void;
     /**
-     * The character's detail read, which carries its analysis.
+     * The character's detail read, which carries its analysis and its `madeBy`.
      */
     detail?: {
         kind: "idle";
@@ -191,6 +192,7 @@ type Props = {
     } | {
         kind: "loaded";
         analysis: Record<string, unknown> | null;
+        madeBy?: import("./lib/scene-analysis.js").AnalysisMadeBy | null;
     };
     /**
      * The engine's standing for this character's analysis: why a stale one is stale; undefined for a character with no analysis.

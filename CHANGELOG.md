@@ -20,11 +20,21 @@ current pin.
 
 ## [Unreleased]
 
+## [0.194.0] — 2026-12-08
+
+### Changed
+
+- **Breaking: `StoryOverview` takes Khaos Engine's premise, structure and coverage** (D99). Its `premise`, `structure` and `coverage` reads are the `analysis` of the matching entry in Engine's `GET /v0/stories/{id}/analysis`. Who named the turns is that structure entry's `madeBy`, passed as the new optional `structureMadeBy` prop, which `StoryOverviewScreen` passes through; `StoryStructure._provenance` is no longer read, so Advanced's "Turns named by" row shows `structureMadeBy.model` and is left out without it. The other keys the Overview reads already matched Engine's documents; acts and unfinished coverage sections are drawn only when Engine sends them. `journeys` and `relationships` still take their earlier shape; they move to Engine's in the next slice (A4). `lib-0.193.0` is the last release whose "Turns named by" reads `_provenance`.
+
 ## [0.193.0] — 2026-12-08
 
 ### Changed
 
-- **Breaking: `StoryOverview` takes Khaos Engine's premise, structure and coverage** (D98). Its `premise`, `structure` and `coverage` reads are the `analysis` of the matching entry in Engine's `GET /v0/stories/{id}/analysis`. Who named the turns is that structure entry's `madeBy`, passed as the new optional `structureMadeBy` prop, which `StoryOverviewScreen` passes through; `StoryStructure._provenance` is no longer read, so Advanced's "Turns named by" row shows `structureMadeBy.model` and is left out without it. The other keys the Overview reads already matched Engine's documents; acts and unfinished coverage sections are drawn only when Engine sends them. `journeys` and `relationships` still take their earlier shape; they move to Engine's in the next slice (A4). `lib-0.192.0` is the last release whose "Turns named by" reads `_provenance`.
+- **Breaking: `PlaceAnalysis`, `CharacterAnalysis`, `PlaceDetail`, `CharacterDetail`, `placeAnalysisView` and `characterAnalysisView` take Khaos Engine's place and character analyses** (D98). The input is a `places[]` or `characters[]` entry of Engine's `GET /v0/stories/{id}/analysis`: its `analysis`, and its `madeBy` as the new optional `madeBy` prop on `PlaceAnalysis` and `CharacterAnalysis`, and as `madeBy` on the loaded `detail` read of `PlaceDetail` and `CharacterDetail`, which pass it through. Both views take it as a second argument. The shared `madeBy()` in `lib/analysis-labels.js` now takes that `madeBy`, not the analysis; khaosd's `_provenance` is no longer read. The Made by section shows Engine's model and provider as `model · provider`, and is left out without `madeBy`. Process and Fingerprint are not served by Engine, so `MadeBy.process` and `fingerprint` are `null` and their rows are left out. `PlaceAnalysisView.facts` is read from `facts` and is `null` when the analysis carries none. `PlaceAnalysisView` loses `connections` and `review`, and `PlaceAnalysis` its Connections and Engine checks sections: Engine names a connection's places by id alone (`a`, `b`), and keeps a place's checks in its provenance, which `/analysis` does not serve. A mention reading of another place shows the `name` Engine stores for a place the story does not list, and "Another place" when the reading carries no name. In this release Connections are hidden and a reading that carries only a place's `location_id` is unnamed; naming places by id comes in a later slice (A4). `lib-0.191.0` is the last release that takes khaosd's shape.
+
+### Fixed
+
+- **`PlaceAnalysis`: Scenes shows the scenes Engine counted** (#80). It read khaosd's `_facts`, so a place Engine analysed showed "Scenes 0" and dropped interior or exterior, time of day and parts. With no facts at all, no Scenes row is drawn.
 
 ## [0.192.0] — 2026-12-08
 

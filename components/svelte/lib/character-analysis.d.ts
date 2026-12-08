@@ -1,10 +1,11 @@
 /**
  * The view, or null when the record holds neither a story nor a casting reading: an analysis
  * in a shape the engine no longer writes, or none.
- * @param {Dict | undefined | null} analysis
+ * @param {Dict | undefined | null} analysis The entry's `analysis`.
+ * @param {import('./scene-analysis.js').AnalysisMadeBy | Dict | null} [by] The entry's `madeBy`.
  * @returns {CharacterAnalysisView | null}
  */
-export function characterAnalysisView(analysis: Dict | undefined | null): CharacterAnalysisView | null;
+export function characterAnalysisView(analysis: Dict | undefined | null, by?: import("./scene-analysis.js").AnalysisMadeBy | Dict | null): CharacterAnalysisView | null;
 export type Dict = import("./analysis-labels.js").Dict;
 export type MadeBy = import("./analysis-labels.js").MadeBy;
 /**
@@ -124,5 +125,8 @@ export type CharacterAnalysisView = {
         reading: string;
         finding: string;
     }[];
+    /**
+     * Null when the host passes no `madeBy`.
+     */
     madeBy: MadeBy | null;
 };

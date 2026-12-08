@@ -174,7 +174,7 @@ None open.
   fresh capture is committed. Broken in 4 Places has no coverage report, so
   `coverage.json` kept the earlier capture. On 2026-12-08 `coverage.json` was
   deleted, with its write in `fetch-kspd.sh`: no reader was left once the
-  Overview took Khaos Engine's coverage (D98).
+  Overview took Khaos Engine's coverage (D99).
 
 - **#61 — `UpdateNotice`.** It waited on khaos-manager#166 to decide between
   two flows that are not the same component: **(A)** the per-component manifest
