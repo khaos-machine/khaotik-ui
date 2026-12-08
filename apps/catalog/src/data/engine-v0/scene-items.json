@@ -126,10 +126,11 @@
         "name": "phone"
       }
     ],
+    "textLines": 19,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -255,10 +256,11 @@
         "name": "empty paint can"
       }
     ],
+    "textLines": 20,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -351,10 +353,11 @@
         "name": "coffin"
       }
     ],
+    "textLines": 21,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -508,10 +511,11 @@
         "name": "stuff"
       }
     ],
+    "textLines": 27,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -639,10 +643,11 @@
         "name": "“LIFE IS BEAUTIFUL” T-shirt"
       }
     ],
+    "textLines": 20,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "EXT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -1017,10 +1022,11 @@
         "name": "seat"
       }
     ],
+    "textLines": 149,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -1139,10 +1145,11 @@
         "name": "glass"
       }
     ],
+    "textLines": 25,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [],
@@ -1185,10 +1192,11 @@
     },
     "locations": [],
     "objects": [],
+    "textLines": 5,
     "timeOfDay": "NIGHT",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -1580,10 +1588,11 @@
         "name": "front seat"
       }
     ],
+    "textLines": 158,
     "timeOfDay": "NIGHT",
     "timeOfDayRecognized": true,
     "type": "EXT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -1963,10 +1972,11 @@
         "name": "Mustang"
       }
     ],
+    "textLines": 150,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [],
@@ -2036,10 +2046,11 @@
         "name": "large net"
       }
     ],
+    "textLines": 9,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "EXT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -2194,10 +2205,11 @@
         "name": "rear view mirror"
       }
     ],
+    "textLines": 61,
     "timeOfDay": "NIGHT",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -2335,10 +2347,11 @@
         "name": "wrapper"
       }
     ],
+    "textLines": 34,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -2567,10 +2580,11 @@
         "name": "restraints"
       }
     ],
+    "textLines": 77,
     "timeOfDay": "NIGHT",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -2650,10 +2664,11 @@
         "name": "driver seat"
       }
     ],
+    "textLines": 12,
     "timeOfDay": "NIGHT",
     "timeOfDayRecognized": true,
     "type": "EXT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -2813,10 +2828,11 @@
     },
     "locations": [],
     "objects": [],
+    "textLines": 52,
     "timeOfDay": "NIGHT",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -3016,10 +3032,11 @@
         "name": "table"
       }
     ],
+    "textLines": 63,
     "timeOfDay": "NIGHT",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -3087,10 +3104,11 @@
         "name": "car"
       }
     ],
+    "textLines": 10,
     "timeOfDay": "NIGHT",
     "timeOfDayRecognized": true,
     "type": "EXT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -3315,10 +3333,11 @@
         "name": "gun"
       }
     ],
+    "textLines": 75,
     "timeOfDay": "NIGHT",
     "timeOfDayRecognized": true,
     "type": "EXT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -3552,10 +3571,11 @@
         "name": "blanket"
       }
     ],
+    "textLines": 53,
     "timeOfDay": "NIGHT",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -4050,10 +4070,11 @@
         "name": "panties"
       }
     ],
+    "textLines": 189,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "INT/EXT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -4302,10 +4323,11 @@
         "name": "old picture"
       }
     ],
+    "textLines": 58,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -4536,10 +4558,11 @@
         "name": "elevator"
       }
     ],
+    "textLines": 60,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -4641,10 +4664,11 @@
       }
     ],
     "objects": [],
+    "textLines": 23,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "EXT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -5062,10 +5086,11 @@
         "name": "few twenty dollar bills"
       }
     ],
+    "textLines": 131,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "EXT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -5400,10 +5425,11 @@
         "name": "coffee"
       }
     ],
+    "textLines": 116,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -6120,10 +6146,11 @@
         "name": "bar stool"
       }
     ],
+    "textLines": 267,
     "timeOfDay": "NIGHT",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -6413,10 +6440,11 @@
         "name": "nuts"
       }
     ],
+    "textLines": 57,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -6829,10 +6857,11 @@
         "name": "kitty"
       }
     ],
+    "textLines": 136,
     "timeOfDay": "NIGHT",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -7065,10 +7094,11 @@
         "name": "Yuppie car"
       }
     ],
+    "textLines": 62,
     "timeOfDay": "NIGHT",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -7745,10 +7775,11 @@
         "name": "full glass in Madi's hand"
       }
     ],
+    "textLines": 250,
     "timeOfDay": "NIGHT",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [],
@@ -7818,10 +7849,11 @@
         "name": "furry, cuddly stuffed dog"
       }
     ],
+    "textLines": 7,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [],
@@ -7941,10 +7973,11 @@
         "name": "outlet on the wall"
       }
     ],
+    "textLines": 15,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -8097,10 +8130,11 @@
         "name": "drying photographs"
       }
     ],
+    "textLines": 28,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "INT/EXT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -8650,10 +8684,11 @@
         "name": "now empty cereal bowl"
       }
     ],
+    "textLines": 197,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -8831,10 +8866,11 @@
         "name": "condiments"
       }
     ],
+    "textLines": 49,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -8950,10 +8986,11 @@
         "name": "tub"
       }
     ],
+    "textLines": 22,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -9095,10 +9132,11 @@
         "name": "bandage over his wrist"
       }
     ],
+    "textLines": 41,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -9250,10 +9288,11 @@
         "name": "robe"
       }
     ],
+    "textLines": 33,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -9428,10 +9467,11 @@
         "name": "pillow"
       }
     ],
+    "textLines": 46,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -9858,10 +9898,11 @@
         "name": "hat"
       }
     ],
+    "textLines": 155,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "EXT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -10131,10 +10172,11 @@
         "name": "something to wear"
       }
     ],
+    "textLines": 91,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [],
@@ -10193,10 +10235,11 @@
         "name": "cowboy hat"
       }
     ],
+    "textLines": 5,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "EXT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -10879,9 +10922,10 @@
         "name": "spices"
       }
     ],
+    "textLines": 246,
     "timeOfDay": "NIGHT",
     "timeOfDayRecognized": true,
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -11246,10 +11290,11 @@
         "name": "some glasses"
       }
     ],
+    "textLines": 116,
     "timeOfDay": "NIGHT",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -11568,10 +11613,11 @@
         "name": "engagement ring"
       }
     ],
+    "textLines": 104,
     "timeOfDay": "NIGHT",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -11828,10 +11874,11 @@
         "name": "bottle"
       }
     ],
+    "textLines": 81,
     "timeOfDay": "NIGHT",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -11898,10 +11945,11 @@
         "name": "sofa"
       }
     ],
+    "textLines": 8,
     "timeOfDay": "NIGHT",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -12245,10 +12293,11 @@
         "name": "broken bottle"
       }
     ],
+    "textLines": 90,
     "timeOfDay": "NIGHT",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -12367,10 +12416,11 @@
         "name": "sun"
       }
     ],
+    "textLines": 21,
     "timeOfDay": "NIGHT",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -12614,10 +12664,11 @@
         "name": "bed"
       }
     ],
+    "textLines": 76,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -12984,10 +13035,11 @@
         "name": "bed"
       }
     ],
+    "textLines": 136,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -13715,10 +13767,11 @@
         "name": "large moving truck"
       }
     ],
+    "textLines": 224,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "EXT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -14031,10 +14084,11 @@
         "name": "container"
       }
     ],
+    "textLines": 99,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -14333,9 +14387,10 @@
         "name": "car"
       }
     ],
+    "textLines": 103,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -14449,10 +14504,11 @@
         "name": "plane"
       }
     ],
+    "textLines": 22,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "INT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   },
   {
     "characters": [
@@ -14545,9 +14601,10 @@
         "name": "gun"
       }
     ],
+    "textLines": 14,
     "timeOfDay": "DAY",
     "timeOfDayRecognized": true,
     "type": "EXT",
-    "version": "8ac707a86b49d68229d2bb0bc76c813f6bd05aec"
+    "version": "aea71a7ee4e8c90aa08f6c553772857655c8b443"
   }
 ]

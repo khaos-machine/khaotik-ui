@@ -1,9 +1,9 @@
 {
-  "engine": "0.4.0",
-  "cli": "0.4.0",
-  "build": "d4ce4022df906c45e0d7c1fd8e257773aaa8d62b",
+  "engine": "0.11.1",
+  "cli": "0.11.1",
+  "build": "44204b5a5d892fbcceb52bb5bfd9bcca61aae0eb",
   "profile": "default",
   "baseUrl": null,
   "storyId": "story_01M99FM0MF2ZAT3QGAC94YC4YG",
-  "capturedAt": "2026-12-08T18:04:09Z"
+  "capturedAt": "2026-12-08T23:27:49Z"
 }
