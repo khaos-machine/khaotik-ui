@@ -20,6 +20,16 @@ current pin.
 
 ## [Unreleased]
 
+## [0.191.0] — 2026-12-08
+
+### Changed
+
+- **Breaking:** `SceneRow.words` and `SceneRow.lines` are `number | null` (#77, D96). `sceneRows` set a missing `word_count` or `line_count` to 0, so a scene the engine sent no counts for read as an empty one. A missing count is now `null`; a real 0 stays 0. A host that reads either field must handle `null`.
+
+### Fixed
+
+- **`SceneTable` and `SceneSide`: a scene with no word or line count no longer shows 0** (#77). `SceneTable` keeps its Words and Lines columns and draws a blank cell; sorted, a blank sorts before every count ascending and after every count descending. `SceneSide` leaves out its Words or Lines row, as it leaves out Number when the scene has no index.
+
 ## [0.190.0] — 2026-11-14
 
 ### Added

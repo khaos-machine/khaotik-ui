@@ -37,8 +37,8 @@
     {#if row.n !== null}<PropertyRow label="Number" value={row.n} />{/if}
     {#if account.location}<PropertyRow label="Location" value={account.location} />{/if}
     <PropertyRow label="Setting" value={[row.setting, row.time].filter(Boolean).join(' · ')} />
-    <PropertyRow label="Words" value={row.words} />
-    <PropertyRow label="Lines" value={row.lines} />
+    {#if row.words !== null}<PropertyRow label="Words" value={row.words} />{/if}
+    {#if row.lines !== null}<PropertyRow label="Lines" value={row.lines} />{/if}
   </InspectorSection>
 
   {#if reads}
