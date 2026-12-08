@@ -18,7 +18,7 @@
   import StoryAtlasCanvas from './StoryAtlasCanvas.svelte'
   import StoryAtlasRelationship from './StoryAtlasRelationship.svelte'
   import { createLayouts } from './lib/atlas/layout.js'
-  import { edgeKey, icons, showsState, stateLabel, tones } from './lib/atlas/appearance.js'
+  import { displayLabel, edgeKey, icons, showsState, stateLabel, tones } from './lib/atlas/appearance.js'
 
   /** @typedef {'all' | 'character' | 'location' | 'scene'} AtlasLens */
   /** @typedef {{ destination: 'characters' | 'places' | 'scenes', select: string }} AtlasReveal */
@@ -241,7 +241,7 @@
           {#if selected}
             <Button onclick={clear}>Close details</Button>
             {#if portraitUrls[selected.id]}<div class="ui-story-atlas__portrait"><Portrait src={portraitUrls[selected.id]} name={selected.label} identity={selected.id} aspect="1 / 1" /></div>{/if}
-            <SectionHeader eyebrow={selected.kind === 'scene' ? `Scene ${selected.number}` : selected.kind} title={selected.label} />
+            <SectionHeader eyebrow={selected.kind === 'scene' ? `Scene ${selected.number}` : selected.kind} title={displayLabel(selected)} />
             {#if showsState(selected)}<StatusPill tone={tones[selected.state]} text={stateLabel[selected.state]} />{/if}
             {#each selected.reasons as reason, index (index)}<p>{reason}</p>{/each}
             <!-- Engine measures no word or line count for a scene (A1), so a scene has no cards. -->
@@ -267,7 +267,7 @@
                     onclick={() => {
                       lens('all')
                       select(node.id)
-                    }}>{#if portraitUrls[node.id]}<span class="ui-story-atlas__connection-portrait"><Portrait src={portraitUrls[node.id]} name={node.label} identity={node.id} aspect="1 / 1" /></span>{/if}{node.kind === 'scene' ? `${node.number}. ` : ''}{node.label}</Button>{/if}{/each}
+                    }}>{#if portraitUrls[node.id]}<span class="ui-story-atlas__connection-portrait"><Portrait src={portraitUrls[node.id]} name={node.label} identity={node.id} aspect="1 / 1" /></span>{/if}{node.kind === 'scene' ? `${node.number}.${node.label ? ` ${node.label}` : ''}` : node.label}</Button>{/if}{/each}
             </div>
           {:else if selectedEdge && edgeSource && edgeTarget}
             <StoryAtlasRelationship

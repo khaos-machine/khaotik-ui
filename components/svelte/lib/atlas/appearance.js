@@ -34,11 +34,14 @@ export function sceneCountCaption(node) {
   return `${n} ${noun}${n === 1 ? '' : 's'}`
 }
 
+/** A node's name as shown. A scene with no heading reads "Scene {number}" (m6). */
+export const displayLabel = (node) => (node.kind === 'scene' && !node.label ? `Scene ${node.number}` : node.label)
+
 /** A node's accessible title on the canvas: what it is, its count or number, and its state when shown. */
 export function nodeTitle(node) {
   const measure = node.kind === 'scene' ? `Scene ${node.number}` : sceneCountCaption(node)
   const state = showsState(node) ? ` ${stateLabel[node.state] ?? node.state}` : ''
-  return `${node.kind}: ${node.label}. ${measure}.${state}`
+  return `${node.kind}: ${displayLabel(node)}. ${measure}.${state}`
 }
 // Each kind's hue, mixed lightly into the node's fill so a type reads at a glance. Not a tone:
 // tones carry analysis state, which the selected rim shows.

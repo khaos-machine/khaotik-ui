@@ -98,3 +98,29 @@ describe('reasons (A4)', () => {
     expect(inspector().querySelectorAll('p')).toHaveLength(0)
   })
 })
+
+// A D62 illustrative atlas: the captured one, with one captured scene's heading blank wherever the
+// body carries that node (every lens and every neighbourhood). No captured scene has a blank one.
+const blankScene = () => {
+  const scene = firstOf('scene')
+  const graph = (g) => ({ ...g, nodes: g.nodes.map((n) => (n.id === scene.id ? { ...n, label: '' } : n)) })
+  const each = (o) => Object.fromEntries(Object.entries(o).map(([k, g]) => [k, graph(g)]))
+  return { scene, data: { ...atlas, lenses: each(atlas.lenses), neighborhoods: each(atlas.neighborhoods) } }
+}
+
+describe('a scene with no heading reads "Scene {n}" (m6, A16)', () => {
+  it('titles the inspector "Scene {number}"', () => {
+    const { scene, data } = blankScene()
+    render(StoryAtlas, { props: { atlas: data, selectedRecordId: scene.id } })
+    expect(within(inspector()).getByRole('heading', { name: `Scene ${scene.number}` })).toBeInTheDocument()
+  })
+  it('lists it in a neighbour\'s connections as "{number}." alone', () => {
+    const { scene, data } = blankScene()
+    const neighbour = atlas.neighborhoods[scene.id].nodes.find((n) => n.id !== scene.id && n.kind !== 'scene')
+    expect(neighbour).toBeTruthy()
+    render(StoryAtlas, { props: { atlas: data, selectedRecordId: neighbour.id } })
+    const entry = within(inspector()).getAllByRole('button').find((b) => b.textContent.trim().startsWith(`${scene.number}.`))
+    expect(entry).toBeTruthy()
+    expect(entry.textContent.replace(/^\s+/, '')).toBe(`${scene.number}.`)
+  })
+})

@@ -85,3 +85,23 @@ describe('the canvas takes its caption and title from the helpers', () => {
     expect(src.match(/sceneCountCaption\(/g)).toHaveLength(2)
   })
 })
+
+describe('a blank scene label reads "Scene {n}" (m6)', () => {
+  it('displayLabel names a D62 scene with no heading by its number', () => {
+    expect(appearance.displayLabel({ ...scene, label: '' })).toBe(`Scene ${scene.number}`)
+    expect(appearance.displayLabel({ ...scene, label: null })).toBe(`Scene ${scene.number}`)
+  })
+  it('displayLabel keeps a captured label', () => {
+    expect(appearance.displayLabel(scene)).toBe(scene.label)
+    expect(appearance.displayLabel(character)).toBe(character.label)
+  })
+  it('the title names a D62 scene with no heading by its number', () => {
+    expect(appearance.nodeTitle({ ...scene, label: '' })).toBe(`scene: Scene ${scene.number}. Scene ${scene.number}. Analysis current`)
+  })
+  it('the canvas draws each node\'s name through displayLabel', () => {
+    const src = readFileSync(join(import.meta.dirname, '../../..', 'components/svelte/lib/atlas/pixi-atlas.js'), 'utf8')
+    expect(src).toMatch(/compactLabel\(displayLabel\(r\.node\)/)
+    expect(src).toMatch(/text: displayLabel\(node\),/)
+    expect(src).not.toMatch(/\bnode\.label\b/)
+  })
+})

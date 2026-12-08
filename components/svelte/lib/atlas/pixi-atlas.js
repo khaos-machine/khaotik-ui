@@ -8,7 +8,7 @@ import { Viewport } from 'pixi-viewport'
 import { texture, iconFont, onTap, createLabelFitter } from './drawing.js'
 import { drawEdges, focusConnection } from './edges.js'
 import { keepLabels } from './layout.js'
-import { nodeSize, tones, edgeKey, kindHues, kindTint, outline, nodeTitle, sceneCountCaption } from './appearance.js'
+import { nodeSize, tones, edgeKey, kindHues, kindTint, outline, nodeTitle, sceneCountCaption, displayLabel } from './appearance.js'
 
 /** App-owned WebGL renderer. All story facts come from the canonical engine read. */
 export async function createAtlas(element, callbacks) {
@@ -253,7 +253,7 @@ export async function createAtlas(element, callbacks) {
       r.label.style.wordWrap = false
       const maxLines =
         r.node.rowHeight && (r.node.rowHeight - r.radius * 2) * scale - 10 < 32 ? 1 : 2
-      r.label.text = compactLabel(r.node.label, width, r.label.style.fontWeight, maxLines)
+      r.label.text = compactLabel(displayLabel(r.node), width, r.label.style.fontWeight, maxLines)
       r.label.scale.set(1 / scale)
       r.label.position.set(0, r.radius + 10 / scale)
       r.count.visible = r.label.visible && scene.graph.contribution
@@ -356,7 +356,7 @@ export async function createAtlas(element, callbacks) {
     icon.anchor.set(0.5)
     icon.alpha = 0.85
     const label = new Text({
-      text: node.label,
+      text: displayLabel(node),
       style: {
         fontFamily: 'system-ui',
         fontSize: 12,
