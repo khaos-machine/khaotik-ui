@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
+import { flushSync } from 'svelte'
 import { render, screen, fireEvent } from '@testing-library/svelte'
 import ScreenplayText from '@khaos-machine/khaotik-ui/components/svelte/ScreenplayText.svelte'
 
@@ -37,6 +38,26 @@ describe('ScreenplayText', () => {
     expect(onselect).toHaveBeenLastCalledWith('slug_1')
     await fireEvent.keyDown(list, { key: 'End' })
     expect(onselect).toHaveBeenLastCalledWith('tr_1')
+  })
+
+  it('an arrow key moves focus to the line it asks for', async () => {
+    render(ScreenplayText, { props: { elements, label: 'Scene 48', selected: 'act_1' } })
+    await fireEvent.keyDown(screen.getByRole('listbox', { name: 'Scene 48' }), { key: 'ArrowDown' })
+    expect(screen.getByRole('option', { name: 'DESMOND' })).toHaveFocus()
+  })
+
+  // #75: `bind:this={lines[i]}` into a plain array made Svelte warn
+  // `binding_property_non_reactive` once per line, in every consumer's dev console.
+  it('renders without a non-reactive binding warning', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      render(ScreenplayText, { props: { elements, selected: 'act_1' } })
+      flushSync()
+      const warned = warn.mock.calls.map((args) => args.join(' ')).filter((m) => m.includes('binding_property_non_reactive'))
+      expect(warned).toEqual([])
+    } finally {
+      warn.mockRestore()
+    }
   })
 
   it('a click emits the element id', async () => {

@@ -30,7 +30,7 @@
 
   let draft = $state('')
   /** @type {HTMLButtonElement[]} */
-  const buttons = []
+  const buttons = $state([])
 
   /** @param {KeyboardEvent} e */
   function inputKey(e) {
