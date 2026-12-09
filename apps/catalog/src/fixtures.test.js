@@ -415,12 +415,13 @@ describe('a view that changes with the setup path shows each state', () => {
   })
 
   // B1 (#78): the scene table's examples are Khaos Engine's scene Rows. Every Row carries
-  // `textLines`, so no example needs a row with a count removed (the #77 illustrative example is
-  // gone): each captured row renders its `textLines` under Lines, and a blank Words cell (D96).
-  it("renders every Engine scene row's textLines under Lines, and a blank Words cell, in the captured SceneTable example", () => {
+  // `lines` and `characters`, so no example needs a row with a count removed (the #77 illustrative
+  // example is gone): each captured row renders its `lines` under Lines (#122, Q2) and its
+  // `characters` under Speakers (#123), and there is no Words column (#121, Q1).
+  it("renders every Engine scene row's lines under Lines and characters under Speakers, and no Words column, in the captured SceneTable example", () => {
     const rows = engineScenes.scenes
     expect(rows.length).toBeGreaterThan(0)
-    expect(rows.every((r) => typeof r.textLines === 'number')).toBe(true)
+    expect(rows.every((r) => typeof r.lines === 'number' && typeof r.characters === 'number')).toBe(true)
     const table = fixtures.find((f) => f.name === 'SceneTable')
     expect(table.examples.map((e) => e.label).filter((l) => l.includes('illustrative') && /word|line/i.test(l))).toEqual([])
     const { props } = table.examples.find((e) => e.label === 'Scenes and standings (captured)')
@@ -434,12 +435,14 @@ describe('a view that changes with the setup path shows each state', () => {
     }
     const headers = screen.getAllByRole('columnheader').map((h) => h.textContent?.trim() ?? '')
     const at = (label) => headers.findIndex((h) => h.startsWith(label))
+    expect(headers).not.toContain('Words')
+    expect(at('Speakers')).toBeGreaterThan(-1)
     const body = screen.getAllByRole('row').map((r) => within(r).queryAllByRole('gridcell').map((c) => c.textContent?.trim() ?? '')).filter((c) => c.length)
     expect(body).toHaveLength(rows.length)
     for (const cells of body) {
       const row = rows[Number(cells[at('#')]) - 1]
-      expect(cells[at('Lines')], row?.id).toBe(String(row?.textLines))
-      expect(cells[at('Words')], row?.id).toBe('')
+      expect(cells[at('Lines')], row?.id).toBe(String(row?.lines))
+      expect(cells[at('Speakers')], row?.id).toBe(String(row?.characters))
     }
   })
 

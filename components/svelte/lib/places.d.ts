@@ -19,12 +19,11 @@
  * @property {string} [version] The story version read.
  */
 /**
+ * One Places table row, from Khaos Engine's `GET /v0/stories/{id}/locations` Row (Engine 0.11.2).
  * @typedef {Object} PlaceRow
  * @property {string} id
  * @property {string} name
  * @property {number | null} scenes The scenes set there; null when Engine sent no count. Never invented.
- * @property {number | null} pages Null: Engine measures no page count, so the cell is blank (D96).
- * @property {number | null} named Null: Engine sends no count of the scenes that only name the place, so the cell is blank (D96).
  * @property {string} origin '': Engine's Row carries no origin.
  */
 /** @param {readonly PlaceRecord[]} places @returns {PlaceRow[]} */
@@ -160,6 +159,9 @@ export type PlaceItem = {
      */
     version?: string;
 };
+/**
+ * One Places table row, from Khaos Engine's `GET /v0/stories/{id}/locations` Row (Engine 0.11.2).
+ */
 export type PlaceRow = {
     id: string;
     name: string;
@@ -167,14 +169,6 @@ export type PlaceRow = {
      * The scenes set there; null when Engine sent no count. Never invented.
      */
     scenes: number | null;
-    /**
-     * Null: Engine measures no page count, so the cell is blank (D96).
-     */
-    pages: number | null;
-    /**
-     * Null: Engine sends no count of the scenes that only name the place, so the cell is blank (D96).
-     */
-    named: number | null;
     /**
      * '': Engine's Row carries no origin.
      */

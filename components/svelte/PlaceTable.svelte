@@ -1,7 +1,7 @@
 <script>
-  // Places, as a table: Name, Scenes, Pages, Named, and Analysis, the engine's standing:
-  // current, stale, or nothing when there is none. The rows are Khaos Engine's location Rows: Sc is
-  // the Row's `scenes`. Pages and Named stay blank, because Engine sends neither count (D96).
+  // Places, as a table: Name, Scenes and Analysis, the engine's standing: current, stale, or
+  // nothing when there is none. The rows are Khaos Engine's location Rows: Sc is the Row's
+  // `scenes`. Engine sends no page count and no named-only count, so neither has a column.
   // Moved from Khaos App (catalog app-coverage plan, T4).
   import DataTable from './DataTable.svelte'
   import RenderMark from './RenderMark.svelte'
@@ -30,8 +30,6 @@
   const columns = [
     { key: 'name', label: 'Name', width: 'minmax(160px, 1fr)', value: (/** @type {PlaceRow} */ r) => r.name },
     { key: 'scenes', label: 'Sc', width: '44px', align: /** @type {const} */ ('end'), value: (/** @type {PlaceRow} */ r) => r.scenes },
-    { key: 'pages', label: 'Pages', width: '56px', align: /** @type {const} */ ('end'), value: (/** @type {PlaceRow} */ r) => r.pages },
-    { key: 'named', label: 'Named', width: '56px', align: /** @type {const} */ ('end'), value: (/** @type {PlaceRow} */ r) => r.named },
     { key: 'analysis', label: 'An', width: '36px', value: (/** @type {PlaceRow} */ r) => mark(r.id) ?? '', cell: analysisCell },
   ]
 </script>

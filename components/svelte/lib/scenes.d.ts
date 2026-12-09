@@ -1,14 +1,14 @@
 /**
- * A scene's row: Khaos Engine's `GET /v0/stories/{id}/scenes` Row (Engine 0.11.1), as sent. The
- * table reads `id`, `index`, `heading` and `textLines`.
+ * A scene's row: Khaos Engine's `GET /v0/stories/{id}/scenes` Row (Engine 0.11.2), as sent. The
+ * table reads `id`, `index`, `heading`, `characters` and `lines`.
  * @typedef {Object} SceneRecord
  * @property {string} id
  * @property {number} [index] 0-based place in the story.
  * @property {string} [heading] The scene heading, as written.
  * @property {string | null} [locationId] Null when the heading names no known location.
- * @property {number} [characters] Engine's count of the scene's speakers. Not shown.
- * @property {number} [lines] Engine's count of the scene's dialogue lines. Not shown: Lines means text lines.
- * @property {number} [textLines] The scene's source text lines, its heading included: the Lines column.
+ * @property {number} [characters] Engine's count of the scene's speakers: the Speakers column.
+ * @property {number} [lines] Engine's count of the scene's spoken lines: the Lines column.
+ * @property {number} [textLines] The scene's source text lines, its heading included: the inspector's "Text lines".
  * @property {unknown} [extraction]
  */
 /**
@@ -51,7 +51,7 @@
  * @property {number} textLines The scene's source text lines, its heading included.
  */
 /**
- * One Scenes table row.
+ * One Scenes table row, from Khaos Engine's `GET /v0/stories/{id}/scenes` Row (Engine 0.11.2).
  * @typedef {Object} SceneRow
  * @property {string} id
  * @property {number | null} n The scene's 1-based number; null when the engine sent no index. Never invented.
@@ -59,8 +59,8 @@
  * @property {string} title The title the scene's analysis gave it; '' when it has none.
  * @property {string} setting
  * @property {string} time
- * @property {number | null} words The scene's word count; null when the engine sent none. Never invented.
- * @property {number | null} lines The scene's text-line count; null when the engine sent none. Never invented.
+ * @property {number | null} speakers The scene's speaker count, the Row's `characters`; null when the engine sent none. Never invented.
+ * @property {number | null} lines The scene's spoken-line count, the Row's `lines`; null when the engine sent none. Never invented.
  * @property {'ready' | null} read The Read column's mark: ready once the scene has a read; absent, never "missing", before.
  * @property {number} reads
  * @property {number} takes
@@ -114,8 +114,8 @@ export function sceneDialogueBars(scene: SceneItem): {
     id: string;
 }[];
 /**
- * A scene's row: Khaos Engine's `GET /v0/stories/{id}/scenes` Row (Engine 0.11.1), as sent. The
- * table reads `id`, `index`, `heading` and `textLines`.
+ * A scene's row: Khaos Engine's `GET /v0/stories/{id}/scenes` Row (Engine 0.11.2), as sent. The
+ * table reads `id`, `index`, `heading`, `characters` and `lines`.
  */
 export type SceneRecord = {
     id: string;
@@ -132,15 +132,15 @@ export type SceneRecord = {
      */
     locationId?: string | null;
     /**
-     * Engine's count of the scene's speakers. Not shown.
+     * Engine's count of the scene's speakers: the Speakers column.
      */
     characters?: number;
     /**
-     * Engine's count of the scene's dialogue lines. Not shown: Lines means text lines.
+     * Engine's count of the scene's spoken lines: the Lines column.
      */
     lines?: number;
     /**
-     * The scene's source text lines, its heading included: the Lines column.
+     * The scene's source text lines, its heading included: the inspector's "Text lines".
      */
     textLines?: number;
     extraction?: unknown;
@@ -234,7 +234,7 @@ export type SceneItem = {
     textLines: number;
 };
 /**
- * One Scenes table row.
+ * One Scenes table row, from Khaos Engine's `GET /v0/stories/{id}/scenes` Row (Engine 0.11.2).
  */
 export type SceneRow = {
     id: string;
@@ -250,11 +250,11 @@ export type SceneRow = {
     setting: string;
     time: string;
     /**
-     * The scene's word count; null when the engine sent none. Never invented.
+     * The scene's speaker count, the Row's `characters`; null when the engine sent none. Never invented.
      */
-    words: number | null;
+    speakers: number | null;
     /**
-     * The scene's text-line count; null when the engine sent none. Never invented.
+     * The scene's spoken-line count, the Row's `lines`; null when the engine sent none. Never invented.
      */
     lines: number | null;
     /**

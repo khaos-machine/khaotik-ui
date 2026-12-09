@@ -17,26 +17,47 @@ describe("sceneRows reads Engine's scene rows", () => {
     expect(rows.length).toBeGreaterThan(0)
     expect(titled.length).toBeGreaterThan(0)
     expect(scenesRead.paths.size).toBeGreaterThan(0)
+    // #123 and #122: Speakers reads the Row's `characters`, and Lines its `lines`.
+    expect([...scenesRead.paths]).toEqual(expect.arrayContaining(['characters', 'lines']))
     expect([...analysisRead.paths]).toContain('sceneId')
     expect(missingPaths(rows, scenesRead.paths, 'scenes.scenes[]', ENGINE_OPTIONAL)).toEqual([])
     expect(missingPaths(titled, analysisRead.paths, 'analysis.scenes[]', ENGINE_OPTIONAL)).toEqual([])
   })
 
-  it('Lines shows textLines for every captured row', () => {
+  // #122, Q2 "Spoken lines": Lines is the Row's `lines`, Engine's count of spoken lines.
+  it("Lines is the Row's spoken lines for every captured row", () => {
     const shown = sceneRows(rows, titled)
-    expect(shown.map((r) => r.lines)).toEqual(rows.map((r) => r.textLines))
+    expect(shown.map((r) => r.lines)).toEqual(rows.map((r) => r.lines))
     expect(shown.every((r) => typeof r.lines === 'number')).toBe(true)
   })
 
-  it('Words is blank for every captured row', () => {
-    expect(sceneRows(rows, titled).every((r) => r.words === null)).toBe(true)
+  // #122: the Row's `lines` is the same measure as the item's "Who speaks": the sum of its speakers' lines.
+  it("Lines equals the sum of the scene item's speaker lines, for every captured item", () => {
+    const shown = new Map(sceneRows(rows, titled).map((r) => [r.id, r.lines]))
+    expect(sceneItems.length).toBeGreaterThan(0)
+    for (const item of sceneItems) {
+      expect(shown.has(item.id), item.id).toBe(true)
+      expect(shown.get(item.id), item.id).toBe(sceneDialogueBars(item).reduce((sum, b) => sum + b.value, 0))
+    }
   })
 
-  // OQ-B: Engine's `lines` sums the scene's dialogue lines; Lines means text lines.
-  it("never shows Engine's dialogue lines under Lines", () => {
+  // #123: Speakers is the Row's `characters`, Engine's count of the scene's speakers.
+  it("Speakers is the Row's characters for every captured row", () => {
+    const shown = sceneRows(rows, titled)
+    expect(shown.map((r) => r.speakers)).toEqual(rows.map((r) => r.characters))
+    expect(shown.every((r) => typeof r.speakers === 'number')).toBe(true)
+  })
+
+  // #121, Q1 "Drop never-sent columns": Engine sends no word count, so the row has no `words`.
+  it('carries no words key on any captured row', () => {
+    for (const r of sceneRows(rows, titled)) expect(r, r.id).not.toHaveProperty('words')
+  })
+
+  // Q2 supersedes OQ-B: Lines is Engine's spoken lines, never the text lines.
+  it("shows Engine's spoken lines under Lines, never its text lines", () => {
     const [row] = sceneRows([{ id: 'scene_x', index: 0, heading: 'INT. ROOM - DAY', locationId: null, characters: 2, lines: 12, textLines: 30, extraction: 'partial' }])
-    expect(row?.lines).not.toBe(12)
-    expect(row?.lines).toBe(30)
+    expect(row?.lines).not.toBe(30)
+    expect(row?.lines).toBe(12)
   })
 
   it("carries the heading, and the analysis title of the row whose sceneId is the scene's id", () => {
@@ -78,7 +99,8 @@ describe('the scene rows', () => {
   it('numbers every scene from 1 and keeps all 57 of B4P addressable', () => {
     const rows = sceneRows(Array.from({ length: 57 }, (_, i) => scene(i)))
     expect(rows).toHaveLength(57)
-    expect(rows[0]).toMatchObject({ id: 'scn_0', n: 1, slugline: 'INT. ROOM 0 - DAY', words: null, lines: 0 })
+    expect(rows[0]).toMatchObject({ id: 'scn_0', n: 1, slugline: 'INT. ROOM 0 - DAY', speakers: 0, lines: 0 })
+    expect(rows[0]).not.toHaveProperty('words')
     expect(rows[56]?.n).toBe(57)
   })
 
@@ -94,13 +116,19 @@ describe('the scene rows', () => {
   })
 
   // #77, D75: a count the engine did not send is unknown, not zero. A real 0 stays 0.
-  it('keeps an absent text-line count null rather than inventing 0', () => {
-    const { textLines: _l, ...uncounted } = scene(3)
-    expect(sceneRows([uncounted])[0]).toMatchObject({ words: null, lines: null })
+  it('keeps an absent spoken-line count null rather than inventing 0', () => {
+    const { lines: _l, ...uncounted } = scene(3)
+    expect(sceneRows([uncounted])[0]?.lines).toBeNull()
   })
 
-  it('keeps a real zero text-line count as 0', () => {
-    expect(sceneRows([scene(4, { textLines: 0 })])[0]).toMatchObject({ words: null, lines: 0 })
+  it('keeps a real zero spoken-line count as 0', () => {
+    expect(sceneRows([scene(4, { lines: 0 })])[0]?.lines).toBe(0)
+  })
+
+  it('keeps an absent speaker count null rather than inventing 0, and a real 0 as 0', () => {
+    const { characters: _c, ...uncounted } = scene(5)
+    expect(sceneRows([uncounted])[0]?.speakers).toBeNull()
+    expect(sceneRows([scene(6, { characters: 0 })])[0]?.speakers).toBe(0)
   })
 })
 
