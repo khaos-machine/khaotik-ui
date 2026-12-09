@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/svelte'
 import { createRawSnippet } from 'svelte'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import PropertyRow from '@khaos-machine/khaotik-ui/components/svelte/PropertyRow.svelte'
 import InspectorSection from '@khaos-machine/khaotik-ui/components/svelte/InspectorSection.svelte'
 
@@ -19,13 +21,29 @@ describe('PropertyRow', () => {
     expect(screen.getByRole('group', { name: 'Scene' })).toHaveAccessibleDescription(LONG)
   })
 
-  it('a long label truncates on one line and its full text is its tooltip (#130)', () => {
+  it('a long label\'s full text is its tooltip and stays the row\'s accessible name (#130)', () => {
     const name = 'stunning diamond engagement ring'
     render(PropertyRow, { props: { label: name, value: 1 } })
     const label = screen.getByText(name)
     expect(label).toHaveClass('prop__label')
     expect(label).toHaveAttribute('title', name)
     expect(screen.getByRole('group', { name })).toBeInTheDocument()
+  })
+
+  it('the label truncates on one line with an ellipsis (#130)', () => {
+    // A source read, not a render: jsdom resolves no stylesheets, so a rendered
+    // assertion passes whether these rules exist or not (RULES.md, "Testing and
+    // delivery"). Comments are stripped first in case one names a property under test.
+    const source = readFileSync(
+      join(import.meta.dirname, '../../../..', 'components/svelte/PropertyRow.svelte'),
+      'utf8',
+    )
+    const m = source.match(/\.prop__label\s*\{([^}]*)\}/)
+    const body = (m ? m[1] : '').replace(/\/\*[\s\S]*?\*\//g, '')
+
+    expect(body).toMatch(/white-space:\s*nowrap/)
+    expect(body).toMatch(/overflow:\s*hidden/)
+    expect(body).toMatch(/text-overflow:\s*ellipsis/)
   })
 
   it('the label keeps its tooltip when a control takes the value\'s place (#130)', () => {
