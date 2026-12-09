@@ -120,6 +120,17 @@ describe('check-catalog-coverage gate', () => {
 
   // --- an absent declaration is a GAP, not a crash ---
 
+  // A snippet item (`{ component: X, props }`) renders X inside another fixture; it is not X's
+  // registry entry. Step 5 of #87 put `{ component: Icon, … }` in a Shell example, and the gate
+  // read that as Icon's coverage.
+  it('does not count a component that appears only as a snippet item', () => {
+    const { status, output } = runGateOn({
+      fixtures: (s) => s.replace(/component: StatusPill,/g, 'component: StatusPillGONE,') + '\nconst probe = [{ component: StatusPill, props: {} }]\n',
+    })
+    expect(status, `expected a named gap (1), got ${status} with: ${output}`).toBe(1)
+    expect(output).toContain('StatusPill')
+  })
+
   it('reports a named gap when the `plays:` declarations are removed', () => {
     const { status, output } = runGateOn({
       fixtures: (s) => s.replace(/plays: \[[^\]]*\],?/gs, ''),
