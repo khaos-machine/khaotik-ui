@@ -8,7 +8,7 @@ export const NARRATOR = '@narrator'
 
 /**
  * A character Row of Khaos Engine's `GET /v0/stories/{id}/characters` (`.characters[]`), Engine
- * 0.11.1. A count Engine did not send is blank, never 0 (D96).
+ * 0.11.2. A count Engine did not send is blank, never 0 (D96).
  * @typedef {Object} CharacterRecord
  * @property {string} id
  * @property {string} name
@@ -27,7 +27,7 @@ export const NARRATOR = '@narrator'
 
 /**
  * A character item of Khaos Engine's `GET /v0/stories/{id}/characters/{characterId}`, Engine
- * 0.11.1: the fields the inspector and the detail read.
+ * 0.11.2: the fields the inspector and the detail read.
  * @typedef {Object} CharacterItem
  * @property {string} id
  * @property {string} name
@@ -35,6 +35,7 @@ export const NARRATOR = '@narrator'
  * @property {readonly SceneRef[]} [scenes] The scenes the character is in or named in.
  * @property {string} [origin] Who asserted the character: `parsed` or `person`.
  * @property {readonly string[]} [aliases]
+ * @property {readonly { id: string, name: string }[]} [absorbed] The characters merged into this one, in Engine's order.
  * @property {Record<string, unknown> | null} [graph_context] Who and where the character shares scenes with, as Engine measured it.
  */
 
@@ -53,6 +54,7 @@ export const NARRATOR = '@narrator'
  * @property {string} name
  * @property {number | null} lines Blank (null) when Engine sent no count.
  * @property {number | null} scenes The scenes it is in or named in; blank (null) when Engine sent no count.
+ * @property {string} [origin] Who asserted the character, as the Row sends it; '' when it sends none.
  * @property {string} cast The cast voice's name, "Not cast", or '' while the castings are unread.
  */
 
@@ -74,6 +76,7 @@ export function characterRows(characters, castings) {
       name: c.name,
       lines: typeof c.lines === 'number' ? c.lines : null,
       scenes: typeof c.scenes === 'number' ? c.scenes : null,
+      origin: c.origin ?? '',
       cast: castings === null ? '' : cast ? cast.voiceProfileName || cast.voiceProfileId : 'Not cast',
     }
   })
@@ -85,7 +88,8 @@ const sceneCount = (n) => (n === 1 ? '1 scene' : `${n} scenes`)
 /**
  * A character's Identity stats, as the inspector lists them; the detail repeats none. Scenes are
  * Engine's own list's length, labelled "In or named in" because Engine counts the scenes that
- * only name the character too. A row Engine sent nothing for is left out.
+ * only name the character too. "Merged in" names the characters merged into this one, as sent
+ * and in Engine's order. A row Engine sent nothing for, or an empty `absorbed`, is left out.
  * @param {CharacterItem} c
  * @returns {[string, string][]}
  */
@@ -94,14 +98,20 @@ export function characterIdentity(c) {
   const rows = []
   if (typeof c.lines === 'number') rows.push(['Lines', String(c.lines)])
   if (Array.isArray(c.scenes)) rows.push(['In or named in', sceneCount(c.scenes.length)])
+  if (Array.isArray(c.absorbed) && c.absorbed.length) rows.push(['Merged in', c.absorbed.map((a) => a.name).join(', ')])
   return rows
 }
 
 /** @type {Record<string, string>} */
-const ORIGIN_LABELS = { parsed: 'Screenplay', person: 'Person' }
+const ORIGIN_LABELS = { parsed: 'From the script', person: 'Added in review' }
 
-/** Who asserted a name, as the inspector's source column says it: `parsed` is Screenplay, `person` is Person, anything else as sent. @param {string | undefined} origin */
-export const originLabel = (origin) => (origin ? (ORIGIN_LABELS[origin] ?? origin) : '')
+/**
+ * Who asserted a name, in words: `parsed` is "From the script", `person` is "Added in review".
+ * Any other value is returned as sent, `toString` included, since the lookup reads own keys only;
+ * absent is ''.
+ * @param {string | undefined} origin
+ */
+export const originLabel = (origin) => (origin ? (Object.hasOwn(ORIGIN_LABELS, origin) ? ORIGIN_LABELS[origin] : origin) : '')
 
 /**
  * A voice the character can be cast to.

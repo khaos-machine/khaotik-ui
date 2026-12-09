@@ -33,6 +33,16 @@ current pin.
 
 - **Each object's mention count** (#124, D112). Each object is one row: its name, then "1 mention" or "N mentions", in
   Engine's order. An object the item sends no `mentions` for shows no count, never 0; a sent 0 reads "0 mentions".
+## [0.205.0] — 2026-12-08
+
+### Changed
+
+- **`originLabel` says a character's origin in Alpine's words** (#125, D111): `parsed` is "From the script" and `person` is "Added in review", where they were "Screenplay" and "Person". Any other value is still shown as sent, and the lookup now reads own keys only, so `originLabel('toString')` returns `'toString'`, not a function. The words show in `CharacterSide`'s and `IdentitySide`'s Name row.
+
+### Added
+
+- **`CharacterTable`: a Found column** (#129, D111), after "In or named in" and before Voice, 140px: who found each character, from the Row's `origin`. The pinned Narrator row's cell is blank. `CharacterRow` gains `origin`.
+- **`CharacterSide`: a "Merged in" row in Identity** (#126, D111), drawn by `characterIdentity` when the item's `absorbed` is a non-empty array: the merged characters' names, as sent, in Engine's order, joined with ", ". `CharacterItem` gains `absorbed`.
 
 ## [0.204.0] — 2026-12-08
 

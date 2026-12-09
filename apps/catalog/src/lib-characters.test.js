@@ -77,6 +77,8 @@ describe("the Characters helpers read only keys Engine's characters hold", () =>
     // The empty-input guard: a run over nothing records nothing and would pass vacuously.
     expect(rows.length).toBeGreaterThan(0)
     expect(paths.size).toBeGreaterThan(0)
+    // #129: the Found column reads the Row's `origin`.
+    expect(paths).toContain('origin')
     expect(missingPaths(rows, paths, 'characters.characters[]', ENGINE_OPTIONAL)).toEqual([])
   })
 
@@ -90,6 +92,8 @@ describe("the Characters helpers read only keys Engine's characters hold", () =>
     }
     expect(items.length).toBeGreaterThan(0)
     expect(paths).toContain('graph_context.co_characters[].frequency')
+    // #126: "Merged in" reads the item's `absorbed`.
+    expect(paths).toContain('absorbed')
     expect(missingPaths(items, paths, 'character-items[]', ENGINE_OPTIONAL)).toEqual([])
   })
 
@@ -129,6 +133,15 @@ describe("the table rows take Engine's Rows", () => {
     expect(row?.scenes).toBeNull()
   })
 
+  // #129: the Found column's value.
+  it("carry each captured Row's origin, and '' for a Row that sends none", () => {
+    expect(characterRows(rows, null).map((r) => r.origin)).toEqual(rows.map((r) => r.origin))
+    expect(rows.every((r) => r.origin === 'parsed')).toBe(true)
+    // ILLUSTRATIVE (D62, as D74 widened it): a captured Row with `origin: 'person'`; the capture has none.
+    expect(characterRows([{ ...madisonRow, origin: 'person' }], null)[0]?.origin).toBe('person')
+    expect(characterRows([{ id: 'c1', name: 'GUARD' }], null)[0]?.origin).toBe('')
+  })
+
   it('carry the cast voice, and say when a character is not cast', () => {
     const castings = [{ characterId: madisonRow.id, voiceProfileId: 'v-madison', voiceProfileName: 'Madison' }]
     const shown = characterRows(rows, castings)
@@ -155,14 +168,36 @@ describe("the Identity rows take Engine's item", () => {
   it('leave out a row whose count Engine did not send', () => {
     expect(characterIdentity({ id: 'c2', name: 'GUARD' })).toEqual([])
   })
+
+  // #126, D-3: the names `absorbed` holds, as sent, in Engine's order, joined with ", ".
+  it('say "Merged in" with the absorbed names, last, only when absorbed is a non-empty array', () => {
+    // ILLUSTRATIVE (D62, as D74 widened it): Madison's captured item, its `absorbed` holding two
+    // captured characters' `{id, name}`. Every captured item's `absorbed` is empty. The pair is not
+    // in alphabetical order, so a sort of the names fails this test.
+    const absorbed = [item('JASON'), item('DESMOND')].map((c) => ({ id: c.id, name: c.name }))
+    expect(characterIdentity({ ...madison, absorbed })).toEqual([
+      ['Lines', '153'],
+      ['In or named in', '31 scenes'],
+      ['Merged in', 'JASON, DESMOND'],
+    ])
+    expect(madison.absorbed).toEqual([])
+    expect(characterIdentity(madison).map(([label]) => label)).not.toContain('Merged in')
+    const { absorbed: _absorbed, ...unsent } = madison
+    expect(characterIdentity(unsent).map(([label]) => label)).not.toContain('Merged in')
+  })
 })
 
 describe('originLabel', () => {
-  it('says parsed as Screenplay and person as Person, and any other value as sent', () => {
-    expect(originLabel('parsed')).toBe('Screenplay')
-    expect(originLabel('person')).toBe('Person')
-    expect(originLabel('authored')).toBe('authored')
-    expect(originLabel(undefined)).toBe('')
+  // #125: Alpine's words. Any other value is shown as sent, including a name Object.prototype
+  // holds (`toString`), so the lookup is own-key only.
+  it.each([
+    ['parsed', 'From the script'],
+    ['person', 'Added in review'],
+    ['other', 'other'],
+    ['toString', 'toString'],
+    [undefined, ''],
+  ])('says %s as %j', (origin, label) => {
+    expect(originLabel(origin)).toBe(label)
   })
 })
 
@@ -170,10 +205,10 @@ describe("CharacterTable draws Engine's Rows", () => {
   it('labels the scenes column "In or named in" and shows each Row\'s count under it', () => {
     renderTable({ characters: rows })
     const headers = screen.getAllByRole('columnheader').map((h) => h.textContent?.trim())
-    expect(headers).toEqual(['Name', 'Lines', 'In or named in', 'An'])
+    expect(headers).toEqual(['Name', 'Lines', 'In or named in', 'Found', 'An'])
     const body = screen.getAllByRole('row').map((r) => within(r).queryAllByRole('gridcell').map((c) => c.textContent?.trim() ?? '')).filter((c) => c.length && c[0] !== 'Narrator')
-    expect(body).toEqual(rows.map((r) => [r.name, String(r.lines), String(r.scenes), '']))
-    expect(body[0]).toEqual(['MADISON', '153', '31', ''])
+    expect(body).toEqual(rows.map((r) => [r.name, String(r.lines), String(r.scenes), 'From the script', '']))
+    expect(body[0]).toEqual(['MADISON', '153', '31', 'From the script', ''])
   })
 
   it('draws no voice column and no headshot without the host passing them', () => {
@@ -201,11 +236,11 @@ describe('CharacterTable draws what a host that reads voices and images passes',
 })
 
 describe("CharacterSide draws Engine's item", () => {
-  it('says "In or named in" in Identity, with the origin as Screenplay, and no "Named in" row', () => {
+  it('says "In or named in" in Identity, with the origin as From the script, and no "Named in" row', () => {
     render(CharacterSide, { props: { character: madison, graphContext: madison.graph_context } })
     const identity = within(screen.getByRole('region', { name: /Identity/ }))
     expect(identity.getByRole('group', { name: 'In or named in' })).toHaveTextContent('31 scenes')
-    expect(identity.getByText('Screenplay')).toBeInTheDocument()
+    expect(identity.getByText('From the script')).toBeInTheDocument()
     expect(screen.queryByText('Named in')).toBeNull()
     expect(screen.queryByText('Share')).toBeNull()
   })
@@ -309,9 +344,9 @@ describe("CharacterDetail draws Engine's item", () => {
 })
 
 describe('IdentitySide', () => {
-  it('says a parsed origin as Screenplay', () => {
+  it('says a parsed origin as From the script', () => {
     render(IdentitySide, { props: { kind: 'location', item: { id: 'loc_1', name: 'Airport', origin: 'parsed' } } })
-    expect(screen.getByText('Screenplay')).toBeInTheDocument()
+    expect(screen.getByText('From the script')).toBeInTheDocument()
     expect(screen.queryByText('parsed')).toBeNull()
   })
 })
