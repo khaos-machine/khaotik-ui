@@ -19,11 +19,12 @@
  * @property {number} lines The lines they speak in this scene.
  */
 /**
- * A place or object a scene item names, with how often.
+ * A place or object a scene item names, with how often: an entry of the `locations` or `objects`
+ * of Khaos Engine's `GET /v0/stories/{id}/scenes/{sceneId}` item (Engine 0.11.2), as sent.
  * @typedef {Object} SceneMention
  * @property {string} id
  * @property {string} name
- * @property {number} [mentions] Not shown.
+ * @property {number} [mentions] How often the scene names it. An object's count is shown in the inspector's Objects section; a place's is not.
  */
 /**
  * One event of a scene item.
@@ -157,13 +158,14 @@ export type SceneSpeaker = {
     lines: number;
 };
 /**
- * A place or object a scene item names, with how often.
+ * A place or object a scene item names, with how often: an entry of the `locations` or `objects`
+ * of Khaos Engine's `GET /v0/stories/{id}/scenes/{sceneId}` item (Engine 0.11.2), as sent.
  */
 export type SceneMention = {
     id: string;
     name: string;
     /**
-     * Not shown.
+     * How often the scene names it. An object's count is shown in the inspector's Objects section; a place's is not.
      */
     mentions?: number;
 };
@@ -293,6 +295,17 @@ export type Named = {
     name: string;
 };
 /**
+ * An object the scene names, with Engine's count of its mentions.
+ */
+export type SceneObject = {
+    id: string;
+    name: string;
+    /**
+     * The item's `mentions`, as sent; null when it sends none, never 0.
+     */
+    mentions: number | null;
+};
+/**
  * What the Scenes inspector shows of a scene besides its speakers, read from its item.
  */
 export type SceneAccount = {
@@ -317,7 +330,7 @@ export type SceneAccount = {
      */
     named: Named[];
     /**
-     * The objects the scene names.
+     * The objects the scene names, in Engine's order, each with its mentions.
      */
-    objects: Named[];
+    objects: SceneObject[];
 };
