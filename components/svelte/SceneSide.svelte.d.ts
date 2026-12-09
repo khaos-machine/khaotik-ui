@@ -5,30 +5,9 @@ type SceneSide = {
 };
 declare const SceneSide: import("svelte").Component<{
     /**
-     * The selected scene's row; null when none is selected.
+     * The selected scene: Khaos Engine's `GET /v0/stories/{id}/scenes/{sceneId}` item (Engine 0.11.1), as sent; null when none is selected. It names its own speakers, place, places and objects.
      */
-    scene?: import("./lib/scenes.js").SceneRecord | null;
-    /**
-     * The story's characters, to name who speaks and who is present.
-     */
-    characters?: readonly {
-        id: string;
-        name: string;
-    }[];
-    /**
-     * The story's places, to name the scene's location and the places it names.
-     */
-    locations?: readonly {
-        id: string;
-        name: string;
-    }[];
-    /**
-     * The story's objects.
-     */
-    objects?: readonly {
-        id: string;
-        name: string;
-    }[];
+    scene?: import("./lib/scenes.js").SceneItem | null;
     /**
      * The host's line inspector, rendered in place of everything else while a line is selected.
      */
@@ -40,30 +19,9 @@ declare const SceneSide: import("svelte").Component<{
 }, {}, "">;
 type Props = {
     /**
-     * The selected scene's row; null when none is selected.
+     * The selected scene: Khaos Engine's `GET /v0/stories/{id}/scenes/{sceneId}` item (Engine 0.11.1), as sent; null when none is selected. It names its own speakers, place, places and objects.
      */
-    scene?: import("./lib/scenes.js").SceneRecord | null;
-    /**
-     * The story's characters, to name who speaks and who is present.
-     */
-    characters?: readonly {
-        id: string;
-        name: string;
-    }[];
-    /**
-     * The story's places, to name the scene's location and the places it names.
-     */
-    locations?: readonly {
-        id: string;
-        name: string;
-    }[];
-    /**
-     * The story's objects.
-     */
-    objects?: readonly {
-        id: string;
-        name: string;
-    }[];
+    scene?: import("./lib/scenes.js").SceneItem | null;
     /**
      * The host's line inspector, rendered in place of everything else while a line is selected.
      */

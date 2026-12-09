@@ -155,11 +155,11 @@ describe('composing a document', () => {
     expect(findNode(e.latest().root, 'n1').props.scenes).toEqual({ $data: 'scenes' })
   })
 
-  it('binds a single-entity prop with an index, since SceneDetail takes a scene', async () => {
+  it('binds a single-entity prop with an index, since SceneDetail takes a scene item', async () => {
     const e = editor(doc([componentNode('@SceneDetail', { id: 'n1' })]))
     await fireEvent.click(screen.getByRole('button', { name: '@SceneDetail' }))
-    await fireEvent.change(inspector().getByRole('combobox', { name: 'Bind scene' }), { target: { value: 'data:scenes' } })
-    expect(findNode(e.latest().root, 'n1').props.scene).toEqual({ $data: 'scenes', at: 0 })
+    await fireEvent.change(inspector().getByRole('combobox', { name: 'Bind scene' }), { target: { value: 'data:scene-items' } })
+    expect(findNode(e.latest().root, 'n1').props.scene).toEqual({ $data: 'scene-items', at: 0 })
   })
 
   it('declares an input, then binds a child to it', async () => {

@@ -1,7 +1,6 @@
 /**
- * A scene's row. The table reads Khaos Engine's `GET /v0/stories/{id}/scenes` Row (Engine
- * 0.11.1): `id`, `index`, `heading`, `locationId` and `textLines`. The scene's other surfaces
- * still read the khaosd fields below the Row's until they take Engine's scene item.
+ * A scene's row: Khaos Engine's `GET /v0/stories/{id}/scenes` Row (Engine 0.11.1), as sent. The
+ * table reads `id`, `index`, `heading` and `textLines`.
  * @typedef {Object} SceneRecord
  * @property {string} id
  * @property {number} [index] 0-based place in the story.
@@ -11,13 +10,45 @@
  * @property {number} [lines] Engine's count of the scene's dialogue lines. Not shown: Lines means text lines.
  * @property {number} [textLines] The scene's source text lines, its heading included: the Lines column.
  * @property {unknown} [extraction]
- * @property {string} [slugline] khaosd's heading, read by SceneDetail.
- * @property {Readonly<Record<string, number>>} [dialogue_counts] Lines spoken, by character id.
- * @property {readonly string[]} [nonSpeaking] Characters present, with no lines.
- * @property {readonly string[]} [mentioned] Characters named, not present.
- * @property {readonly string[]} [mentionedObjects]
- * @property {readonly string[]} [mentionedLocations]
- * @property {readonly string[]} [objects] Props in the scene.
+ */
+/**
+ * One speaker of a scene item, named as Engine names them.
+ * @typedef {Object} SceneSpeaker
+ * @property {string} id
+ * @property {string} name
+ * @property {number} lines The lines they speak in this scene.
+ */
+/**
+ * A place or object a scene item names, with how often.
+ * @typedef {Object} SceneMention
+ * @property {string} id
+ * @property {string} name
+ * @property {number} [mentions] Not shown.
+ */
+/**
+ * One event of a scene item.
+ * @typedef {Object} SceneEvent
+ * @property {string} id
+ * @property {string} kind `action`, `dialogue` or `transition` in the capture; Engine also writes `lyric` and `synopsis`.
+ * @property {string} text
+ * @property {string} [characterId] A dialogue line's speaker.
+ * @property {string} [characterName]
+ * @property {string} [parenthetical]
+ */
+/**
+ * A scene: Khaos Engine's `GET /v0/stories/{id}/scenes/{sceneId}` item (Engine 0.11.1), as sent.
+ * @typedef {Object} SceneItem
+ * @property {string} id
+ * @property {number} index 0-based place in the story.
+ * @property {string} heading The scene heading, as written.
+ * @property {string} [type] `INT`, `EXT` or `INT/EXT`, as the heading writes it; absent when it writes none.
+ * @property {string} [timeOfDay] As the heading writes it; absent when it writes none.
+ * @property {{ id: string, name: string } | null} location The heading's place; null when it names none.
+ * @property {readonly SceneSpeaker[]} characters Who speaks, in order of first line.
+ * @property {readonly SceneMention[]} locations The places the scene names.
+ * @property {readonly SceneMention[]} objects The objects the scene names. Engine does not split present from mentioned.
+ * @property {readonly SceneEvent[]} events The scene's events, in order.
+ * @property {number} textLines The scene's source text lines, its heading included.
  */
 /**
  * One Scenes table row.
@@ -49,79 +80,42 @@
  */
 export function sceneRows(scenes: readonly SceneRecord[], analyses?: readonly SceneAnalysisRow[]): SceneRow[];
 /**
- * One event of a composition segment, as khaosd serves it.
- * @typedef {Object} CompositionEvent
- * @property {string} elementId
- * @property {string} elementType
- * @property {string} [text]
- * @property {string} [characterId]
- * @property {string} [characterName]
- * @property {string} [parenthetical]
- */
-/**
- * A composition segment (`/api/dashboard/composition`): a scene, or a section of one.
- * @typedef {Object} CompositionSegment
- * @property {string} kind `scene` or `section`.
- * @property {string} [sceneId]
- * @property {string} [sectionId]
- * @property {string} label The slugline or the section's name.
- * @property {readonly CompositionEvent[]} events
- */
-/**
  * One line of a scene's text, in ScreenplayText's element shape.
  * @typedef {Object} ScreenplayLine
  * @property {string} id
  * @property {string} kind
  * @property {string} text
- * @property {string} [characterId] The speaker of a dialogue line, as the composition names them.
+ * @property {string} [characterId] The speaker of a dialogue line, as the item names them.
  */
 /**
- * A scene's text from its composition segment: the slugline, then each element as written,
- * with the speaker's cue and the parenthetical before a line of dialogue. The ids are the
- * engine's element ids (cue and parenthetical lines are suffixed), so selecting a line names a
- * real element.
- * @param {CompositionSegment} segment
+ * A scene's text from its item: the heading, then each event as written, with the speaker's cue
+ * and the parenthetical before a line of dialogue. The ids are Engine's event ids (cue and
+ * parenthetical lines are suffixed), so selecting a line names a real event.
+ * @param {SceneItem} scene
  * @returns {ScreenplayLine[]}
  */
-export function screenplayElements(segment: CompositionSegment): ScreenplayLine[];
-/** @typedef {{ id: string, name: string }} Named */
+export function screenplayElements(scene: SceneItem): ScreenplayLine[];
 /**
- * What a scene holds besides its speakers, joined from the ids its row serves (RFC 0102).
- * @typedef {Object} SceneAccount
- * @property {string | null} location The location's name; null when the row names none.
- * @property {Named[]} nonSpeaking Present, no lines.
- * @property {Named[]} mentioned Named, not present.
- * @property {Named[]} named Objects, then places, named but not in the action.
- * @property {Named[]} objects Props in the scene.
- */
-/**
- * The scene's accounts, joined from the lists the host holds. An id the lists do not hold is
- * dropped: the join is the host's, the fact the engine's.
- * @param {SceneRecord} scene
- * @param {{ characters: readonly Named[], locations: readonly Named[], objects: readonly Named[] }} lists
+ * The scene's accounts, read from its item as sent. Engine sends no silent or mentioned
+ * characters and no word count, so none is shown.
+ * @param {SceneItem} scene
  * @returns {SceneAccount}
  */
-export function sceneAccount(scene: SceneRecord, lists: {
-    characters: readonly Named[];
-    locations: readonly Named[];
-    objects: readonly Named[];
-}): SceneAccount;
+export function sceneAccount(scene: SceneItem): SceneAccount;
 /**
- * Who speaks in one scene and how many lines each has, most-first. The counts are the engine's
- * `dialogue_counts`, keyed by character id; a character the list does not hold keeps its id.
- * @param {SceneRecord} scene
- * @param {readonly Named[]} characters
+ * Who speaks in one scene and how many lines each has, most-first: the item's `characters`, as
+ * Engine names and counts them. A speaker Engine sent no name for keeps its id.
+ * @param {SceneItem} scene
  * @returns {{ label: string, value: number, id: string }[]}
  */
-export function sceneDialogueBars(scene: SceneRecord, characters: readonly Named[]): {
+export function sceneDialogueBars(scene: SceneItem): {
     label: string;
     value: number;
     id: string;
 }[];
 /**
- * A scene's row. The table reads Khaos Engine's `GET /v0/stories/{id}/scenes` Row (Engine
- * 0.11.1): `id`, `index`, `heading`, `locationId` and `textLines`. The scene's other surfaces
- * still read the khaosd fields below the Row's until they take Engine's scene item.
+ * A scene's row: Khaos Engine's `GET /v0/stories/{id}/scenes` Row (Engine 0.11.1), as sent. The
+ * table reads `id`, `index`, `heading` and `textLines`.
  */
 export type SceneRecord = {
     id: string;
@@ -150,28 +144,94 @@ export type SceneRecord = {
      */
     textLines?: number;
     extraction?: unknown;
+};
+/**
+ * One speaker of a scene item, named as Engine names them.
+ */
+export type SceneSpeaker = {
+    id: string;
+    name: string;
     /**
-     * khaosd's heading, read by SceneDetail.
+     * The lines they speak in this scene.
      */
-    slugline?: string;
+    lines: number;
+};
+/**
+ * A place or object a scene item names, with how often.
+ */
+export type SceneMention = {
+    id: string;
+    name: string;
     /**
-     * Lines spoken, by character id.
+     * Not shown.
      */
-    dialogue_counts?: Readonly<Record<string, number>>;
+    mentions?: number;
+};
+/**
+ * One event of a scene item.
+ */
+export type SceneEvent = {
+    id: string;
     /**
-     * Characters present, with no lines.
+     * `action`, `dialogue` or `transition` in the capture; Engine also writes `lyric` and `synopsis`.
      */
-    nonSpeaking?: readonly string[];
+    kind: string;
+    text: string;
     /**
-     * Characters named, not present.
+     * A dialogue line's speaker.
      */
-    mentioned?: readonly string[];
-    mentionedObjects?: readonly string[];
-    mentionedLocations?: readonly string[];
+    characterId?: string;
+    characterName?: string;
+    parenthetical?: string;
+};
+/**
+ * A scene: Khaos Engine's `GET /v0/stories/{id}/scenes/{sceneId}` item (Engine 0.11.1), as sent.
+ */
+export type SceneItem = {
+    id: string;
     /**
-     * Props in the scene.
+     * 0-based place in the story.
      */
-    objects?: readonly string[];
+    index: number;
+    /**
+     * The scene heading, as written.
+     */
+    heading: string;
+    /**
+     * `INT`, `EXT` or `INT/EXT`, as the heading writes it; absent when it writes none.
+     */
+    type?: string;
+    /**
+     * As the heading writes it; absent when it writes none.
+     */
+    timeOfDay?: string;
+    /**
+     * The heading's place; null when it names none.
+     */
+    location: {
+        id: string;
+        name: string;
+    } | null;
+    /**
+     * Who speaks, in order of first line.
+     */
+    characters: readonly SceneSpeaker[];
+    /**
+     * The places the scene names.
+     */
+    locations: readonly SceneMention[];
+    /**
+     * The objects the scene names. Engine does not split present from mentioned.
+     */
+    objects: readonly SceneMention[];
+    /**
+     * The scene's events, in order.
+     */
+    events: readonly SceneEvent[];
+    /**
+     * The scene's source text lines, its heading included.
+     */
+    textLines: number;
 };
 /**
  * One Scenes table row.
@@ -217,33 +277,6 @@ export type SceneAnalysisRow = {
     } | null;
 };
 /**
- * One event of a composition segment, as khaosd serves it.
- */
-export type CompositionEvent = {
-    elementId: string;
-    elementType: string;
-    text?: string;
-    characterId?: string;
-    characterName?: string;
-    parenthetical?: string;
-};
-/**
- * A composition segment (`/api/dashboard/composition`): a scene, or a section of one.
- */
-export type CompositionSegment = {
-    /**
-     * `scene` or `section`.
-     */
-    kind: string;
-    sceneId?: string;
-    sectionId?: string;
-    /**
-     * The slugline or the section's name.
-     */
-    label: string;
-    events: readonly CompositionEvent[];
-};
-/**
  * One line of a scene's text, in ScreenplayText's element shape.
  */
 export type ScreenplayLine = {
@@ -251,7 +284,7 @@ export type ScreenplayLine = {
     kind: string;
     text: string;
     /**
-     * The speaker of a dialogue line, as the composition names them.
+     * The speaker of a dialogue line, as the item names them.
      */
     characterId?: string;
 };
@@ -260,27 +293,31 @@ export type Named = {
     name: string;
 };
 /**
- * What a scene holds besides its speakers, joined from the ids its row serves (RFC 0102).
+ * What the Scenes inspector shows of a scene besides its speakers, read from its item.
  */
 export type SceneAccount = {
     /**
-     * The location's name; null when the row names none.
+     * The scene's 1-based number.
+     */
+    number: number;
+    /**
+     * The heading's place; null when it names none.
      */
     location: string | null;
     /**
-     * Present, no lines.
+     * The heading's type and time of day; '' when the item sends neither.
      */
-    nonSpeaking: Named[];
+    setting: string;
     /**
-     * Named, not present.
+     * The scene's text lines.
      */
-    mentioned: Named[];
+    lines: number;
     /**
-     * Objects, then places, named but not in the action.
+     * The places the scene names.
      */
     named: Named[];
     /**
-     * Props in the scene.
+     * The objects the scene names.
      */
     objects: Named[];
 };

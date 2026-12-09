@@ -33,6 +33,7 @@ import catalog from '../data/catalog.json'
 import pacing from '../data/pacing.json'
 import engineAnalysis from '../data/engine-v0/analysis.json'
 import engineScenes from '../data/engine-v0/scenes.json'
+import engineSceneItems from '../data/engine-v0/scene-items.json'
 
 /**
  * @typedef {Object} Dataset
@@ -56,6 +57,8 @@ const locationAnalyses = Object.fromEntries(engineAnalysis.places.map((p) => [p.
 /** @type {readonly Dataset[]} */
 export const DATASETS = [
   { id: 'scenes', label: 'Scenes', file: 'engine-v0/scenes.json', entity: 'SceneRecord', shape: 'collection', value: engineScenes.scenes },
+  // Each scene's item, the `scene` SceneDetail and SceneSide take (B2).
+  { id: 'scene-items', label: 'Scene items', file: 'engine-v0/scene-items.json', entity: 'SceneItem', shape: 'collection', value: engineSceneItems },
   { id: 'characters', label: 'Characters', file: 'characters.json', entity: 'Character', shape: 'collection', value: characters },
   { id: 'dialogues', label: 'Dialogue', file: 'dialogues.json', entity: 'DialogueLine', shape: 'collection', value: dialogues },
   { id: 'locations', label: 'Locations', file: 'locations.json', entity: 'Location', shape: 'collection', value: locations },

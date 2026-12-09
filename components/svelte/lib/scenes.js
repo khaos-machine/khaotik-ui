@@ -1,12 +1,10 @@
-// The Scenes destination, as data: Khaos Engine's scene rows, khaosd's scene record and
-// composition in, the table rows, the scene text and the scene's accounts out. Pure. Moved from
-// Khaos App's `src/app/scenes.ts` and `sceneDialogueBars` in `src/domain/dashboard.ts` (catalog
-// app-coverage plan, T3).
+// The Scenes destination, as data: Khaos Engine's scene rows and scene item in, the table rows,
+// the scene text and the scene's accounts out. Pure. Moved from Khaos App's `src/app/scenes.ts`
+// and `sceneDialogueBars` in `src/domain/dashboard.ts` (catalog app-coverage plan, T3).
 
 /**
- * A scene's row. The table reads Khaos Engine's `GET /v0/stories/{id}/scenes` Row (Engine
- * 0.11.1): `id`, `index`, `heading`, `locationId` and `textLines`. The scene's other surfaces
- * still read the khaosd fields below the Row's until they take Engine's scene item.
+ * A scene's row: Khaos Engine's `GET /v0/stories/{id}/scenes` Row (Engine 0.11.1), as sent. The
+ * table reads `id`, `index`, `heading` and `textLines`.
  * @typedef {Object} SceneRecord
  * @property {string} id
  * @property {number} [index] 0-based place in the story.
@@ -16,13 +14,49 @@
  * @property {number} [lines] Engine's count of the scene's dialogue lines. Not shown: Lines means text lines.
  * @property {number} [textLines] The scene's source text lines, its heading included: the Lines column.
  * @property {unknown} [extraction]
- * @property {string} [slugline] khaosd's heading, read by SceneDetail.
- * @property {Readonly<Record<string, number>>} [dialogue_counts] Lines spoken, by character id.
- * @property {readonly string[]} [nonSpeaking] Characters present, with no lines.
- * @property {readonly string[]} [mentioned] Characters named, not present.
- * @property {readonly string[]} [mentionedObjects]
- * @property {readonly string[]} [mentionedLocations]
- * @property {readonly string[]} [objects] Props in the scene.
+ */
+
+/**
+ * One speaker of a scene item, named as Engine names them.
+ * @typedef {Object} SceneSpeaker
+ * @property {string} id
+ * @property {string} name
+ * @property {number} lines The lines they speak in this scene.
+ */
+
+/**
+ * A place or object a scene item names, with how often.
+ * @typedef {Object} SceneMention
+ * @property {string} id
+ * @property {string} name
+ * @property {number} [mentions] Not shown.
+ */
+
+/**
+ * One event of a scene item.
+ * @typedef {Object} SceneEvent
+ * @property {string} id
+ * @property {string} kind `action`, `dialogue` or `transition` in the capture; Engine also writes `lyric` and `synopsis`.
+ * @property {string} text
+ * @property {string} [characterId] A dialogue line's speaker.
+ * @property {string} [characterName]
+ * @property {string} [parenthetical]
+ */
+
+/**
+ * A scene: Khaos Engine's `GET /v0/stories/{id}/scenes/{sceneId}` item (Engine 0.11.1), as sent.
+ * @typedef {Object} SceneItem
+ * @property {string} id
+ * @property {number} index 0-based place in the story.
+ * @property {string} heading The scene heading, as written.
+ * @property {string} [type] `INT`, `EXT` or `INT/EXT`, as the heading writes it; absent when it writes none.
+ * @property {string} [timeOfDay] As the heading writes it; absent when it writes none.
+ * @property {{ id: string, name: string } | null} location The heading's place; null when it names none.
+ * @property {readonly SceneSpeaker[]} characters Who speaks, in order of first line.
+ * @property {readonly SceneMention[]} locations The places the scene names.
+ * @property {readonly SceneMention[]} objects The objects the scene names. Engine does not split present from mentioned.
+ * @property {readonly SceneEvent[]} events The scene's events, in order.
+ * @property {number} textLines The scene's source text lines, its heading included.
  */
 
 /**
@@ -77,54 +111,30 @@ export function sceneRows(scenes, analyses = []) {
 }
 
 /**
- * One event of a composition segment, as khaosd serves it.
- * @typedef {Object} CompositionEvent
- * @property {string} elementId
- * @property {string} elementType
- * @property {string} [text]
- * @property {string} [characterId]
- * @property {string} [characterName]
- * @property {string} [parenthetical]
- */
-
-/**
- * A composition segment (`/api/dashboard/composition`): a scene, or a section of one.
- * @typedef {Object} CompositionSegment
- * @property {string} kind `scene` or `section`.
- * @property {string} [sceneId]
- * @property {string} [sectionId]
- * @property {string} label The slugline or the section's name.
- * @property {readonly CompositionEvent[]} events
- */
-
-/**
  * One line of a scene's text, in ScreenplayText's element shape.
  * @typedef {Object} ScreenplayLine
  * @property {string} id
  * @property {string} kind
  * @property {string} text
- * @property {string} [characterId] The speaker of a dialogue line, as the composition names them.
+ * @property {string} [characterId] The speaker of a dialogue line, as the item names them.
  */
 
 /**
- * A scene's text from its composition segment: the slugline, then each element as written,
- * with the speaker's cue and the parenthetical before a line of dialogue. The ids are the
- * engine's element ids (cue and parenthetical lines are suffixed), so selecting a line names a
- * real element.
- * @param {CompositionSegment} segment
+ * A scene's text from its item: the heading, then each event as written, with the speaker's cue
+ * and the parenthetical before a line of dialogue. The ids are Engine's event ids (cue and
+ * parenthetical lines are suffixed), so selecting a line names a real event.
+ * @param {SceneItem} scene
  * @returns {ScreenplayLine[]}
  */
-export function screenplayElements(segment) {
-  const key = segment.kind === 'scene' ? segment.sceneId : segment.sectionId
+export function screenplayElements(scene) {
   return [
-    { id: `${key}:slugline`, kind: 'slugline', text: segment.label },
-    ...segment.events.flatMap((e) => {
-      const text = e.text ?? ''
-      if (e.elementType !== 'dialogue') return [{ id: e.elementId, kind: e.elementType, text }]
+    { id: `${scene.id}:slugline`, kind: 'slugline', text: scene.heading },
+    ...scene.events.flatMap((e) => {
+      if (e.kind !== 'dialogue') return [{ id: e.id, kind: e.kind, text: e.text }]
       return [
-        ...(e.characterName ? [{ id: `${e.elementId}:cue`, kind: 'character', text: e.characterName }] : []),
-        ...(e.parenthetical ? [{ id: `${e.elementId}:paren`, kind: 'parenthetical', text: e.parenthetical }] : []),
-        { id: e.elementId, kind: 'dialogue', text, ...(e.characterId ? { characterId: e.characterId } : {}) },
+        ...(e.characterName ? [{ id: `${e.id}:cue`, kind: 'character', text: e.characterName }] : []),
+        ...(e.parenthetical ? [{ id: `${e.id}:paren`, kind: 'parenthetical', text: e.parenthetical }] : []),
+        { id: e.id, kind: 'dialogue', text: e.text, ...(e.characterId ? { characterId: e.characterId } : {}) },
       ]
     }),
   ]
@@ -133,46 +143,44 @@ export function screenplayElements(segment) {
 /** @typedef {{ id: string, name: string }} Named */
 
 /**
- * What a scene holds besides its speakers, joined from the ids its row serves (RFC 0102).
+ * What the Scenes inspector shows of a scene besides its speakers, read from its item.
  * @typedef {Object} SceneAccount
- * @property {string | null} location The location's name; null when the row names none.
- * @property {Named[]} nonSpeaking Present, no lines.
- * @property {Named[]} mentioned Named, not present.
- * @property {Named[]} named Objects, then places, named but not in the action.
- * @property {Named[]} objects Props in the scene.
+ * @property {number} number The scene's 1-based number.
+ * @property {string | null} location The heading's place; null when it names none.
+ * @property {string} setting The heading's type and time of day; '' when the item sends neither.
+ * @property {number} lines The scene's text lines.
+ * @property {Named[]} named The places the scene names.
+ * @property {Named[]} objects The objects the scene names.
  */
 
+/** @param {SceneMention} m @returns {Named} */
+const named = (m) => ({ id: m.id, name: m.name })
+
 /**
- * The scene's accounts, joined from the lists the host holds. An id the lists do not hold is
- * dropped: the join is the host's, the fact the engine's.
- * @param {SceneRecord} scene
- * @param {{ characters: readonly Named[], locations: readonly Named[], objects: readonly Named[] }} lists
+ * The scene's accounts, read from its item as sent. Engine sends no silent or mentioned
+ * characters and no word count, so none is shown.
+ * @param {SceneItem} scene
  * @returns {SceneAccount}
  */
-export function sceneAccount(scene, lists) {
-  /** @param {readonly string[] | undefined} ids @param {readonly Named[]} from */
-  const join = (ids, from) => /** @type {Named[]} */ ((ids ?? []).map((id) => from.find((x) => x.id === id)).filter(Boolean))
-  const location = scene.locationId ? (lists.locations.find((l) => l.id === scene.locationId)?.name ?? null) : null
+export function sceneAccount(scene) {
   return {
-    location,
-    nonSpeaking: join(scene.nonSpeaking, lists.characters),
-    mentioned: join(scene.mentioned, lists.characters),
-    named: [...join(scene.mentionedObjects, lists.objects), ...join(scene.mentionedLocations, lists.locations)],
-    objects: join(scene.objects, lists.objects),
+    number: scene.index + 1,
+    location: scene.location?.name || null,
+    setting: [scene.type, scene.timeOfDay].filter(Boolean).join(' · '),
+    lines: scene.textLines,
+    named: scene.locations.map(named),
+    objects: scene.objects.map(named),
   }
 }
 
 /**
- * Who speaks in one scene and how many lines each has, most-first. The counts are the engine's
- * `dialogue_counts`, keyed by character id; a character the list does not hold keeps its id.
- * @param {SceneRecord} scene
- * @param {readonly Named[]} characters
+ * Who speaks in one scene and how many lines each has, most-first: the item's `characters`, as
+ * Engine names and counts them. A speaker Engine sent no name for keeps its id.
+ * @param {SceneItem} scene
  * @returns {{ label: string, value: number, id: string }[]}
  */
-export function sceneDialogueBars(scene, characters) {
-  /** @param {string} id */
-  const label = (id) => characters.find((c) => c.id === id)?.name || id
-  return Object.entries(scene.dialogue_counts ?? {})
-    .map(([id, lines]) => ({ label: label(id), value: lines, id }))
+export function sceneDialogueBars(scene) {
+  return scene.characters
+    .map((c) => ({ label: c.name || c.id, value: c.lines, id: c.id }))
     .sort((a, b) => b.value - a.value)
 }

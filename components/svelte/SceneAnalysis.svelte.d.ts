@@ -20,11 +20,11 @@ declare const SceneAnalysis: import("svelte").Component<{
         name: string;
     }[];
     /**
-     * The scene's composition events, to quote a suggestion's evidence.
+     * The scene's events: Khaos Engine's scene item's `events` (`GET /v0/stories/{id}/scenes/{sceneId}`, Engine 0.11.1), keyed by `id`, to quote a suggestion's evidence.
      */
     events?: readonly {
-        elementId: string;
-        text?: string;
+        id: string;
+        text: string;
     }[];
     /**
      * The analysis's standing; undefined for a scene the engine has not analysed.
@@ -48,11 +48,11 @@ type Props = {
         name: string;
     }[];
     /**
-     * The scene's composition events, to quote a suggestion's evidence.
+     * The scene's events: Khaos Engine's scene item's `events` (`GET /v0/stories/{id}/scenes/{sceneId}`, Engine 0.11.1), keyed by `id`, to quote a suggestion's evidence.
      */
     events?: readonly {
-        elementId: string;
-        text?: string;
+        id: string;
+        text: string;
     }[];
     /**
      * The analysis's standing; undefined for a scene the engine has not analysed.
