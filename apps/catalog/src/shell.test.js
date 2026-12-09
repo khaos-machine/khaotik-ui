@@ -324,3 +324,55 @@ describe('the host\'s dialogs paint above every shell layer (#115)', () => {
     expect(renders[0]).toBeGreaterThan(close)
   })
 })
+
+// #87 (D-15): the host's toolbar cells. The leading cell (the way home) is first, before the title;
+// the trailing cells (the budget, the account menu) are last in the status group, after a snapshot
+// failure and its Retry, so they keep their place whether a failure shows or clears.
+describe('the host\'s toolbar cells (#87)', () => {
+  const modes = [{ value: 'overview', label: 'Overview' }, { value: 'data', label: 'Data' }]
+  const commands = [{ id: 'character.new', label: 'New Character', icon: 'user-plus' }]
+  const home = createRawSnippet(() => ({ render: () => '<a href="#/home" data-mark="home">Home</a>' }))
+  const account = mark('account')
+  const statusGroup = (container) => container.querySelector('.toolbar__status')
+  const follows = (a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING
+
+  it('draws the toolbar leading snippet in the toolbar\'s leading wrapper', () => {
+    const { container } = shell({ modes, toolbarLeading: home })
+    expect(container.querySelector('.toolbar .toolbar__leading [data-mark="home"]')).not.toBeNull()
+  })
+
+  it('puts the leading cell, the title, the presentations, the commands and the status group in that order', () => {
+    const { container } = shell({ title: 'BROKEN IN 4 PLACES', modes, commands, presentation: 'data', snapshotError: 'khaosd is not running.', toolbarLeading: home })
+    const order = [
+      container.querySelector('.toolbar__leading'),
+      screen.getByRole('heading', { name: 'BROKEN IN 4 PLACES' }),
+      container.querySelector('[data-ui-id="toolbar.workspace"]'),
+      screen.getByRole('button', { name: 'New Character' }),
+      statusGroup(container),
+    ]
+    for (const [i, el] of order.entries()) expect(el, i).not.toBeNull()
+    for (let i = 1; i < order.length; i += 1) expect(follows(order[i - 1], order[i]), i).toBeTruthy()
+  })
+
+  it('draws the failure message, Retry and the trailing cell in the status group, in that order', () => {
+    const { container } = shell({ modes, snapshotError: 'khaosd is not running.', toolbarTrailing: account })
+    const group = statusGroup(container)
+    const order = [screen.getByText('Story update failed'), screen.getByRole('button', { name: 'Retry' }), container.querySelector('[data-mark="account"]')]
+    for (const el of order) expect(group).toContainElement(el)
+    for (let i = 1; i < order.length; i += 1) expect(follows(order[i - 1], order[i]), i).toBeTruthy()
+  })
+
+  it('draws the trailing cell alone in the status group while the snapshot has not failed', () => {
+    const { container } = shell({ modes, toolbarTrailing: account })
+    const group = statusGroup(container)
+    expect(group).not.toBeNull()
+    expect(group).toContainElement(container.querySelector('[data-mark="account"]'))
+    expect(screen.queryByText('Story update failed')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+  })
+
+  it('draws no status group with neither a failure nor a trailing cell', () => {
+    const { container } = shell({ modes, toolbarLeading: home })
+    expect(statusGroup(container)).toBeNull()
+  })
+})

@@ -65,6 +65,14 @@ declare const Shell: import("svelte").Component<{
      */
     onToolbarClick?: (event: MouseEvent) => void;
     /**
+     * The toolbar's first cell, before the title: the way home.
+     */
+    toolbarLeading?: import("svelte").Snippet | undefined;
+    /**
+     * The toolbar's last cells, after a snapshot failure and its Retry: the budget and the account menu; they stay whole at phone width.
+     */
+    toolbarTrailing?: import("svelte").Snippet | undefined;
+    /**
      * Why the shared story read failed; '' when it did not.
      */
     snapshotError?: string;
@@ -307,6 +315,14 @@ type Props = {
      * A click anywhere in the toolbar row, so the host can say why a disabled command is disabled.
      */
     onToolbarClick?: (event: MouseEvent) => void;
+    /**
+     * The toolbar's first cell, before the title: the way home.
+     */
+    toolbarLeading?: import("svelte").Snippet | undefined;
+    /**
+     * The toolbar's last cells, after a snapshot failure and its Retry: the budget and the account menu; they stay whole at phone width.
+     */
+    toolbarTrailing?: import("svelte").Snippet | undefined;
     /**
      * Why the shared story read failed; '' when it did not.
      */
