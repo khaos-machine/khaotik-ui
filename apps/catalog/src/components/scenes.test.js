@@ -242,6 +242,30 @@ describe('SceneSide', () => {
     for (const l of item.locations) expect(present.getAllByText(l.name).length).toBeGreaterThan(0)
   })
 
+  // B2 review, F2: the Also here section and its rows follow what the item sends.
+  it('shows Objects alone for an item that names objects and no places', () => {
+    const item = /** @type {typeof scene} */ (sceneItems.find((s) => s.objects.length && !s.locations.length))
+    render(SceneSide, { props: { scene: item } })
+    const present = within(/** @type {HTMLElement} */ (document.querySelector('[data-ui-id^="story.inspector.present"]')))
+    expect(present.getAllByRole('group', { name: 'Objects' }).length).toBeGreaterThan(0)
+    expect(present.queryAllByRole('group', { name: 'Named here' })).toEqual([])
+  })
+
+  it('leaves Also here out for an item that names no places and no objects', () => {
+    const item = /** @type {typeof scene} */ (sceneItems.find((s) => !s.objects.length && !s.locations.length))
+    render(SceneSide, { props: { scene: item } })
+    expect(document.querySelector('[data-ui-id^="story.inspector.speakers"]')).not.toBeNull()
+    expect(document.querySelector('[data-ui-id^="story.inspector.present"]')).toBeNull()
+    expect(screen.queryByText('Also here')).toBeNull()
+  })
+
+  // B2 review, N1: a heading that names no place draws no Location row.
+  it('leaves the Location row out for an item whose heading names no place', () => {
+    render(SceneSide, { props: { scene: { ...scene, location: null } } })
+    expect(screen.queryByRole('group', { name: 'Location' })).toBeNull()
+    expect(screen.getByRole('group', { name: 'Number' })).toBeInTheDocument()
+  })
+
   // Absent means hidden: `type` and `timeOfDay` are optional (`scenes.rs:42-45`).
   it('leaves the Setting row out for an item that sends neither type nor time of day', () => {
     const { type: _t, timeOfDay: _d, ...bare } = scene

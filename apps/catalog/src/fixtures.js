@@ -1254,7 +1254,10 @@ const evictionItem = engineSceneItems.find((s) => s.id === engineEviction.sceneI
 const evictionItemLine = evictionItem?.events.find((e) => e.kind === 'dialogue')
 // ILLUSTRATIVE (D62, as D74 widened it): every captured item has events, so the raw-text
 // fallback is shown on this item with its events left out. The raw text is its own events' words.
+// Engine's analysis cites the events left out, so these examples carry no analysis: its evidence
+// would quote raw event ids, a pairing Engine never serves (B2 review, F1).
 const evictionNoEvents = evictionItem && { ...evictionItem, events: [] }
+const evictionNoEventsDetail = { scene: evictionNoEvents, onselectline: () => {} }
 const evictionItemText = (evictionItem?.events ?? []).map((e) => e.text).join('\n\n')
 const evictionDetail = {
   scene: evictionItem,
@@ -1298,8 +1301,8 @@ const scenePanes = [
     examples: [
       { label: 'Eviction and a Call for Help (Engine capture)', props: { ...evictionDetail, selectedLine: evictionItemLine?.id ?? '' } },
       // "A read open" is hidden (frame §2c): its read pane is a recording, which has no Engine source.
-      { label: 'No events (illustrative)', props: { ...evictionDetail, scene: evictionNoEvents, sceneText: { kind: 'text', text: evictionItemText } } },
-      { label: 'Reading the text (illustrative)', props: { ...evictionDetail, scene: evictionNoEvents, sceneText: { kind: 'loading' } } },
+      { label: 'No events (illustrative)', props: { ...evictionNoEventsDetail, sceneText: { kind: 'text', text: evictionItemText } } },
+      { label: 'Reading the text (illustrative)', props: { ...evictionNoEventsDetail, sceneText: { kind: 'loading' } } },
       { label: 'Empty', props: { scene: null } },
     ],
   },

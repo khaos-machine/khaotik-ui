@@ -41,7 +41,7 @@
  * @property {string} id
  * @property {number} index 0-based place in the story.
  * @property {string} heading The scene heading, as written.
- * @property {string} [type] `INT`, `EXT` or `INT/EXT`, as the heading writes it; absent when it writes none.
+ * @property {unknown} [type] As the heading writes it; absent when it writes none. Engine types it as any JSON value; the capture holds `INT`, `EXT` and `INT/EXT`.
  * @property {string} [timeOfDay] As the heading writes it; absent when it writes none.
  * @property {{ id: string, name: string } | null} location The heading's place; null when it names none.
  * @property {readonly SceneSpeaker[]} characters Who speaks, in order of first line.
@@ -198,9 +198,9 @@ export type SceneItem = {
      */
     heading: string;
     /**
-     * `INT`, `EXT` or `INT/EXT`, as the heading writes it; absent when it writes none.
+     * As the heading writes it; absent when it writes none. Engine types it as any JSON value; the capture holds `INT`, `EXT` and `INT/EXT`.
      */
-    type?: string;
+    type?: unknown;
     /**
      * As the heading writes it; absent when it writes none.
      */
