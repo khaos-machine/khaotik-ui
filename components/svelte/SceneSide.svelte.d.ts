@@ -5,7 +5,7 @@ type SceneSide = {
 };
 declare const SceneSide: import("svelte").Component<{
     /**
-     * The selected scene: Khaos Engine's `GET /v0/stories/{id}/scenes/{sceneId}` item (Engine 0.11.1), as sent; null when none is selected. It names its own speakers, place, places and objects.
+     * The selected scene: Khaos Engine's `GET /v0/stories/{id}/scenes/{sceneId}` item (Engine 0.11.2), as sent; null when none is selected. It names its own speakers, place, places and objects.
      */
     scene?: import("./lib/scenes.js").SceneItem | null;
     /**
@@ -19,7 +19,7 @@ declare const SceneSide: import("svelte").Component<{
 }, {}, "">;
 type Props = {
     /**
-     * The selected scene: Khaos Engine's `GET /v0/stories/{id}/scenes/{sceneId}` item (Engine 0.11.1), as sent; null when none is selected. It names its own speakers, place, places and objects.
+     * The selected scene: Khaos Engine's `GET /v0/stories/{id}/scenes/{sceneId}` item (Engine 0.11.2), as sent; null when none is selected. It names its own speakers, place, places and objects.
      */
     scene?: import("./lib/scenes.js").SceneItem | null;
     /**

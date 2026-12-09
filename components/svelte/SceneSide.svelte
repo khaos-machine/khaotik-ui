@@ -13,7 +13,7 @@
 
   /**
    * @typedef {Object} Props
-   * @property {SceneItem | null} [scene] The selected scene: Khaos Engine's `GET /v0/stories/{id}/scenes/{sceneId}` item (Engine 0.11.1), as sent; null when none is selected. It names its own speakers, place, places and objects.
+   * @property {SceneItem | null} [scene] The selected scene: Khaos Engine's `GET /v0/stories/{id}/scenes/{sceneId}` item (Engine 0.11.2), as sent; null when none is selected. It names its own speakers, place, places and objects.
    * @property {import('svelte').Snippet | undefined} [line] The host's line inspector, rendered in place of everything else while a line is selected.
    * @property {import('svelte').Snippet | undefined} [reads] The host's scene reads, under Scene reads; the section is left out without it.
    */

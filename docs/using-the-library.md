@@ -335,7 +335,7 @@ absence; unit fixture results are not provider or workflow execution certificate
 
 | Export | For |
 | --- | --- |
-| `SceneTable` / `CharacterTable` | The story's scenes and characters as khaosd serves them, drawn by `DataTable`: sortable, filterable and virtualised. Selection is by id, through `selected` and `onselect(id)`. |
+| `SceneTable` / `CharacterTable` | The story's scenes and characters from Khaos Engine's scene and character Rows (`GET /v0/stories/{id}/scenes` and `GET /v0/stories/{id}/characters`), drawn by `DataTable`: sortable, filterable and virtualised. Selection is by id, through `selected` and `onselect(id)`. |
 | `TakeList` | One dialogue line's voice takes, each on an `AudioPlayback`: a "Chosen" badge on the `chosenId` row only, "Use this take" (`onChoose(id)`), Delete (`onDelete(id)`), Download (`onDownload(id)`, busy on the `downloadingId` row, D91) and Generate (`onGenerate`). A pure view — **it confirms nothing**: `onDelete` reports the request and the app owns the `ConfirmDialog`. `generating` or a `disabledReason` (the engine's message, shown and announced) disables Generate; a take's `error` is the engine's message, shown verbatim in place of its player. |
 | `InstallList` | Installable things as an app store lists them: an icon (the name's first letter on the item's own colour, or a host glyph), a name, one truncated `tagline`, and a capsule on the right that is the state (`Get`, `Installing`, `Update`, `Retry`, a quiet `Installed`, or the same capsule disabled with the host's `caption` under it). The host projects its engine's answer onto `state`, names the actionable rows in `installable`, marks `installing`, and confirms in `onInstall`. Executes nothing. |
 | `SoundStudio` | Sound effects and music, each a form beside its takes (D81): an SFX prompt and length; a music caption, lyrics or instrumental, length, and optional steps and seed. The host supplies the engine's music bounds as `musicLimits` (`{maxDurationSeconds, maxSteps}`); music does not generate without them. `onMusic` receives `{caption, instrumental, lyrics, duration, steps?, seed?}`: instrumental sends `true` with empty lyrics, words send `false` with the trimmed lyrics. The host generates and keeps the takes, and says why a tab cannot generate. |
@@ -370,7 +370,7 @@ CharacterTable characters={}  selected={}  onselect(id)   // matched: selected =
 ```
 
 Both pass the row's id, never the row: the host looks the record up. An empty
-`selected` selects nothing, even where khaosd sent rows with empty ids.
+`selected` selects nothing, even where a row's id is empty.
 
 ### Callbacks are optional, and calling them is optional-chained
 
