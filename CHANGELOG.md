@@ -41,6 +41,16 @@ current pin.
   (124px in Shell, 72px outside), so the bar stays reachable while an error shows. The bar's block size is declared
   once, as `--ui-story-atlas-bar-block-size`.
 
+## [0.210.1] — 2026-12-09
+
+### Fixed
+
+- **`PropertyRow`: a truncated label shows its full text as a tooltip** (#130). The label column is
+  `minmax(80px, 40%)` and truncates with an ellipsis, but only the value carried a `title`, so a sighted reader had no
+  way to see the hidden part of a long label, such as an object name or a place connection. `.prop__label` now carries
+  the label as its `title`, as `.prop__value` carries the value, including when a control takes the value's place. The
+  label is still the row's accessible name. No prop changes.
+
 ## [0.210.0] — 2026-12-09
 
 ### Changed
