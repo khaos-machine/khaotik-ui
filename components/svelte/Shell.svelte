@@ -434,6 +434,11 @@
 <style>
   .ui-shell {
     position: relative;
+    /* A stacking context of its own, so its layers (the toolbar, the atlas's canvas, tools and bars,
+       the notice, the builders) paint as one, at z 0 in the host's context, and the host's `dialogs`,
+       rendered after it, paint above them all (#115). Without it they competed with the host's
+       dialogs and drew over them. */
+    isolation: isolate;
     display: flex;
     flex-direction: column;
     /* Its container's height, not the window's: the host gives it one. */

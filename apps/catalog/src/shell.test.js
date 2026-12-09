@@ -296,3 +296,36 @@ describe('the window\'s height', () => {
     expect(root).not.toMatch(/100vh/)
   })
 })
+
+// #115: the host's `dialogs` drew under StoryAtlas's canvas, tools and arrangement bar, and under
+// the toolbar. `.ui-shell` is positioned with no z-index, so it made no stacking context and every
+// z-indexed layer inside it competed with the host's dialogs, which render after it. Isolating the
+// shell paints all of its layers as one, at z 0 in the host's context, so `dialogs` sit above them.
+// jsdom computes no stacking (RULES.md, "Testing and delivery", class 1), so these read the source.
+describe('the host\'s dialogs paint above every shell layer (#115)', () => {
+  const source = fs.readFileSync(path.resolve(import.meta.dirname, '../../../components/svelte/Shell.svelte'), 'utf8')
+  const style = source.slice(source.indexOf('<style>') + '<style>'.length, source.indexOf('</style>')).replace(/\/\*[\s\S]*?\*\//g, '')
+  const markup = source.slice(source.indexOf('</script>'), source.indexOf('<style>')).replace(/<!--[\s\S]*?-->/g, '')
+
+  it('isolates the shell, once', () => {
+    const shellRules = [...style.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter((m) => m[1].split(',').map((s) => s.trim()).includes('.ui-shell'))
+    expect(shellRules.flatMap((m) => [...m[2].matchAll(/isolation\s*:\s*([\w-]+)/g)].map((d) => d[1]))).toEqual(['isolate'])
+  })
+
+  it('renders dialogs after the shell closes, as its sibling', () => {
+    const open = markup.search(/<div\s+class="ui-shell"[\s>]/)
+    expect(open, 'no .ui-shell div').toBeGreaterThan(-1)
+    // Walk the divs from the shell's opening tag to the one that closes it.
+    let depth = 0
+    let close = -1
+    for (const tag of markup.slice(open).matchAll(/<div[\s>]|<\/div>/g)) {
+      depth += tag[0].startsWith('</') ? -1 : 1
+      if (depth === 0) { close = open + tag.index; break }
+    }
+    expect(close, 'the .ui-shell div never closes').toBeGreaterThan(-1)
+    const renders = [...markup.matchAll(/\{@render dialogs\?\.\(\)\}/g)].map((m) => m.index)
+    expect(renders).toHaveLength(1)
+    expect(renders[0]).toBeGreaterThan(close)
+  })
+})

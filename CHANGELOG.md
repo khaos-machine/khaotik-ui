@@ -20,6 +20,17 @@ current pin.
 
 ## [Unreleased]
 
+## [0.202.1] — 2026-12-08
+
+### Fixed
+
+- **`Shell`: the host's `dialogs` paint above every shell layer** (#115, D108). `.ui-shell` made no stacking context, so the
+  layers inside it competed with what a host renders in `dialogs`: on the Atlas, StoryAtlas's canvas (z 2), tools (6),
+  arrangement bar (7), activity (8) and feedback (9), and the shell's own toolbar (10), canvas status (10), notice (11) and
+  builders (4). A z-1 drawer in `dialogs` drew under the graph, and its Close button could not be clicked. `.ui-shell` now
+  declares `isolation: isolate`, so its layers paint as one, under the host's dialogs. Layering inside the shell is unchanged:
+  a `Menu` or `Popover` opened in it still sits above its layers.
+
 ## [0.202.0] — 2026-12-08
 
 ### Changed
