@@ -536,6 +536,12 @@ describe('CharacterSide', () => {
       expect(container.children).toHaveLength(1)
     })
 
+    it('are not drawn with no character selected', () => {
+      const { container } = render(CharacterSide, { props: { character: null, sections: hostMerge } })
+      expect(screen.queryByRole('region', { name: 'Host merge' })).toBeNull()
+      expect(container.textContent?.trim()).toBe('')
+    })
+
     it('are not drawn for the narrator', () => {
       render(CharacterSide, { props: { ...full, narrator: true, sections: hostMerge } })
       expect(screen.getByText('Every action line')).toBeInTheDocument()
