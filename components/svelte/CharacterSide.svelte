@@ -7,7 +7,9 @@
   //
   // It draws Khaos Engine's character item. Casting and the headshot are drawn only for a host
   // that offers them, since Engine serves no voices or portraits (OQ-D, "Web features too"), and
-  // Mentions only for a host that reads them, since Engine serves no mention groups (R02).
+  // Mentions only for a host that reads them, since Engine serves no mention groups (R02). A host
+  // passes its own sections, for what only it can do to a character, as the `sections` snippet:
+  // drawn bare after Appears with and before Delete, keyed to the character (#127).
   import AudioPlayback from './AudioPlayback.svelte'
   import BarChart from './BarChart.svelte'
   import VoiceBrief from './VoiceBrief.svelte'
@@ -58,6 +60,7 @@
    * @property {string | null} [selectedMention] The chosen wording.
    * @property {(wording: string | null) => void} [onSelectMention] Reports a chosen wording, or null.
    * @property {Record<string, unknown> | null} [graphContext] The character item's `graph_context`, for Appears with.
+   * @property {import('svelte').Snippet | undefined} [sections] The host's own inspector sections, for what only the host can do to a character (merge, relations), drawn after Appears with and before Delete, with no kit chrome around them; none without it. Not drawn for the narrator, or while `dialogue` is shown, which unmounts them. Keyed to `character.id`: a change of character remounts the component state inside the snippet, but does not reset state the host closes over, which the host resets itself.
    * @property {boolean} [deletable] Offers Delete….
    * @property {boolean} [deleteBusy] A deletion is being written.
    * @property {string} [restoreNote] Appended to the deletion's confirmation: how it can be undone.
@@ -94,6 +97,7 @@
     selectedMention = null,
     onSelectMention = undefined,
     graphContext = null,
+    sections = undefined,
     deletable = false,
     deleteBusy = false,
     restoreNote = '',
@@ -215,6 +219,8 @@
   <InspectorSection title="Appears with" count={coBars.length} uiId="story.inspector.appears">
     <BarChart data={coBars} caption="Scenes shared with each character, as the engine counts them." emptyLabel="The engine measured no scenes shared with another character." />
   </InspectorSection>
+
+  {#if sections}{#key character.id}{@render sections()}{/key}{/if}
 
   {#if deletable}
     <div class="ui-character-side__actions">

@@ -133,6 +133,10 @@ declare const CharacterSide: import("svelte").Component<{
      */
     graphContext?: Record<string, unknown> | null;
     /**
+     * The host's own inspector sections, for what only the host can do to a character (merge, relations), drawn after Appears with and before Delete, with no kit chrome around them; none without it. Not drawn for the narrator, or while `dialogue` is shown, which unmounts them. Keyed to `character.id`: a change of character remounts the component state inside the snippet, but does not reset state the host closes over, which the host resets itself.
+     */
+    sections?: import("svelte").Snippet | undefined;
+    /**
      * Offers Delete….
      */
     deletable?: boolean;
@@ -278,6 +282,10 @@ type Props = {
      * The character item's `graph_context`, for Appears with.
      */
     graphContext?: Record<string, unknown> | null;
+    /**
+     * The host's own inspector sections, for what only the host can do to a character (merge, relations), drawn after Appears with and before Delete, with no kit chrome around them; none without it. Not drawn for the narrator, or while `dialogue` is shown, which unmounts them. Keyed to `character.id`: a change of character remounts the component state inside the snippet, but does not reset state the host closes over, which the host resets itself.
+     */
+    sections?: import("svelte").Snippet | undefined;
     /**
      * Offers Delete….
      */
