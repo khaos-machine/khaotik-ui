@@ -4,9 +4,10 @@
 #
 #   bash scripts/fetch-engine.sh STORY-ID [--profile NAME]
 #
-# Who runs it: K, per release (Engine ruling 213: only Engine's publisher or
-# K calls the deployed API). No agent runs it against Engine; its self-test,
-# fetch-engine_test.sh, uses a stub `khaos`.
+# Who runs it: K or an agent, per release. Every call is a read, and K ruled on
+# 2026-12-08 that agents may run read-only khaos CLI calls against the deployed
+# Engine ("Agents may run read-only"; khaos-home wiki/KhaosEngine.md). Writes
+# stay K's. Its self-test, fetch-engine_test.sh, uses a stub `khaos`.
 #
 # It holds no token. It drives the `khaos` CLI, already signed in as whoever
 # runs it, with `--json --no-input` (and `--profile NAME` when given) on every
@@ -50,11 +51,12 @@ PARENT="$(dirname "$TARGET")"
 PROFILE_ARGS=()
 [ -z "$PROFILE" ] || PROFILE_ARGS=(--profile "$PROFILE")
 
-# jq_true FILTER FILE — 0 when FILTER is true, 1 when false or null; any jq
+# jq_true [JQ-ARGS…] FILTER FILE — 0 when FILTER is true, 1 when false or null; any jq
 # error stops the script rather than reading as "false".
 jq_true() {
-  local rc=0
-  jq -e "$1" "$2" >/dev/null 2>&1 || rc=$?
+  local rc=0 args=()
+  while [ "$#" -gt 2 ]; do args+=("$1"); shift; done
+  jq -e ${args[@]+"${args[@]}"} "$1" "$2" >/dev/null 2>&1 || rc=$?
   case "$rc" in
     0) return 0 ;;
     1) return 1 ;;
@@ -89,6 +91,17 @@ khaos_json() {
 VERSION_DOC="$(khaos_json version)"
 ENGINE="$(printf '%s' "$VERSION_DOC" | jq -r '.server // empty')"
 [ -n "$ENGINE" ] || die "the server's version is unknown (khaos version printed \"server\": null): sign in with \`khaos auth login${PROFILE:+ --profile $PROFILE}\` and run again"
+
+# Engine 0.11.0 is the first whose compositions carry real event times
+# (khaos-engine #180). An older server, or a version this cannot read, refuses
+# here, before anything is written.
+MIN_ENGINE="0.11.0"
+if [[ ! "$ENGINE" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+) ]]; then
+  die "the server's version \"$ENGINE\" is not MAJOR.MINOR.PATCH; the capture needs Engine $MIN_ENGINE or later"
+fi
+if (( BASH_REMATCH[1] == 0 && BASH_REMATCH[2] < 11 )); then
+  die "the server is Engine $ENGINE; the capture needs Engine $MIN_ENGINE or later"
+fi
 
 # The profile's endpoint override, read from the CLI's profiles.json
 # (`.profiles[NAME].baseUrl`, khaos-engine src/client/config.rs). null means
@@ -184,8 +197,23 @@ capture_kind characters character required
 capture_kind locations location required
 capture_kind objects object optional
 
-# Compositions are not captured: no slice reads them until khaos-engine #180
-# ships, and K re-captures then.
+# ---- 8. compositions (X1) -----------------------------------------------------
+#
+# `story compositions` (GET /v0/stories/{id}/compositions), then `story
+# composition` for each listed id, saved as sent. Each item must carry a
+# `segments` list whose every segment has an `events` list, and every event
+# must carry `id`, `kind`, `startMs`, `durationMs` and `timing`: those are what
+# playback reads. An untimed composition (every durationMs 0) is kept; an
+# empty compositions list is reported, not refused.
+capture_kind compositions composition optional
+while read -r cid; do
+  jq_true --arg id "$cid" 'first(.[] | select(.id == $id)) | (.segments | type) == "array" and all(.segments[]; (.events | type) == "array")' "$STAGE/composition-items.json" \
+    || die "composition $cid: segments is not a list of segments with an events list"
+  jq_true --arg id "$cid" 'first(.[] | select(.id == $id)) | all(.segments[].events[]; has("id") and has("kind") and has("startMs") and has("durationMs"))' "$STAGE/composition-items.json" \
+    || die "composition $cid: an event lacks one of id, kind, startMs and durationMs"
+  jq_true --arg id "$cid" 'first(.[] | select(.id == $id)) | all(.segments[].events[]; has("timing"))' "$STAGE/composition-items.json" \
+    || die "composition $cid: an event lacks timing"
+done < <(jq -r '.compositions[].id' "$STAGE/compositions.json")
 
 # ---- 9-11. analysis, candidates, review --------------------------------------
 save analysis.json analyse show "$STORY_ID"
@@ -233,7 +261,7 @@ rm -rf "$STAGE.previous"
 count() { jq --arg k "$2" '.[$k] | length' "$TARGET/$1"; }
 with_analysis() { jq --arg k "$1" '"\([.[$k][]? | select(.analysis != null)] | length) of \(.[$k] | length)"' -r "$TARGET/analysis.json"; }
 empty_note() { [ "$1" -eq 0 ] && printf ' (empty)'; return 0; }
-n_obj="$(count objects.json objects)"; n_cand="$(count candidates.json candidates)"; n_rev="$(count review.json groups)"
+n_obj="$(count objects.json objects)"; n_comp="$(count compositions.json compositions)"; n_cand="$(count candidates.json candidates)"; n_rev="$(count review.json groups)"
 
 cat <<SUMMARY
 
@@ -241,7 +269,7 @@ Engine capture
   engine    $ENGINE (build $(jq -r '.build' "$TARGET/capture.json"), cli $(jq -r '.cli' "$TARGET/capture.json")); profile $PROFILE_NAME; baseUrl $(jq -r '.baseUrl // "built-in"' "$TARGET/capture.json")
   story     $STORY_ID "$(jq -r '.title' "$TARGET/story-entry.json")", captured $(jq -r '.capturedAt' "$TARGET/story-entry.json"); version $STORY_VERSION
   summary   counts.scenes $(jq -r '.counts.scenes // "absent"' "$TARGET/story.json")
-  lists     scenes $(count scenes.json scenes), characters $(count characters.json characters), locations $(count locations.json locations), objects $n_obj$(empty_note "$n_obj"), candidates $n_cand$(empty_note "$n_cand"), review groups $n_rev$(empty_note "$n_rev")
+  lists     scenes $(count scenes.json scenes), characters $(count characters.json characters), locations $(count locations.json locations), objects $n_obj$(empty_note "$n_obj"), compositions $n_comp$(empty_note "$n_comp"), candidates $n_cand$(empty_note "$n_cand"), review groups $n_rev$(empty_note "$n_rev")
   analysis  scenes $(with_analysis scenes), characters $(with_analysis characters), places $(with_analysis places) carry an analysis
   written   $TARGET/ ($(find "$TARGET" -type f | wc -l | tr -d ' ') files)
 SUMMARY

@@ -4,7 +4,8 @@ import { expect,it,vi } from 'vitest'
 import { fireEvent,render,screen } from '@testing-library/svelte'
 import StoryPlayer from '@khaos-machine/khaotik-ui/components/svelte/StoryPlayer.svelte'
 import { pictureRange } from '@khaos-machine/khaotik-ui/components/svelte/lib/picture-range.js'
-const segments=[{kind:'scene',sceneId:'one',label:'Scene',startMs:0,durationMs:40000,events:[]}]
+// Khaos Engine's composition shape: one scene, one 40 s beat.
+const segments=[{kind:'scene',sceneId:'one',index:0,heading:'Scene',durationMs:40000,events:[{id:'e',kind:'action',startMs:0,durationMs:40000}]}]
 const clip={id:'picture-one',label:'Arrival',start:5,duration:10,imageUrl:'data:image/png;base64,AA==',minStart:0,maxEnd:30}
 function pointer(target,type,clientX,pointerId=7){const event=new Event(type,{bubbles:true,cancelable:true});Object.assign(event,{clientX,pointerId,button:0,isPrimary:true});return fireEvent(target,event)}
 it('shares composition scale and playhead, and can omit its own inspector',()=>{

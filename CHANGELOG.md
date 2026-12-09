@@ -42,6 +42,20 @@ current pin.
 - The catalog's `SceneDetail` and `SceneSide` examples draw Engine's scene item, and its "A read open" example is hidden,
   because its read pane is a recording, which Engine does not serve. The editor gains a `scene-items` dataset.
 
+## [0.200.0] — 2026-12-08
+
+### Changed
+
+- **Breaking: playback takes Khaos Engine's composition** (D105), `GET /v0/stories/{id}/compositions/{id}`. `buildTimeline`, `StoryPlayer`, `Player` and `ReadTimeline` take its `segments`: scene rows `{ kind: 'scene', sceneId, index, heading, durationMs, events }` and section rows `{ kind: 'section', sectionId, level, title, events }`, each event `{ id, kind, startMs, durationMs, timing, characterId? }` with a composition-absolute `startMs`. On input, `elementId` is `id`, `elementType` is `kind`, and a segment's `label` is its `heading` or `title`; a segment has no `startMs`. `buildTimeline(segments, { characters, sceneEvents })` takes the speakers and the words.
+- **Breaking: `Player`'s `total` is removed.** The transport prints the `durationMs` prop as the total, and without it prints the elapsed time alone; a section's end is the next same-or-shallower section's start, or `durationMs` for the last, or hidden. The extent places beats and is never printed.
+- **Breaking: `ReadTimeline`'s `segments`** take one scene segment in Engine's shape; a read's lines carry no words.
+- A composition where no event has a length reads "This composition has nothing to play yet.". An estimated beat shows " · estimated" beside its time and in its bar's title. A scene with no heading reads "Scene {n}", and one with neither heading nor index "A scene no longer in this story". An untitled section's band is named "Section at {start}". A beat lasting 0 is 4px wide, says "Shorter than the timeline can express." and shows its start alone. The unreadable line names the missing key and no counts.
+- A selected section shows no synopsis and no "There is no synopsis" line (pending khaos-engine #200). The audio lane and the panel's speaker icon do not render: Engine's composition carries no recordings. `Player`'s Scenes pane shows no segment count.
+
+### Added
+
+- `StoryPlayer` and `Player` take `characters` (the composition item's id → name map), `sceneEvents` (the Scene items' events, by event id; partial is allowed) and `durationMs` (the composition list row's). `Player` forwards them to its timeline.
+
 ## [0.199.0] — 2026-12-08
 
 ### Changed

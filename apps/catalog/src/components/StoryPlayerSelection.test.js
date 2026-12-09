@@ -5,9 +5,10 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import StoryPlayer from '@khaos-machine/khaotik-ui/components/svelte/StoryPlayer.svelte'
 
-const segments = [{kind:'scene',sceneId:'scene',label:'Studio',startMs:0,durationMs:4000,events:[
-  {elementId:'first',elementType:'action',text:'Arrival',durationMs:2000},
-  {elementId:'second',elementType:'dialogue',text:'Hello',durationMs:2000},
+// Khaos Engine's composition shape: absolute startMs, words from the Scene items by id.
+const segments = [{kind:'scene',sceneId:'scene',index:0,heading:'Studio',durationMs:4000,events:[
+  {id:'first',kind:'action',startMs:0,durationMs:2000},
+  {id:'second',kind:'dialogue',startMs:2000,durationMs:2000},
 ]}]
 
 it('keeps explicit selection separate from the event under the playhead',async()=>{

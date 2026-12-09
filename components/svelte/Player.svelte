@@ -26,14 +26,17 @@
   import StoryPlayer from './StoryPlayer.svelte'
   import { formatTimecode } from './lib/timeline.js'
 
-  /** @typedef {{ elementId: string, elementType: string, characterName?: string, text?: string, duration: number | null }} TimelineBeat */
-  /** @typedef {{ sceneId?: string, sectionId?: string, label: string, duration: number | null, events: readonly TimelineBeat[] }} TimelineScene */
+  /** @typedef {{ elementId: string, elementType: string, characterName?: string | null, text?: string | null, duration: number | null }} TimelineBeat */
+  /** @typedef {{ sceneId?: string, sectionId?: string, label: string | null, duration?: number | null, events: readonly TimelineBeat[] }} TimelineScene */
 
   /**
    * @typedef {Object} Props
    * @property {{ kind: 'loading' } | { kind: 'uncomposed' } | { kind: 'failed', message: string } | { kind: 'loaded' }} [state] The composition read.
-   * @property {readonly any[]} [segments] The composition's segments, as StoryPlayer takes them.
-   * @property {{ segments: readonly TimelineScene[] }} [timeline] The same segments as `buildTimeline` builds them (lib/timeline.js).
+   * @property {readonly any[]} [segments] Khaos Engine's composition item's `segments` (`GET /v0/stories/{id}/compositions/{id}`, Engine 0.11.2), as StoryPlayer takes them.
+   * @property {{ segments: readonly TimelineScene[] }} [timeline] The same segments as `buildTimeline(segments, { characters, sceneEvents })` builds them (lib/timeline.js).
+   * @property {Readonly<Record<string, string>> | null} [characters] The composition item's `characters` (`GET /v0/stories/{id}/compositions/{id}`, Engine 0.11.2), id → name; passed to the timeline.
+   * @property {readonly { id: string, text?: string, parenthetical?: string }[] | null} [sceneEvents] The Scene items' events (`GET /v0/stories/{id}/scenes/{id}`, Engine 0.11.2), by event id; passed to the timeline. May be partial.
+   * @property {number | null} [durationMs] The composition list row's `durationMs` (`GET /v0/stories/{id}/compositions`, Engine 0.11.2): printed as the total, and passed to the timeline. None given, only the elapsed time prints.
    * @property {number} [currentSceneIndex] The playing scene's position in the timeline, or -1.
    * @property {number} [selectedSceneIndex] The inspected scene's position, or -1.
    * @property {{ elementId: string, elementType: string, characterName?: string, text?: string } | null} [focus] The beat under the playhead, as the composition holds it.
@@ -42,7 +45,6 @@
    * @property {string} [activeCharacterName] The speaking character, or ''.
    * @property {{ kind: 'idle' } | { kind: 'loading' } | { kind: 'text', text: string } | { kind: 'none' } | { kind: 'failed', message: string }} [sceneText] The selected scene's text; 'none' when the engine has none.
    * @property {number} [currentTime] The playhead, in seconds.
-   * @property {number} [total] The composition's length, in seconds.
    * @property {boolean} [playing] Whether the transport is running.
    * @property {number} [scale] The timeline's zoom.
    * @property {string} [selectedElementId] The beat chosen on the timeline, or ''.
@@ -75,7 +77,9 @@
     activeCharacterName = '',
     sceneText = { kind: 'idle' },
     currentTime = 0,
-    total = 0,
+    characters = undefined,
+    sceneEvents = undefined,
+    durationMs = undefined,
     playing = false,
     scale = 1,
     selectedElementId = '',
@@ -270,8 +274,9 @@
          the silence it replaces" reasoning recorded here was sound about the notice it
          was written for; it now guards nothing. Removed in khaos-app#114. -->
     <header class="ui-player__pane-head">
+      <!-- No count: every segment of the composition is the story's whole set of scenes and
+           sections, so its length is a count across records (frame decision 5 (f)). -->
       <h2 class="ui-player__pane-title">Scenes</h2>
-      <span class="ui-player__pane-count">{timeline.segments.length}</span>
     </header>
     <ul class="ui-player__scenes">
       <!-- Keyed on whichever id the segment actually carries. A sectionSegment has no
@@ -402,7 +407,7 @@
             </span>
           {/if}
           <span class="ui-player__strip-item ui-player__strip-item--time">
-            {formatTimecode(currentTime)} / {formatTimecode(total)}
+            {formatTimecode(currentTime)}{#if Number.isFinite(durationMs)}{` / ${formatTimecode(/** @type {number} */ (durationMs) / 1000)}`}{/if}
           </span>
         </footer>
       </section>
@@ -415,6 +420,9 @@
     <div class="ui-player__dock" inert={sheet !== null}>
     <StoryPlayer
       segments={timelineSegments}
+      {characters}
+      {sceneEvents}
+      {durationMs}
       currentTime={currentTime}
       playing={playing}
       scale={scale}
@@ -602,12 +610,6 @@
   .ui-player__pane-title {
     margin: 0;
     font-size: var(--body-md-size, 0.95rem);
-  }
-
-  .ui-player__pane-count {
-    font-variant-numeric: tabular-nums;
-    color: var(--text-secondary);
-    font-size: var(--caption-size, 0.75rem);
   }
 
   /* ---- navigator ---- */

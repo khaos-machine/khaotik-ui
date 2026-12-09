@@ -99,17 +99,15 @@ describe('list row keys survive empty ids', () => {
   })
 
   it('StoryPlayer renders segments whose sceneIds are all empty strings', () => {
-    // On khaosd 0.11.0's wire (#124). The keys are migrated and nothing else: this test
-    // is about EMPTY IDS aborting the render, not about the duration contract, and a
-    // fixture left on the retired `duration`/`start` keys would land every row on the
-    // unreadable channel and assert the keying guard against a track that draws nothing.
+    // On Khaos Engine's composition shape. The keys are migrated and nothing else: this
+    // test is about EMPTY IDS aborting the render, not about the duration contract.
     const segments = Array.from({ length: 5 }, (_, i) => ({
       kind: 'scene',
       sceneId: '',
-      label: `Beat ${i + 1}`,
-      startMs: i * 10000,
+      index: i,
+      heading: `Beat ${i + 1}`,
       durationMs: 10000,
-      events: [{ elementType: 'action', elementId: '', durationMs: 10000, text: 'Something happens.' }],
+      events: [{ id: '', kind: 'action', startMs: i * 10000, durationMs: 10000 }],
     }))
     const { container } = render(StoryPlayer, { props: { segments } })
     expect(container.querySelector('.player')).toBeTruthy()
@@ -127,26 +125,23 @@ describe('list row keys survive empty ids', () => {
   // and `seconds(undefined)` is 0, so two zero-duration events in one lane share
   // a start and therefore a key.
 
-  it("StoryPlayer's event lane survives events khaosd sends with no duration", () => {
-    // The SEGMENT is migrated to khaosd 0.11.0's wire (#124) and the EVENTS are
-    // deliberately left without one. That split is the whole test: the segment must be
-    // readable or `buildTimeline` files it under `unreadable`, `total` is 0 and the stage
-    // never renders — asserting the keying guard against a track that draws nothing. The
-    // events must stay duration-free because that is the collision: `timeline.js:110-114`
-    // gives every one of them `duration: null` and leaves the offset at 0, so all three
-    // share `start: 0` and used to collide on the `${row.lane}-${event.start}` key.
-    // Giving the events a `durationMs` would space them out and delete the defect.
+  it("StoryPlayer's event lane survives events that share a start", () => {
+    // On Khaos Engine's composition shape, three events lasting 0 share `start: 0` and an
+    // empty id: the collision a `${row.lane}-${event.start}` key, or an id key, would hit.
+    // A fourth event has a length, so the stage draws (a composition with nothing to play
+    // shows its line instead, and the guard would assert against a track that draws nothing).
     const segments = [
       {
         kind: 'scene',
         sceneId: 'scn_a',
-        label: 'Beat',
-        startMs: 0,
+        index: 0,
+        heading: 'Beat',
         durationMs: 10000,
         events: [
-          { elementType: 'action', elementId: '', text: 'First.' },
-          { elementType: 'action', elementId: '', text: 'Second.' },
-          { elementType: 'action', elementId: '', text: 'Third.' },
+          { id: '', kind: 'action', startMs: 0, durationMs: 0 },
+          { id: '', kind: 'action', startMs: 0, durationMs: 0 },
+          { id: '', kind: 'action', startMs: 0, durationMs: 0 },
+          { id: '', kind: 'action', startMs: 0, durationMs: 10000 },
         ],
       },
     ]
@@ -156,8 +151,8 @@ describe('list row keys survive empty ids', () => {
     // against `segments: []`. Count the bars the test is named for, or it asserts nothing.
     expect(
       container.querySelectorAll('.player__event'),
-      'three no-duration events share start 0 — all three bars must draw',
-    ).toHaveLength(3)
+      'three events share start 0 — all four bars must draw',
+    ).toHaveLength(4)
     expect(container.querySelectorAll('.player__segment')).toHaveLength(1)
   })
 

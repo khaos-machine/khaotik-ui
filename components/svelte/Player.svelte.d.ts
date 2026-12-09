@@ -18,27 +18,43 @@ declare const Player: import("svelte").Component<{
         kind: "loaded";
     };
     /**
-     * The composition's segments, as StoryPlayer takes them.
+     * Khaos Engine's composition item's `segments` (`GET /v0/stories/{id}/compositions/{id}`, Engine 0.11.2), as StoryPlayer takes them.
      */
     segments?: readonly any[];
     /**
-     * The same segments as `buildTimeline` builds them (lib/timeline.js).
+     * The same segments as `buildTimeline(segments, { characters, sceneEvents })` builds them (lib/timeline.js).
      */
     timeline?: {
         segments: readonly {
             sceneId?: string;
             sectionId?: string;
-            label: string;
-            duration: number | null;
+            label: string | null;
+            duration?: number | null;
             events: readonly {
                 elementId: string;
                 elementType: string;
-                characterName?: string;
-                text?: string;
+                characterName?: string | null;
+                text?: string | null;
                 duration: number | null;
             }[];
         }[];
     };
+    /**
+     * The composition item's `characters` (`GET /v0/stories/{id}/compositions/{id}`, Engine 0.11.2), id → name; passed to the timeline.
+     */
+    characters?: Readonly<Record<string, string>> | null;
+    /**
+     * The Scene items' events (`GET /v0/stories/{id}/scenes/{id}`, Engine 0.11.2), by event id; passed to the timeline. May be partial.
+     */
+    sceneEvents?: readonly {
+        id: string;
+        text?: string;
+        parenthetical?: string;
+    }[] | null;
+    /**
+     * The composition list row's `durationMs` (`GET /v0/stories/{id}/compositions`, Engine 0.11.2): printed as the total, and passed to the timeline. None given, only the elapsed time prints.
+     */
+    durationMs?: number | null;
     /**
      * The playing scene's position in the timeline, or -1.
      */
@@ -62,13 +78,13 @@ declare const Player: import("svelte").Component<{
     playingScene?: {
         sceneId?: string;
         sectionId?: string;
-        label: string;
-        duration: number | null;
+        label: string | null;
+        duration?: number | null;
         events: readonly {
             elementId: string;
             elementType: string;
-            characterName?: string;
-            text?: string;
+            characterName?: string | null;
+            text?: string | null;
             duration: number | null;
         }[];
     } | null;
@@ -78,13 +94,13 @@ declare const Player: import("svelte").Component<{
     inspected?: {
         sceneId?: string;
         sectionId?: string;
-        label: string;
-        duration: number | null;
+        label: string | null;
+        duration?: number | null;
         events: readonly {
             elementId: string;
             elementType: string;
-            characterName?: string;
-            text?: string;
+            characterName?: string | null;
+            text?: string | null;
             duration: number | null;
         }[];
     } | null;
@@ -112,10 +128,6 @@ declare const Player: import("svelte").Component<{
      * The playhead, in seconds.
      */
     currentTime?: number;
-    /**
-     * The composition's length, in seconds.
-     */
-    total?: number;
     /**
      * Whether the transport is running.
      */
@@ -196,27 +208,43 @@ type Props = {
         kind: "loaded";
     };
     /**
-     * The composition's segments, as StoryPlayer takes them.
+     * Khaos Engine's composition item's `segments` (`GET /v0/stories/{id}/compositions/{id}`, Engine 0.11.2), as StoryPlayer takes them.
      */
     segments?: readonly any[];
     /**
-     * The same segments as `buildTimeline` builds them (lib/timeline.js).
+     * The same segments as `buildTimeline(segments, { characters, sceneEvents })` builds them (lib/timeline.js).
      */
     timeline?: {
         segments: readonly {
             sceneId?: string;
             sectionId?: string;
-            label: string;
-            duration: number | null;
+            label: string | null;
+            duration?: number | null;
             events: readonly {
                 elementId: string;
                 elementType: string;
-                characterName?: string;
-                text?: string;
+                characterName?: string | null;
+                text?: string | null;
                 duration: number | null;
             }[];
         }[];
     };
+    /**
+     * The composition item's `characters` (`GET /v0/stories/{id}/compositions/{id}`, Engine 0.11.2), id → name; passed to the timeline.
+     */
+    characters?: Readonly<Record<string, string>> | null;
+    /**
+     * The Scene items' events (`GET /v0/stories/{id}/scenes/{id}`, Engine 0.11.2), by event id; passed to the timeline. May be partial.
+     */
+    sceneEvents?: readonly {
+        id: string;
+        text?: string;
+        parenthetical?: string;
+    }[] | null;
+    /**
+     * The composition list row's `durationMs` (`GET /v0/stories/{id}/compositions`, Engine 0.11.2): printed as the total, and passed to the timeline. None given, only the elapsed time prints.
+     */
+    durationMs?: number | null;
     /**
      * The playing scene's position in the timeline, or -1.
      */
@@ -240,13 +268,13 @@ type Props = {
     playingScene?: {
         sceneId?: string;
         sectionId?: string;
-        label: string;
-        duration: number | null;
+        label: string | null;
+        duration?: number | null;
         events: readonly {
             elementId: string;
             elementType: string;
-            characterName?: string;
-            text?: string;
+            characterName?: string | null;
+            text?: string | null;
             duration: number | null;
         }[];
     } | null;
@@ -256,13 +284,13 @@ type Props = {
     inspected?: {
         sceneId?: string;
         sectionId?: string;
-        label: string;
-        duration: number | null;
+        label: string | null;
+        duration?: number | null;
         events: readonly {
             elementId: string;
             elementType: string;
-            characterName?: string;
-            text?: string;
+            characterName?: string | null;
+            text?: string | null;
             duration: number | null;
         }[];
     } | null;
@@ -290,10 +318,6 @@ type Props = {
      * The playhead, in seconds.
      */
     currentTime?: number;
-    /**
-     * The composition's length, in seconds.
-     */
-    total?: number;
     /**
      * Whether the transport is running.
      */
