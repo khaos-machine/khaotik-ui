@@ -196,15 +196,15 @@ declare const Shell: import("svelte").Component<{
     /**
      * Adds the details button (the host's Runs) to the status bar and the canvas status.
      */
-    ondetails?: (() => void) | undefined;
+    ondetails?: () => void;
     /**
      * The details button's accessible name and tooltip.
      */
-    detailsLabel?: string | undefined;
+    detailsLabel?: string;
     /**
      * The details button's Phosphor glyph.
      */
-    detailsIcon?: string | undefined;
+    detailsIcon?: string;
     /**
      * The command palette is open.
      */
@@ -459,15 +459,15 @@ type Props = {
     /**
      * Adds the details button (the host's Runs) to the status bar and the canvas status.
      */
-    ondetails?: (() => void) | undefined;
+    ondetails?: () => void;
     /**
      * The details button's accessible name and tooltip.
      */
-    detailsLabel?: string | undefined;
+    detailsLabel?: string;
     /**
      * The details button's Phosphor glyph.
      */
-    detailsIcon?: string | undefined;
+    detailsIcon?: string;
     /**
      * The command palette is open.
      */

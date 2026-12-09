@@ -81,6 +81,8 @@ describe('the icon inventory harvests what the kit actually renders', () => {
       'InstallList',
       'MetaStrip',
       'MetricCard',
+      // ProjectStatusHUD forwards the host's detailsIcon to its StatusBar.
+      'ProjectStatusHUD',
       // ProviderMark and StatusBar take a glyph in a named `[xIcon]` prop (`fallbackIcon`,
       // `detailsIcon`), which the shapes read from the Khaos Cloud backfill on.
       'ProviderMark',
@@ -88,6 +90,8 @@ describe('the icon inventory harvests what the kit actually renders', () => {
       'Settings',
       // SettingsWindow passes the host's pane glyphs through to Settings, in `panes`.
       'SettingsWindow',
+      // Shell forwards the host's detailsIcon to its StatusBar and through ProjectStatusHUD.
+      'Shell',
       // SourceList joined with the data-layer plan's K2: `SourceItem.icon` is the host's
       // Phosphor name for a destination, inside the `sections` collection prop.
       'SourceList',

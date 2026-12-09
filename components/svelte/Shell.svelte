@@ -77,9 +77,9 @@
    * @property {StatusBarProps['result']} [result] The last action's result.
    * @property {StatusBarProps['budget']} [budget] The story budget in the status bar.
    * @property {StatusBarProps['onchangebudget']} [onchangebudget] Opens the story's budget.
-   * @property {StatusBarProps['ondetails']} [ondetails] Adds the details button (the host's Runs) to the status bar and the canvas status.
-   * @property {StatusBarProps['detailsLabel']} [detailsLabel] The details button's accessible name and tooltip.
-   * @property {StatusBarProps['detailsIcon']} [detailsIcon] The details button's Phosphor glyph.
+   * @property {() => void} [ondetails] Adds the details button (the host's Runs) to the status bar and the canvas status.
+   * @property {string} [detailsLabel] The details button's accessible name and tooltip.
+   * @property {string} [detailsIcon] The details button's Phosphor glyph.
    * @property {boolean} [paletteOpen] The command palette is open.
    * @property {import('svelte').ComponentProps<typeof CommandPalette>['commands']} [paletteCommands] What the palette offers.
    * @property {(id: string) => void} [onPaletteRun] A palette command was chosen.
