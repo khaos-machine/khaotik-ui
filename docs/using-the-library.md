@@ -329,7 +329,7 @@ absence; unit fixture results are not provider or workflow execution certificate
 
 | Export | For |
 | --- | --- |
-| `ProjectCard` | A story/project surface: monogram cover, title, logline, pipeline status, counts, git state, recency. |
+| `ProjectCard` | A story card over Khaos Engine's story-list entry: monogram or cover, title, the extraction chip, "N to review", the summary's counts, the capture's recency and the script's size. A link with `href`, a button with `onOpen`. |
 
 ### Lists and rows
 
@@ -351,7 +351,7 @@ absence; unit fixture results are not provider or workflow execution certificate
 
 | Export | For |
 | --- | --- |
-| `WelcomeWindow` | The desktop welcome window: the action rail (import, open, clone), the engine plates (`EngineDetails`), and one card per story with its own open, extract, init-git and remove. |
+| `WelcomeWindow` | The desktop welcome window: the action rail (import, open, clone), the engine plates (`EngineDetails`), and one card per story, keyed by `storyId`, with its own open and remove. |
 | `Shell` | The data-layer window's frame: toolbar, docked panes with the source list, status bar and command palette. Every pane, layer and dialog is the host's own view, passed as a snippet. |
 | `StoryPlayer` | The composition timeline — **one lane per element kind** (scenes, action, dialogue, transition, audio), sized by duration, with transport and playhead. **A section is not a lane**: acts and sequences are partitioned out of the track and drawn as a band above the ruler, one row per `level`, selected on their own axis through `selectedSectionId` / `onSelectSection`, with the synopsis in the panel. Lanes are derived from `segments`; a lane with no content is omitted. Segments arrive on khaosd 0.11.0's wire (`durationMs` / `startMs`, milliseconds); a row missing either key is reported to the operator rather than sized zero. Controlled: the host owns the clock. |
 | `Settings` | A category rail plus a pane. Owns the shape only — **you supply the rows** through `children`, because what belongs in Settings differs per app. |
