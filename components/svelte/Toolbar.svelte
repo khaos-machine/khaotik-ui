@@ -12,7 +12,7 @@
   // The drag regions hold the title and empty space only. An interactive element inside
   // a drag region would start a window drag instead of a click.
   //
-  // Three groups, left to right (khaos-app#617): where you are (title, switcher, `lead`), what
+  // Three groups, left to right (khaos-app#617): where you are (leading cell, title, switcher, `lead`), what
   // you can do (commands, filter, panes, `tools`), and status (`status`, the settings gear)
   // at the trailing edge behind a hairline. When the row overflows, commands move into a More
   // menu one at a time, from the last, until it fits, each named there: no command is ever a bare
@@ -54,9 +54,10 @@
    * @property {number} [width] The toolbar's width in px. 0 measures it.
    * @property {number} [compactBelow] Below this width the switcher becomes a pop-up button.
    * @property {string} [uiId] The `data-ui-id` prefix (audit §3.14).
+   * @property {import('svelte').Snippet} [leading] Where you are, first: the host's home cell, drawn before the title and outside the drag region. It keeps its width.
    * @property {import('svelte').Snippet} [lead] More of where you are, right after the switcher: a workspace switch.
    * @property {import('svelte').Snippet} [tools] More of what you can do, after the pane toggles.
-   * @property {import('svelte').Snippet} [status] Status at the trailing edge, before the settings gear: a failure and its Retry, as direct children. Mark the message `data-toolbar-message`: at phone width, short of room, it alone truncates with an ellipsis (its text, accessible name and role kept). Everything else, a wrapper included, stays whole. Unmarked, nothing in the status truncates: it stays whole, the title can fall below its floor, and focused controls in the row can sit under the fade. Mark your message to keep the title.
+   * @property {import('svelte').Snippet} [status] Status at the trailing edge, before the settings gear: a failure and its Retry, and any lasting cells a host keeps there (a budget, an account menu), as direct children. Mark the message `data-toolbar-message`: at phone width, short of room, it alone truncates with an ellipsis (its text, accessible name and role kept). Everything else, a wrapper included, stays whole. Unmarked, nothing in the status truncates: it stays whole, the title can fall below its floor, and focused controls in the row can sit under the fade. Mark your message to keep the title.
    * @property {() => void} [onsettings] Opens settings. Absent, no gear is drawn.
    * @property {string} [settingsLabel] The gear's accessible name and tooltip.
    */
@@ -78,6 +79,7 @@
     width = 0,
     compactBelow = 960,
     uiId = 'toolbar',
+    leading = undefined,
     lead = undefined,
     tools = undefined,
     status = undefined,
@@ -225,6 +227,7 @@
   <!-- Where you are and what you can do. It takes the overflow, moving commands into More and then scrolling; at
        phone width the status gives way first, its marked message truncating, its controls whole. -->
   <div class="toolbar__main" {@attach fit} {@attach scrollRow}>
+  {#if leading}<div class="toolbar__leading">{@render leading()}</div>{/if}
   <!-- No title, no cell: an empty one would hold a gap before the switcher. -->
   {#if title}
     <div class="toolbar__drag toolbar__title" data-tauri-drag-region><h1 class="toolbar__heading">{title}</h1></div>
@@ -408,6 +411,12 @@
   /* The lead is where you are, as the switcher is: it keeps its width, so a row short of room
      overflows and moves its commands into More rather than crushing the lead (2026-11-10). */
   .toolbar__lead {
+    display: flex;
+    align-items: center;
+    flex: none;
+  }
+  /* The leading cell is where you are, first: the host's way home keeps its width too (#87). */
+  .toolbar__leading {
     display: flex;
     align-items: center;
     flex: none;

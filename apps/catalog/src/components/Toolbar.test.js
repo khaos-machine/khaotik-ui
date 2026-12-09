@@ -175,3 +175,41 @@ describe('the lead', () => {
     expect(source.match(/\.toolbar__lead\s*\{([^}]*)\}/)?.[1]).toMatch(/flex:\s*none/)
   })
 })
+
+// #87 (D-15): the host's home cell, where you are first. It is drawn before the title, outside
+// every drag region (a link there would start a window drag), and keeps its width.
+describe('the leading cell', () => {
+  const homeLink = createRawSnippet(() => ({ render: () => '<a href="#/home" data-mark="home">Home</a>' }))
+  const leadingWrapper = (container) => container.querySelector('.toolbar__leading')
+
+  it('draws the leading snippet in its own wrapper, before the title', () => {
+    const { container } = render(Toolbar, { props: { ...base, leading: homeLink } })
+    const mark = container.querySelector('.toolbar__leading [data-mark="home"]')
+    expect(mark).not.toBeNull()
+    const heading = screen.getByRole('heading', { name: 'BROKEN IN 4 PLACES' })
+    expect(leadingWrapper(container).compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('draws no leading wrapper without the snippet', () => {
+    const { container } = render(Toolbar, { props: base })
+    expect(leadingWrapper(container)).toBeNull()
+  })
+
+  it('keeps the leading cell outside every drag region', () => {
+    const { container } = render(Toolbar, { props: { ...base, leading: homeLink } })
+    const wrapper = leadingWrapper(container)
+    expect(wrapper).not.toBeNull()
+    expect(wrapper.closest('[data-tauri-drag-region]')).toBeNull()
+    const link = screen.getByRole('link', { name: 'Home' })
+    const regions = container.querySelectorAll('[data-tauri-drag-region]')
+    expect(regions.length).toBeGreaterThan(0)
+    for (const region of regions) expect(region).not.toContainElement(link)
+  })
+
+  it('gives the leading wrapper a rule that keeps its width', () => {
+    const source = fs.readFileSync(path.resolve(import.meta.dirname, '../../../../components/svelte/Toolbar.svelte'), 'utf8')
+    const css = source.replace(/\/\*[\s\S]*?\*\//g, '')
+    const rule = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].find(([, selectors]) => selectors.split(',').some((s) => s.trim() === '.toolbar__leading'))
+    expect(rule?.[2]).toMatch(/flex:\s*none/)
+  })
+})
