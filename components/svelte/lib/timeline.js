@@ -2,158 +2,172 @@
 //
 // Exported alongside StoryPlayer rather than hidden inside it because a host needs the
 // same arithmetic for playback (which element is under the playhead?) as the component
-// needs for layout (where does that element sit?). Two implementations of cumulative-start
+// needs for layout (where does that element sit?). Two implementations of the placement
 // maths is how the highlight and the bar under it drift apart.
 //
-// Input is khaosd's enriched composition verbatim — `GET /api/dashboard/composition`,
-// on the khaosd 0.11.0 wire:
+// Input is Khaos Engine's composition item's `segments`, verbatim —
+// `GET /v0/stories/{id}/compositions/{id}` (Engine 0.11.2, src/data/engine-v0/capture.json):
 //
-//   { segments: [ {
-//       kind: 'scene' | 'section',
-//       startMs, durationMs,                  // integer milliseconds; durationMs may be null
-//       sceneId?, sectionId?, level?, label,
-//       events: [ { elementType, elementId, durationMs?, text?, characterName?,
-//                   parenthetical?, audioUrl?, hasAudio? } ] } ] }
+//   segments: [
+//     { kind: 'scene', sceneId, index, heading, durationMs, events },
+//     { kind: 'section', sectionId, level, title, events } ]
+//   events: [ { id, kind, startMs, durationMs, timing, characterId? } ]
 //
-// **This is a DECODER WITH A REPORT, not a reader.** RFC 0069 §3.1.1 is normative:
-// a consumer MUST assert that `durationMs` is present and MUST NOT infer a duration
-// from the plausibility of a value. `typeof value === 'number'` cannot express presence —
-// it gives the same answer for a key renamed away and for a legitimate `null` — so the
-// assertion here is `'durationMs' in segment`, and anything that fails it lands in
-// `unreadable` rather than being sized zero.
+// Capture places every event back to back from 0 across the whole composition, so an
+// event's `startMs` is COMPOSITION-ABSOLUTE and no segment carries a `startMs`. A section
+// carries no `durationMs`. The item carries no words: `characters` (the item's id → name map)
+// and `sceneEvents` (the Scene items' events, `{ id, text, parenthetical? }`) are looked up by
+// id, which is all the kit does with them (frame decision 5, ruling (f)).
 //
-// Two comments stood here for months describing a payload that had been retired
-// (khaos-manager#287): this block claimed to join composition.json + story.json +
-// media.json, and `buildTimeline`'s docblock claimed element durations summed exactly
-// to segment duration across nine projects. The second was never true at all — no
-// composition event has ever carried a duration field. Both are gone with the fallback
-// they justified.
+// **This is a DECODER WITH A REPORT, not a reader.** A scene segment must carry `durationMs`
+// (RFC 0069 §3.1.1: presence, never plausibility). `'durationMs' in segment` is the
+// assertion, and a scene that fails it lands in `unreadable` rather than being sized zero.
+//
+// **Everything Engine sends is read here, field by field, and nothing is spread.** The view
+// rows keep the names every reader of them already uses (`elementId`, `elementType`,
+// `characterName`, `text`, `label`), so Engine's `id`, `kind`, `heading` and `title` are
+// mapped once, in this file, and a view read never meets Engine's names.
 
 /** A section is structure over the ruler; a scene is a timed row on the track. */
 const isSection = (segment) => segment?.kind === 'section'
 
+/** Engine's string, or null when it is absent or `""`: absent means hidden. */
+const present = (value) => (typeof value === 'string' && value !== '' ? value : null)
+
 /**
  * Milliseconds → seconds, preserving `null`.
  *
- * `null` on the wire means *not measured* and stays `null` all the way to the render.
- * It is NOT coerced to `0`: zero is a different fact — a real measurement below the
- * model's resolution — and collapsing the two is the defect #124 exists to remove.
+ * `null` means *not measured* and stays `null` all the way to the render. It is NOT coerced
+ * to `0`: zero is a different fact — a real measurement below the model's resolution — and
+ * collapsing the two is the defect #124 exists to remove.
  *
- * **KNOWN GAP — #127. This divides whatever presence let through.** The assertion above is
- * on presence, not type, so a non-numeric `durationMs` reaches this line: `'32'` decodes to
- * 32ms rather than the 32 SECONDS the retired wire meant — a 1000x understatement drawn as
- * a healthy bar, with no `--unmeasured` class and no `unreadable` entry. A non-coercible
- * string yields `NaN`, and `StoryPlayer.svelte:269`/`:271` then render NEITHER the empty
- * message nor the stage: a blank player with no diagnostic, routing around the loud channel
- * #124 built. Left as-is deliberately — `unreadable` is specified as one entry per segment
- * missing a required key, and a wrong-typed key is not a missing one. Do not widen the
- * decode without a ruling; see #127.
+ * **KNOWN GAP — #127.** The assertion is on presence, not type, so a non-numeric `durationMs`
+ * reaches this line and divides. Left as-is deliberately; see #127.
  */
 const toSeconds = (ms) => (ms === null ? null : ms / 1000)
 
 /**
- * Flatten a composition into absolute-time segments, structural sections, and a report
- * of the rows that could not be read.
+ * A section's level, as a number. Engine sends the section document's raw value, which may
+ * be a string (m9): compared as strings, `"10" <= "2"`. A null or non-numeric level is 1.
+ */
+function levelOf(level) {
+  const n = typeof level === 'number' ? level : typeof level === 'string' && level.trim() !== '' ? Number(level) : NaN
+  return Number.isFinite(n) ? n : 1
+}
+
+/**
+ * A scene's label: its heading; else "Scene {index + 1}" from Engine's own index (P9a); else
+ * the phrase for a scene the composition places but the story no longer holds (P9b).
+ */
+function sceneLabel(segment) {
+  const heading = present(segment.heading)
+  if (heading) return heading
+  if (Number.isInteger(segment.index)) return `Scene ${segment.index + 1}`
+  return 'A scene no longer in this story'
+}
+
+/**
+ * Flatten an Engine composition into placed scenes, structural sections, and a report of
+ * the rows that could not be read.
  *
  * ```
  * { total, segments, sections, unreadable }
  * ```
  *
- * - **`segments`** — `kind !== 'section'` rows, with `start` and `duration` in SECONDS.
- *   `duration` is `number | null`; `null` is preserved, never coerced.
- * - **`sections`** — the `kind === 'section'` rows, with `start`, `level`, `label` and a
- *   computed `span`. They are partitioned out HERE, before `buildLanes` ever sees them:
- *   a section arrives on the segment axis and a lane is an element-axis fact, so the
- *   synopsis lane was an axis leak and the fix is upstream of the leak (D66).
- * - **`unreadable`** — `{ index, key, kind, label, sceneId?, sectionId? }` per row missing
- *   a required key. The loud channel. A row here does not enter `segments` or `sections`.
- * - **`total`** — the greatest `start + duration` over `segments`, in seconds. Sections do
- *   not contribute: they own a range of scenes, not a duration.
+ * - **`segments`** — the scene rows, `{ kind, sceneId, label, start, duration, events }`, in
+ *   SECONDS. `duration` is the scene's own `durationMs` (`number | null`; `null` preserved).
+ * - **`sections`** — the section rows, `{ kind, sectionId, level, label, start, next, span,
+ *   events }`. `level` is a number. `label` is the title, or `null` (P17). `next` is the start
+ *   of the next section at the same or a shallower level, or `null`; `span` runs to it, else
+ *   to `total`.
+ * - **beats** (each row's `events`) — `{ elementId, elementType, characterName, text,
+ *   parenthetical, timing, start, duration }`. `characterName` is `characters[characterId]`;
+ *   `text` and `parenthetical` are the Scene item event's, by id; each is `null` when absent or
+ *   `""`. `timing` is `'estimated'` or `null`.
+ * - **`unreadable`** — `{ index, key, kind, label, sceneId?, sectionId? }` per scene missing
+ *   `durationMs`. The loud channel. Such a row is not drawn.
+ * - **`total`** — the extent: the greatest event end, in seconds. Placement, never printed
+ *   as a figure (ruling (f)).
  *
- * Position comes from `startMs` and from nothing else — the `cursor` accumulator that used
- * to compute it is deleted. The two agreed exactly (`durationMs = wordCount × 240` divides
- * without remainder), so this is a pure simplification, and it removes one of the two
- * implementations of cumulative-start maths the header above warns about.
+ * **Placement (ruling (f)).** An event sits at its own `startMs`. A segment starts at the
+ * first event placed at or after it in the composition's order: its own first event if it has
+ * one, else the next segment's; with none after it, at the extent. That reads Engine's
+ * placement; it sums nothing.
  *
- * **`startMs` is asserted for presence too, which the RFC does not require.** With `cursor`
- * gone, `startMs` stops being a cross-check and becomes the only source of position; a
- * value made load-bearing and left unasserted is the deleted guard wearing a new key.
+ * @param {readonly any[]} [segments]
+ * @param {{ characters?: Record<string, string> | null, sceneEvents?: readonly any[] | null }} [lookups]
  */
-export function buildTimeline(segments = []) {
+export function buildTimeline(segments = [], { characters = null, sceneEvents = null } = {}) {
+  const rows = [...(segments ?? [])]
+
+  // The Scene items' words, by event id. A partial list is fine: a beat not found has none.
+  const words = new Map()
+  for (const event of sceneEvents ?? []) words.set(event.id, event)
+
+  const beatOf = (event) => {
+    const found = words.get(event.id)
+    const duration = 'durationMs' in event ? toSeconds(event.durationMs) : null
+    return {
+      elementId: event.id,
+      elementType: event.kind,
+      characterName: 'characterId' in event ? present(characters?.[event.characterId]) : null,
+      text: present(found?.text),
+      parenthetical: present(found?.parenthetical),
+      timing: event.timing === 'estimated' ? 'estimated' : null,
+      start: event.startMs / 1000,
+      duration,
+    }
+  }
+  const beats = rows.map((segment) => (segment?.events ?? []).map(beatOf))
+
+  // The extent: the greatest event end, over every row's events.
+  const total = beats.flat().reduce((max, b) => Math.max(max, b.start + (b.duration ?? 0)), 0)
+
+  // Each row's start, from the back: its first event, else the next row's start, else the extent.
+  const starts = new Array(rows.length)
+  let next = total
+  for (let i = rows.length - 1; i >= 0; i -= 1) {
+    if (beats[i].length > 0) next = beats[i][0].start
+    starts[i] = next
+  }
+
   const built = []
   const sections = []
   const unreadable = []
-
-  let index = -1
-  for (const segment of segments ?? []) {
-    index += 1
-
-    // Presence, not plausibility. `durationMs` is checked first so the criterion failure
-    // — the 0.11.0 rename — is the one a reader is told about, and a row reports at most
-    // one missing key so a malformed row is one entry rather than a pile.
-    const missing = !(segment && 'durationMs' in segment)
-      ? 'durationMs'
-      : !('startMs' in segment)
-        ? 'startMs'
-        : null
-
-    if (missing) {
-      unreadable.push({
-        index,
-        key: missing,
-        kind: segment?.kind,
-        label: segment?.label,
-        sceneId: segment?.sceneId,
-        sectionId: segment?.sectionId,
+  rows.forEach((segment, index) => {
+    if (isSection(segment)) {
+      sections.push({
+        kind: 'section',
+        sectionId: segment.sectionId,
+        level: levelOf(segment.level),
+        label: present(segment.title),
+        start: starts[index],
+        events: beats[index],
       })
-      continue
+      return
     }
-
-    const start = segment.startMs / 1000
-    const duration = toSeconds(segment.durationMs)
-
-    // Events keep their CUMULATIVE OFFSET within the segment. This accumulator is not the
-    // deleted fallback that used to consume it: without it every event in a segment shares
-    // a start, so `elementAt` returns the FIRST event for every time inside the segment —
-    // the wrong beat, silently, to khaos-app's Player.
-    //
-    // An event with no `durationMs` gets `duration: null`, keeps its place at the offset
-    // reached so far, and contributes 0. It is NOT an `unreadable` entry: the presence
-    // assertion is on segments, the composition model's timed rows. Every one of the 264
-    // events on the live payload lacks the key, so asserting it here would put every
-    // healthy composition on the loud channel and turn it into noise.
-    //
-    // An event that carries `startMs` — a scene read's line, placed by the joiner that wrote
-    // the audio (KSPD RFC 0085 amendment 3) — sits at the segment start plus its `startMs`,
-    // so the pauses between lines are kept. The offset then continues from its end.
-    let offset = 0
-    const events = []
-    for (const event of segment?.events ?? []) {
-      const eventDuration = event && 'durationMs' in event ? toSeconds(event.durationMs) : null
-      if (event && Number.isFinite(event.startMs)) offset = event.startMs / 1000
-      events.push({ ...event, start: start + offset, duration: eventDuration })
-      offset += eventDuration ?? 0
+    const label = sceneLabel(segment ?? {})
+    if (!(segment && 'durationMs' in segment)) {
+      unreadable.push({ index, key: 'durationMs', kind: segment?.kind, label, sceneId: segment?.sceneId, sectionId: segment?.sectionId })
+      return
     }
+    built.push({
+      kind: 'scene',
+      sceneId: segment.sceneId,
+      label,
+      start: starts[index],
+      duration: toSeconds(segment.durationMs),
+      events: beats[index],
+    })
+  })
 
-    const row = { ...segment, start, duration, events }
-    if (isSection(segment)) sections.push(row)
-    else built.push(row)
-  }
-
-  const total = built.reduce((max, s) => Math.max(max, s.start + (s.duration ?? 0)), 0)
-
-  // A section's span is COMPUTED, because `durationMs: null` on it is honest — it owns a
-  // range of scenes, not a duration.
-  //
-  // The rule: the start of the next section at the same level OR SHALLOWER, minus this
-  // section's start; and to `total` if there is none. "Or shallower" is what supplies the
-  // missing notion of a parent — a level-2 sequence is terminated by the next level-2
-  // sequence or by the next level-1 act, whichever comes first, and the next act IS its
-  // parent's end. A same-level-only rule has no parent notion at all, so the last sequence
-  // inside ACT I would run through every act that follows it.
+  // A section's band: to the next section at the same level OR SHALLOWER, else to the extent.
+  // "Or shallower" supplies the parent: a level-2 sequence ends at the next level-2 sequence
+  // or the next level-1 act, whichever comes first.
   for (let i = 0; i < sections.length; i += 1) {
     const here = sections[i]
-    const bound = sections.slice(i + 1).find((s) => (s.level ?? 1) <= (here.level ?? 1))
+    const bound = sections.slice(i + 1).find((s) => s.level <= here.level)
+    here.next = bound ? bound.start : null
     here.span = (bound ? bound.start : total) - here.start
   }
 
@@ -231,8 +245,10 @@ export function formatTimecode(totalSeconds) {
  *
  * DERIVED from the segments rather than taken as a prop. The issue suggested a
  * `lanes` prop carrying its own segment lists, but every lane is already
- * recoverable from the composition khaosd returns: element kinds live on
- * `event.elementType`, and audio on `audioUrl` / `hasAudio`. Asking a consumer
+ * recoverable from the timeline's beats: element kinds live on `beat.elementType`,
+ * and audio on `audioUrl` / `hasAudio`. Khaos Engine's composition carries no
+ * audio, so `buildTimeline` sets neither and the audio lane drops as empty; the
+ * reads stay for recordings (khaos-engine #178). Asking a consumer
  * to supply what we can compute would mean two sources for one truth and a
  * second chance to disagree with the scene list — and every existing caller
  * would have had to change to get a feature they already have the data for.

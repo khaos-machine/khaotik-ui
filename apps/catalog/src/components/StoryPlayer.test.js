@@ -11,70 +11,48 @@ const SOURCE = join(ROOT, 'components/svelte/StoryPlayer.svelte')
 // what matters here is that a bar lands where the maths says and that the component
 // reports intent rather than acting on it.
 
-// khaosd 0.11.0's wire: `durationMs` / `startMs`, integer milliseconds, and the old
-// `duration` / `start` keys are gone (#124). If this constant still passed on the RETIRED
-// shape, the old contract would still work and timeline.test.js's T1 would be a lie.
+// Khaos Engine's composition shape (`GET /v0/stories/{id}/compositions/{id}`): segments carry
+// no `startMs`, an event's `startMs` is composition-absolute, and the words come from the
+// Scene items' events by id. The values are "Heart of an Indie"'s, as khaosd measured them, set
+// back to back as Engine places them: a scene's durationMs is the sum of its own events.
 const SEGMENTS = [
   {
     kind: 'scene',
     sceneId: 'scn_1',
-    label: 'EXT. BROOKLYN STREET - GOLDEN HOUR',
-    startMs: 0,
+    index: 0,
+    heading: 'EXT. BROOKLYN STREET - GOLDEN HOUR',
     durationMs: 32000,
     events: [
-      { elementType: 'action', elementId: 'e1', durationMs: 20000, text: 'Fiona trudges home.' },
-      {
-        elementType: 'dialogue',
-        elementId: 'e2',
-        durationMs: 11000,
-        text: 'Five years grinding it out.',
-        characterName: 'FIONA',
-        parenthetical: 'V.O.',
-      },
-      { elementType: 'action', elementId: 'e3', durationMs: 1000, text: '===' },
+      { id: 'e1', kind: 'action', startMs: 0, durationMs: 20000 },
+      { id: 'e2', kind: 'dialogue', startMs: 20000, durationMs: 11000, characterId: 'c_fiona' },
+      { id: 'e3', kind: 'action', startMs: 31000, durationMs: 1000 },
     ],
   },
   {
     kind: 'scene',
     sceneId: 'scn_2',
-    label: "INT. FIONA'S CRAPPY APARTMENT - NIGHT",
-    startMs: 32000,
+    index: 1,
+    heading: "INT. FIONA'S CRAPPY APARTMENT - NIGHT",
     durationMs: 46000,
-    events: [{ elementType: 'action', elementId: 'e4', durationMs: 25000, text: 'A wall of photos.' }],
+    events: [{ id: 'e4', kind: 'action', startMs: 32000, durationMs: 46000 }],
   },
 ]
+const characters = { c_fiona: 'FIONA' }
+const sceneEvents = [
+  { id: 'e1', kind: 'action', text: 'Fiona trudges home.' },
+  { id: 'e2', kind: 'dialogue', text: 'Five years grinding it out.', characterId: 'c_fiona', characterName: 'FIONA', parenthetical: 'V.O.' },
+  { id: 'e3', kind: 'action', text: '===' },
+  { id: 'e4', kind: 'action', text: 'A wall of photos.' },
+]
+const ENGINE = { characters, sceneEvents }
 
-// A composition with a section band: two levels, two scenes, one synopsis. ACT I carries
-// prose; ACT II does not, which is the COMMON case — 21 of 28 sections on the live
-// project have no synopsis.
+// A composition with a section band: two levels, two scenes, and one synopsis on ACT I.
 const BANDED = [
-  {
-    kind: 'section',
-    sectionId: 'act1',
-    level: 1,
-    label: 'ACT I',
-    startMs: 0,
-    durationMs: null,
-    events: [{ elementType: 'synopsis', elementId: 'syn1', text: 'Fiona wants out of Brooklyn.' }],
-  },
-  { kind: 'section', sectionId: 'seqA', level: 2, label: 'SEQUENCE A', startMs: 0, durationMs: null, events: [] },
-  {
-    kind: 'scene',
-    sceneId: 's1',
-    label: 'ONE',
-    startMs: 0,
-    durationMs: 30000,
-    events: [{ elementType: 'action', elementId: 'a1', durationMs: 30000 }],
-  },
-  { kind: 'section', sectionId: 'act2', level: 1, label: 'ACT II', startMs: 30000, durationMs: null, events: [] },
-  {
-    kind: 'scene',
-    sceneId: 's2',
-    label: 'TWO',
-    startMs: 30000,
-    durationMs: 30000,
-    events: [{ elementType: 'action', elementId: 'a2', durationMs: 30000 }],
-  },
+  { kind: 'section', sectionId: 'act1', level: 1, title: 'ACT I', events: [{ id: 'syn1', kind: 'synopsis', startMs: 0, durationMs: 0, timing: 'estimated' }] },
+  { kind: 'section', sectionId: 'seqA', level: 2, title: 'SEQUENCE A', events: [] },
+  { kind: 'scene', sceneId: 's1', index: 0, heading: 'ONE', durationMs: 30000, events: [{ id: 'a1', kind: 'action', startMs: 0, durationMs: 30000 }] },
+  { kind: 'section', sectionId: 'act2', level: 1, title: 'ACT II', events: [] },
+  { kind: 'scene', sceneId: 's2', index: 1, heading: 'TWO', durationMs: 30000, events: [{ id: 'a2', kind: 'action', startMs: 30000, durationMs: 30000 }] },
 ]
 
 const bars = (c) => [...c.querySelectorAll('.player__event')]
@@ -86,7 +64,7 @@ const px = (v) => Number.parseFloat(v)
 
 describe('layout', () => {
   it('positions and sizes every bar at scale × seconds', () => {
-    const { container } = render(StoryPlayer, { props: { segments: SEGMENTS, scale: 10 } })
+    const { container } = render(StoryPlayer, { props: { segments: SEGMENTS, ...ENGINE, scale: 10 } })
 
     const segs = [...container.querySelectorAll('.player__segment')]
     expect(segs.map((s) => px(s.style.left))).toEqual([0, 320])
@@ -102,7 +80,7 @@ describe('layout', () => {
     expect(lane(container, 'dialogue').map((b) => px(b.style.left))).toEqual([200])
 
     // Widths are unchanged by the lane split — they were never segment-relative.
-    expect(lane(container, 'action').map((b) => px(b.style.width))).toEqual([200, 10, 250])
+    expect(lane(container, 'action').map((b) => px(b.style.width))).toEqual([200, 10, 460])
     expect(lane(container, 'dialogue').map((b) => px(b.style.width))).toEqual([110])
   })
 
@@ -163,7 +141,7 @@ describe('layout', () => {
 
 describe('the content panel', () => {
   it('follows the playhead', () => {
-    render(StoryPlayer, { props: { segments: SEGMENTS, currentTime: 25 } })
+    render(StoryPlayer, { props: { segments: SEGMENTS, ...ENGINE, currentTime: 25 } })
     expect(screen.getByText('Five years grinding it out.')).toBeInTheDocument()
     expect(screen.getByText('FIONA')).toBeInTheDocument()
     expect(screen.getByText('(V.O.)')).toBeInTheDocument()
@@ -171,26 +149,27 @@ describe('the content panel', () => {
 
   it('lets an explicit selection override the playhead', () => {
     // Reading a beat must not fight the transport.
-    render(StoryPlayer, { props: { segments: SEGMENTS, currentTime: 25, selectedElementId: 'e4' } })
+    render(StoryPlayer, { props: { segments: SEGMENTS, ...ENGINE, currentTime: 25, selectedElementId: 'e4' } })
     expect(screen.getByText('A wall of photos.')).toBeInTheDocument()
     expect(screen.queryByText('Five years grinding it out.')).toBeNull()
   })
 
   it('says so when nothing is under the playhead', () => {
-    const gappy = [{ kind: 'scene', sceneId: 's', label: 'GAP', startMs: 0, durationMs: 100000, events: [] }]
+    // The ACT I synopsis lasts 0 at 0, and the scene's first beat starts at 60 s.
+    const gappy = [BANDED[0], { kind: 'scene', sceneId: 's', index: 0, heading: 'GAP', durationMs: 40000, events: [{ id: 'g', kind: 'action', startMs: 60000, durationMs: 40000 }] }]
     render(StoryPlayer, { props: { segments: gappy, currentTime: 50 } })
     expect(screen.getByText(/Nothing under the playhead/)).toBeInTheDocument()
   })
 })
 
 describe('the transport', () => {
-  it('shows elapsed over total', () => {
-    render(StoryPlayer, { props: { segments: SEGMENTS, currentTime: 44 } })
+  it('shows elapsed over the total the host passes', () => {
+    render(StoryPlayer, { props: { segments: SEGMENTS, currentTime: 44, durationMs: 78000 } })
     expect(screen.getByText('0:44 / 1:18')).toBeInTheDocument()
   })
 
   it('clamps a time past the end instead of running off the track', () => {
-    render(StoryPlayer, { props: { segments: SEGMENTS, currentTime: 9999 } })
+    render(StoryPlayer, { props: { segments: SEGMENTS, currentTime: 9999, durationMs: 78000 } })
     expect(screen.getByText('1:18 / 1:18')).toBeInTheDocument()
   })
 
@@ -241,15 +220,16 @@ describe('clicking a beat', () => {
   it('exposes each beat as a real button, so it is keyboard reachable', () => {
     // Every bar is a <button>: that is what makes the timeline usable without a mouse,
     // and it is the reason this is DOM rather than a canvas.
-    render(StoryPlayer, { props: { segments: SEGMENTS } })
+    render(StoryPlayer, { props: { segments: SEGMENTS, ...ENGINE } })
     expect(screen.getByRole('button', { name: /dialogue FIONA at 0:20/ })).toBeInTheDocument()
   })
 })
 
 describe('empty state', () => {
-  it('says a project has no composition instead of drawing an empty ruler', () => {
-    render(StoryPlayer, { props: { segments: [] } })
-    expect(screen.getByText(/no composition yet/)).toBeInTheDocument()
+  it('says the composition has nothing to play instead of drawing an empty ruler', () => {
+    const { container } = render(StoryPlayer, { props: { segments: [] } })
+    expect(screen.getByText('This composition has nothing to play yet.')).toBeInTheDocument()
+    expect(container.querySelector('.player__ruler')).toBeNull()
   })
 })
 
@@ -264,8 +244,8 @@ describe('the four durations that used to render identically', () => {
       props: {
         scale: 10,
         segments: [
-          { kind: 'scene', sceneId: 'u', label: 'UNMEASURED', startMs: 0, durationMs: null, events: [] },
-          { kind: 'scene', sceneId: 'm', label: 'MEASURED', startMs: 10000, durationMs: 20000, events: [] },
+          { kind: 'scene', sceneId: 'u', index: 0, heading: 'UNMEASURED', durationMs: null, events: [] },
+          { kind: 'scene', sceneId: 'm', index: 1, heading: 'MEASURED', durationMs: 20000, events: [{ id: 'm1', kind: 'action', startMs: 10000, durationMs: 20000 }] },
         ],
       },
     })
@@ -293,9 +273,9 @@ describe('the four durations that used to render identically', () => {
       props: {
         scale: 10,
         segments: [
-          { kind: 'scene', sceneId: 'z', label: 'THE FINGER', startMs: 0, durationMs: 0, events: [] },
-          { kind: 'scene', sceneId: 'u', label: 'UNMEASURED', startMs: 5000, durationMs: null, events: [] },
-          { kind: 'scene', sceneId: 'm', label: 'MEASURED', startMs: 10000, durationMs: 20000, events: [] },
+          { kind: 'scene', sceneId: 'z', index: 0, heading: 'THE FINGER', durationMs: 0, events: [] },
+          { kind: 'scene', sceneId: 'u', index: 1, heading: 'UNMEASURED', durationMs: null, events: [] },
+          { kind: 'scene', sceneId: 'm', index: 2, heading: 'MEASURED', durationMs: 20000, events: [{ id: 'm1', kind: 'action', startMs: 10000, durationMs: 20000 }] },
         ],
       },
     })
@@ -317,17 +297,17 @@ describe('the four durations that used to render identically', () => {
   })
 
   // T13 — the highest-value render test in the plan.
-  it('says a composition is UNREADABLE rather than saying the project is empty', () => {
-    // In the unreadable state `total` is 0, so a `{#if total === 0}` branch ordered first
-    // tells the operator the project has no composition when it has one this build
+  it('says a composition is UNREADABLE rather than saying it has nothing to play', () => {
+    // In the unreadable state nothing plays, so an empty-state branch ordered first would
+    // tell the operator there is nothing to play when there is a composition this build
     // cannot read. That is the original defect, moved up a layer and wearing new copy.
     const { container } = render(StoryPlayer, {
-      // The retired 0.10.0 wire — exactly what the committed capture is.
-      props: { segments: [{ sceneId: 'scn_1', label: 'EXT. STREET', duration: 32, start: 0, events: [] }] },
+      // A scene with no `durationMs` key: a renamed or dropped key.
+      props: { segments: [{ kind: 'scene', sceneId: 'scn_1', index: 0, heading: 'EXT. STREET', duration: 32, events: [] }] },
     })
     expect(container.textContent).toMatch(/could not be read/i)
     expect(container.textContent).toMatch(/durationMs/)
-    expect(screen.queryByText(/no composition yet/)).toBeNull()
+    expect(screen.queryByText(/nothing to play/)).toBeNull()
   })
 })
 
@@ -365,15 +345,19 @@ describe('the section band', () => {
     expect(onSelect).not.toHaveBeenCalled()
   })
 
-  // T16
-  it('shows a selected section synopsis, and says so when there is none', () => {
-    const withProse = render(StoryPlayer, { props: { segments: BANDED, selectedSectionId: 'act1' } })
-    expect(withProse.container.textContent).toContain('Fiona wants out of Brooklyn.')
-    withProse.unmount()
-
-    // 21 of 28 sections on the live project are this case, so it is the common path.
-    const without = render(StoryPlayer, { props: { segments: BANDED, selectedSectionId: 'act2' } })
-    expect(without.container.textContent).toContain('There is no synopsis for this section.')
+  // T16, under P3 and P13: Engine serves no section text (khaos-engine #200), so a selected
+  // section shows its label and times only, and never claims there is no synopsis.
+  it('shows a selected section with its label and times, and no synopsis line either way', () => {
+    const words = [{ id: 'syn1', kind: 'synopsis', text: 'Fiona wants out of Brooklyn.' }]
+    for (const id of ['act1', 'act2']) {
+      const { container, unmount } = render(StoryPlayer, { props: { segments: BANDED, sceneEvents: words, selectedSectionId: id } })
+      const panel = container.querySelector('.player__panel')
+      expect(panel.textContent).toContain(id === 'act1' ? 'ACT I' : 'ACT II')
+      expect(panel.querySelector('.player__panel-time')).not.toBeNull()
+      expect(panel.textContent).not.toContain('Fiona wants out of Brooklyn.')
+      expect(panel.textContent).not.toContain('There is no synopsis for this section.')
+      unmount()
+    }
   })
 
   // T17
@@ -498,11 +482,12 @@ describe('StoryPlayer for a scene read', () => {
   const peaks = { version: 2, channels: 1, sample_rate: 24000, samples_per_pixel: 240, bits: 8, length: 400, data: Array(800).fill(1) }
   const READ = [
     {
-      kind: 'scene', sceneId: 'scene_1', label: 'A read', startMs: 0, durationMs: 4000,
+      kind: 'scene', sceneId: 'scene_1', index: 0, heading: 'A read', durationMs: 4000,
       events: [
-        { elementType: 'action', elementId: 'a', startMs: 0, durationMs: 1000 },
-        { elementType: 'dialogue', elementId: 'b', startMs: 1500, durationMs: 800, characterName: 'MARA' },
-        { elementType: 'dialogue', elementId: 'c' },
+        { id: 'a', kind: 'action', startMs: 0, durationMs: 1000 },
+        { id: 'b', kind: 'dialogue', startMs: 1500, durationMs: 800, characterId: 'c_mara' },
+        // An unmeasured line: no durationMs.
+        { id: 'c', kind: 'dialogue', startMs: 2300 },
       ],
     },
   ]
@@ -518,7 +503,7 @@ describe('StoryPlayer for a scene read', () => {
   })
 
   it('keeps the tick steps at 50 px/s and below, then 5 s from 60 px/s and 1 s from 200', () => {
-    const long = [{ ...READ[0], durationMs: 130000 }]
+    const long = [{ ...READ[0], durationMs: 130000, events: [...READ[0].events, { id: 'z', kind: 'action', startMs: 129000, durationMs: 1000 }] }]
     const at = (scale) => {
       const { container, unmount } = render(StoryPlayer, { props: { segments: long, scale, maxScale: 400 } })
       const labels = tickLabels(container)

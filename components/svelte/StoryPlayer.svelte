@@ -23,28 +23,37 @@
   import { buildLanes, buildTimeline, elementAt, formatTimecode, segmentAt } from './lib/timeline.js'
 
   /**
+   * One event of Khaos Engine's composition item (`GET /v0/stories/{id}/compositions/{id}`,
+   * Engine 0.11.2). Its `startMs` is composition-absolute: capture places every event back to
+   * back from 0. It carries no words; the Scene items do (`sceneEvents`).
    * @typedef {Object} CompositionEvent
-   * @property {string} elementType
-   * @property {string} [elementId]
-   * @property {number} [startMs] Integer milliseconds into its segment. A scene read's lines carry it (KSPD RFC 0085 amendment 3), so they sit where the joiner placed them, pauses kept. Without it an event follows the one before.
-   * @property {number} [durationMs] Integer milliseconds. Absent on every event of every composition the daemon serves today, which is why its absence is NOT reported as unreadable — it would fire the loud channel on healthy data. An event with no `durationMs` keeps its place in the order and draws as an unmeasured marker.
-   * @property {string} [text]
-   * @property {string} [characterName]
-   * @property {string} [parenthetical]
-   * @property {string} [audioUrl]
-   * @property {boolean} [hasAudio]
+   * @property {string} id The story graph's event id, shared with the Scene item's event.
+   * @property {string} kind `dialogue`, `action`, `transition`, `synopsis`…
+   * @property {number} startMs Integer milliseconds from the composition's start.
+   * @property {number} durationMs Integer milliseconds. `0` is a measurement shorter than the timeline can express, never "unknown".
+   * @property {'estimated'|'set'} [timing] `estimated` shows "· estimated" beside the beat's time and in its bar's title.
+   * @property {string} [characterId] Dialogue only; named through `characters`.
    */
 
   /**
+   * One segment of Khaos Engine's composition item. Segments carry no `startMs`: a segment
+   * starts at the first event placed at or after it (frame ruling (f)).
    * @typedef {Object} CompositionSegment
-   * @property {'scene'|'section'} [kind] `section` rows are STRUCTURE — an act or a sequence — and are partitioned out of the track into the band above the ruler. They are not scenes and they are not lanes.
-   * @property {string} [sceneId]
-   * @property {string} [sectionId] Present on `kind: 'section'` rows; the id `onSelectSection` reports.
-   * @property {number} [level] Section depth — 1 is an act, deeper is a sequence. One band row per level.
-   * @property {string} [label]
-   * @property {number} [startMs] Integer milliseconds. **Required.** Position has no second source since the cursor accumulator was deleted, so an absent `startMs` is reported rather than guessed.
-   * @property {number|null} [durationMs] Integer milliseconds, or `null` for *not measured*. **Required by RFC 0069 §3.1.1** — an absent key is reported on the unreadable channel and never inferred from the plausibility of a value. `0` is a real measurement below the model's resolution and is NOT the same fact as `null`.
-   * @property {readonly CompositionEvent[]} [events]
+   * @property {'scene'|'section'} kind `section` rows are STRUCTURE — an act or a sequence — drawn on the band above the ruler. They are not scenes and they are not lanes.
+   * @property {string} [sceneId] A scene's id.
+   * @property {number|null} [index] A scene's place in the story; with an empty heading it is named "Scene {index + 1}". Null, with a null heading, for a scene the story no longer holds.
+   * @property {string|null} [heading] A scene's heading.
+   * @property {number|null} [durationMs] A scene's length, Engine's sum of its own events. **Required on a scene**: an absent key is reported on the unreadable channel, never inferred. A section has none.
+   * @property {string} [sectionId] A section's id; the id `onSelectSection` reports.
+   * @property {number|string|null} [level] A section's depth, as the section document holds it: 1 is an act, deeper is a sequence. Read as a number; null or non-numeric is 1.
+   * @property {string|null} [title] A section's title. Empty or null draws no text, and the band is named "Section at {start}".
+   * @property {readonly CompositionEvent[]} events
+   */
+
+  /**
+   * One event of a Khaos Engine Scene item (`GET /v0/stories/{id}/scenes/{id}`), as sent. Only
+   * `id`, `text` and `parenthetical` are read.
+   * @typedef {{ id: string, kind?: string, text?: string, characterId?: string, characterName?: string, parenthetical?: string }} SceneItemEvent
    */
 
   /**
@@ -75,13 +84,16 @@
    * @property {(id: string) => void} [onTogglePane] A pane toggle was pressed, with its id.
    * @property {Record<string, {state: 'loading'|'ready'|'failed', peaks?: {version: number, channels: number, sample_rate: number, samples_per_pixel: number, bits: number, length: number, data: number[]}, message?: string}>} [waveforms] Saved read waveforms keyed by scene id. Each recording starts at zero locally; its scene supplies its position on the story timeline. Pending and failed media keep a seekable read block.
    * @property {boolean} [audioEmphasis] Emphasize the recording track with neutral event bars and a brand playhead. Default false preserves the composition view.
-   * @property {readonly CompositionSegment[]} [segments] khaosd's enriched composition segments, verbatim, on the **0.11.0 wire**: `{ kind, sceneId?, sectionId?, level?, label, startMs, durationMs, events: [{ elementType, elementId, durationMs?, text?, … }] }`. Times are integer MILLISECONDS on the way in and seconds on the way out. `durationMs` and `startMs` are asserted for PRESENCE — a row missing either is reported to the operator, never sized zero.
+   * @property {readonly CompositionSegment[] | null} [segments] Khaos Engine's composition item's `segments`, verbatim (`GET /v0/stories/{id}/compositions/{id}`). Times are integer MILLISECONDS on the way in and seconds on the way out. A scene's `durationMs` is asserted for PRESENCE: a scene missing it is reported, never sized zero. None given, nothing is drawn and the host shows its own empty state.
+   * @property {Readonly<Record<string, string>> | null} [characters] The composition item's `characters`, character id → name. A dialogue beat names its speaker from it; an id it lacks, or a name `""`, shows no speaker.
+   * @property {readonly SceneItemEvent[] | null} [sceneEvents] The Scene items' events, verbatim, which carry each beat's words under the same event id. May be partial (filled scene by scene): a beat not found shows no text.
+   * @property {number | null} [durationMs] The composition's length, the list row's `durationMs` (`GET /v0/stories/{id}/compositions`, the row whose `id` is the item's). Printed as the total, and as the last section's end. None given, neither prints: it is never derived.
    * @property {number} [currentTime] Playhead position in seconds. Controlled — the host owns the clock; this component never advances it.
    * @property {boolean} [playing] Whether the host is playing. Drives the transport icon only; playback itself is the host's.
    * @property {number} [scale] Pixels per second, and the timeline scrolls horizontally. NOT fit-to-width: fitting a feature-length composition to a viewport puts most beats under one pixel. At the default 10, a one-second beat is 10px and still exactly proportional.
    * @property {string} [selectedElementId] Explicitly selected element. Takes precedence over the playhead for the content panel, so reading a beat does not fight the transport.
    * @property {string} [selectedSectionId] Explicitly selected SECTION — an act or a sequence on the band. Its own axis, deliberately: reusing `selectedElementId` for it would merge the segment axis and the element axis that D66 keeps apart. Takes precedence over both the playhead and an element selection, because it is the more explicit act.
-   * @property {readonly Lane[]} [lanes] Which typed lanes to draw, in order (#22) — `scenes`, `action`, `dialogue`, `transition`, `audio`. The ruler is always drawn. **Sections are not among them** — they are structure over the ruler, and they never reach this list. The lanes are **derived from `segments`**, not supplied: every one is already recoverable from the composition khaosd returns, so a lane prop carrying its own segment lists would be a second source for the same truth. This chooses and orders; it does not carry data. A lane with no content is omitted, and an element kind the engine adds later appears on its own lane rather than vanishing. **Values must be distinct** — this list is keyed on the lane name, so a duplicate throws `each_key_duplicate` and the timeline does not render. The same rule a `<select>` has always had. The one wrinkle its siblings do not have: empty lanes are dropped (`lib/timeline.js`), so a repeated lane only collides when it actually has content — which makes a duplicate render fine on one composition and abort on the next.
+   * @property {readonly Lane[]} [lanes] Which typed lanes to draw, in order (#22) — `scenes`, `action`, `dialogue`, `transition`, `audio`. The ruler is always drawn. **Sections are not among them** — they are structure over the ruler, and they never reach this list. The lanes are **derived from `segments`**, not supplied: every one is already recoverable from the composition's beats, so a lane prop carrying its own segment lists would be a second source for the same truth. This chooses and orders; it does not carry data. A lane with no content is omitted, and an element kind the engine adds later appears on its own lane rather than vanishing. **Values must be distinct** — this list is keyed on the lane name, so a duplicate throws `each_key_duplicate` and the timeline does not render. The same rule a `<select>` has always had. The one wrinkle its siblings do not have: empty lanes are dropped (`lib/timeline.js`), so a repeated lane only collides when it actually has content — which makes a duplicate render fine on one composition and abort on the next.
    * @property {(seconds: number) => void} [onSeek] Seconds. Fired by clicking the ruler or a beat.
    * @property {(elementId: string) => void} [onSelect] The clicked element id.
    * @property {(sectionId: string) => void} [onSelectSection] The clicked section id. Fired by the band, and by nothing else — a band click never reports on `onSelect` or moves the playhead, because selecting an act is not seeking to one.
@@ -101,8 +113,11 @@
 
   /** @type {Props} */
   let {
-    // khaosd's enriched composition segments, verbatim.
-    segments = [],
+    // Khaos Engine's composition segments, verbatim; none given, nothing is drawn.
+    segments = undefined,
+    characters = undefined,
+    sceneEvents = undefined,
+    durationMs = undefined,
     currentTime = 0,
     playing = false,
     // Pixels per second.
@@ -113,7 +128,7 @@
     // six; the ruler is always drawn, and these are the other five.
     //
     // The lanes are DERIVED from `segments` rather than supplied — every one of
-    // them is already recoverable from the composition khaosd returns, so a
+    // them is already recoverable from the composition's beats, so a
     // `lanes` prop carrying its own segment lists would be a second source for
     // the same truth and a second chance to disagree with the scene list. This
     // prop chooses and orders; it does not carry data. A lane with no content is
@@ -184,24 +199,35 @@
   const UNMEASURED_PX = 12
   const BELOW_RESOLUTION_PX = 4
 
-  const timeline = $derived(buildTimeline(segments))
+  const timeline = $derived(buildTimeline(segments ?? [], { characters, sceneEvents }))
   const laneRows = $derived(buildLanes(timeline, lanes))
   const sections = $derived(timeline.sections)
   const unreadable = $derived(timeline.unreadable)
   const total = $derived(timeline.total)
   const clamped = $derived(Math.min(Math.max(currentTime ?? 0, 0), total))
 
-  const bandLevels = $derived([...new Set(sections.map((s) => s.level ?? 1))].sort((a, b) => a - b))
+  // Something to play: an event with a length. A yes-or-no test on the item's own events
+  // (`some`), never a count. Untimed, all-synopsis, eventless and segmentless compositions
+  // all fail it, and all read the same line (P4).
+  const playable = $derived([...timeline.segments, ...sections].some((s) => s.events.some((e) => (e.duration ?? 0) > 0)))
+  // The list row's length, in seconds, when the host passed it; never derived (ruling (f)).
+  const totalPrinted = $derived(Number.isFinite(durationMs) ? /** @type {number} */ (durationMs) / 1000 : null)
+
+  const bandLevels = $derived([...new Set(sections.map((s) => s.level))].sort((a, b) => a - b))
   // Distinct keys, not a joined blob: the operator is told WHICH key the wire stopped
   // sending, which is the difference between "something is wrong" and a diagnosis.
   const unreadableKeys = $derived([...new Set(unreadable.map((u) => u.key))].join(', '))
 
   const selectedSection = $derived(sections.find((s) => s.sectionId === selectedSectionId) ?? null)
-  // 21 of 28 sections on the live project carry no synopsis, so the absent case is the
-  // common one and the panel states it rather than rendering an empty box.
-  const sectionSynopsis = $derived(
-    selectedSection?.events?.find((e) => e.elementType === 'synopsis')?.text ?? '',
-  )
+  // A section's printed end: the next bounding section's start, else the list row's length
+  // for the last one, else none (ruling (f)). Never the extent as a derived figure.
+  // Read only while a section is selected.
+  const selectedSectionEnd = $derived(selectedSection?.next ?? totalPrinted)
+
+  /** A section's band name: its title, else "Section at {start}" (P17). */
+  function sectionName(section) {
+    return section.label ?? `Section at ${formatTimecode(section.start)}`
+  }
 
   function segmentWidth(duration) {
     if (duration === null) return `${UNMEASURED_PX}px`
@@ -209,15 +235,17 @@
     return `${duration * scale}px`
   }
 
+  // A beat lasting 0 is drawn as a tick at the below-resolution width, as a scene is (P14).
   function eventWidth(duration) {
     if (duration === null) return `${UNMEASURED_PX}px`
+    if (duration === 0) return `${BELOW_RESOLUTION_PX}px`
     return `${duration * scale}px`
   }
 
   // `${event.duration}s` rendered the literal string "nulls" on an unmeasured beat.
   function eventTitle(event) {
     const length = event.duration === null ? 'duration unknown' : `${event.duration}s`
-    return `${event.elementType} · ${formatTimecode(event.start)} · ${length}`
+    return `${event.elementType} · ${formatTimecode(event.start)} · ${length}${event.timing === 'estimated' ? ' · estimated' : ''}`
   }
 
   const currentSegment = $derived(segmentAt(timeline, clamped))
@@ -365,10 +393,11 @@
     onclick={() => onTogglePane?.(pane.id)}><Icon name={pane.icon ?? 'square'} /></button>{/each}</span>
 {/snippet}
 
+{#if segments}
 <div class="player" class:player--audio={audioEmphasis}>
   <!-- Phone width only: the story fitted to the width, scenes and beats under a playhead, with
        the elapsed and total time beneath it. Wider, the ruler and the playhead scrub. -->
-  {#if total > 0 && !timelineHidden}
+  {#if playable && !timelineHidden}
     <div class="player__mini" class:player__mini--open={miniOpen}>
       <div class="player__mini-track" bind:this={mini} role="slider" tabindex="0" aria-label="Position"
         aria-valuemin={0} aria-valuemax={total} aria-valuenow={clamped} aria-valuetext={formatTimecode(clamped)}
@@ -393,7 +422,7 @@
         <span>{formatTimecode(clamped)}</span>
         <button type="button" class="player__mini-toggle" aria-expanded={miniOpen} aria-label={miniOpen ? 'Hide timeline' : 'Show timeline'}
           onclick={() => (miniOpen = !miniOpen)}><Icon name={miniOpen ? 'caret-down' : 'caret-up'} /></button>
-        <span>{formatTimecode(total)}</span>
+        {#if totalPrinted !== null}<span>{formatTimecode(totalPrinted)}</span>{/if}
       </div>
     </div>
   {/if}
@@ -414,7 +443,7 @@
     {#if onNextBeat}<button type="button" aria-label="Next beat" title="Next beat" disabled={!total} onclick={onNextBeat}><Icon name="fast-forward" /></button>{/if}
     {#if onNextScene}<button type="button" aria-label="Next scene" title="Next scene" disabled={!total} onclick={onNextScene}><Icon name="skip-forward" /></button>{/if}
     <button type="button" class="player__edge" aria-label="Go to end" title="Go to end (End)" disabled={!total} onclick={() => onSeek?.(total)}><Icon name="caret-line-right" /></button>
-    <span class="player__timecode">{formatTimecode(clamped)} / {formatTimecode(total)}</span>
+    <span class="player__timecode">{formatTimecode(clamped)}{#if totalPrinted !== null}{` / ${formatTimecode(totalPrinted)}`}{/if}</span>
 
     <label class="player__zoom">
       <span class="player__zoom-label">Zoom</span>
@@ -440,14 +469,14 @@
        PARTIALLY readable composition still draws the rows it could read. -->
   {#if unreadable.length > 0}
     <p class="player__unreadable" role="status">
-      {unreadable.length} of {segments?.length ?? 0} composition rows could not be read: <code>{unreadableKeys}</code>
+      Composition rows could not be read: <code>{unreadableKeys}</code>
       missing. A duration is never inferred from the plausibility of a value, so these rows are not drawn.
     </p>
   {/if}
 
-  {#if total === 0 && unreadable.length === 0}
-    <p class="player__empty">This project has no composition yet.</p>
-  {:else if total > 0 && !timelineHidden}
+  {#if !playable && unreadable.length === 0}
+    <p class="player__empty">This composition has nothing to play yet.</p>
+  {:else if playable && !timelineHidden}
     <div class="player__stage">
       <!-- The lane labels live BESIDE the track, not inside it. In the track they
            sat on top of the first bar of every lane — a label with a background
@@ -478,16 +507,18 @@
           <div class="player__band" data-level={level}>
             <!-- Keyed by index, like every other list on this surface: khaosd sends
                  empty-string ids and `??` cannot see them. See list-row-keys.test.js. -->
-            {#each sections.filter((s) => (s.level ?? 1) === level) as section, i (i)}
+            {#each sections.filter((s) => s.level === level) as section, i (i)}
+              <!-- An untitled section draws no text, and is named by its placed start (P17). -->
               <button
                 class="player__band-item"
                 class:player__band-item--on={section.sectionId === selectedSectionId}
                 type="button"
                 style:left={`${section.start * scale}px`}
                 style:width={`${section.span * scale}px`}
-                title={section.label}
+                title={sectionName(section)}
+                aria-label={section.label === null ? sectionName(section) : undefined}
                 onclick={() => onSelectSection?.(section.sectionId)}>
-                {section.label}
+                {section.label ?? ''}
               </button>
             {/each}
           </div>
@@ -567,6 +598,7 @@
                   class:player__event--selected={!!selectedElementId && idOf(event) === selectedElementId}
                   aria-pressed={!!selectedElementId && idOf(event) === selectedElementId}
                   class:player__event--unmeasured={event.duration === null}
+                  class:player__event--below-resolution={event.duration === 0}
                   data-kind={event.elementType}
                   type="button"
                   style:left={`${event.start * scale}px`}
@@ -578,7 +610,7 @@
                   <span class="player__sr">
                     {event.elementType}
                     {event.characterName ?? ''} at {formatTimecode(event.start)}
-                    {#if event.duration === null}· duration unknown{/if}
+                    {#if event.duration === null}· duration unknown{:else if event.duration === 0}· Shorter than the timeline can express.{/if}
                   </span>
                   {#if audioEmphasis}<span class="player__event-name">{event.characterName || event.elementType}</span>{/if}
                   {#if peaks && event.duration !== null}
@@ -596,21 +628,17 @@
     </div>
 
     {#if showInspector}<div class="player__panel">
-      <!-- The band's synopsis prose lives HERE, never on the track. A selected section
-           outrides both the playhead and an element selection: it is the more explicit
-           act, and it is the only thing on this surface that can show a synopsis. -->
+      <!-- A selected section outrides both the playhead and an element selection: it is the
+           more explicit act. It shows its label and times only. Engine serves no section
+           text, so no synopsis is shown (P13, khaos-engine #200), and nothing claims there is
+           none (P3). -->
       {#if selectedSection}
         <p class="player__panel-meta">
-          <span class="player__kind" data-kind="section">{selectedSection.label}</span>
+          {#if selectedSection.label}<span class="player__kind" data-kind="section">{selectedSection.label}</span>{/if}
           <span class="player__panel-time">
-            {formatTimecode(selectedSection.start)} – {formatTimecode(selectedSection.start + selectedSection.span)}
+            {formatTimecode(selectedSection.start)}{#if selectedSectionEnd !== null}{` – ${formatTimecode(selectedSectionEnd)}`}{/if}
           </span>
         </p>
-        {#if sectionSynopsis}
-          <p class="player__panel-text">{sectionSynopsis}</p>
-        {:else}
-          <p class="player__panel-text player__panel-text--muted">There is no synopsis for this section.</p>
-        {/if}
       {:else if shown}
         <p class="player__panel-meta">
           <span class="player__kind" data-kind={shown.elementType}>{shown.elementType}</span>
@@ -618,14 +646,18 @@
           {#if shown.parenthetical}<em>({shown.parenthetical})</em>{/if}
           <!-- `shown.start + shown.duration` is `start + null === start` on an unmeasured
                beat, which renders "1:20 – 1:20" — a claim of zero length, silently. -->
+          <!-- A beat lasting 0 shows its start alone: a range would claim a length (P15). -->
           {#if shown.duration === null}
             <span class="player__panel-time">{formatTimecode(shown.start)} – duration unknown</span>
+          {:else if shown.duration === 0}
+            <span class="player__panel-time">{formatTimecode(shown.start)}{#if shown.timing === 'estimated'}{' · estimated'}{/if}</span>
           {:else}
-            <span class="player__panel-time">{formatTimecode(shown.start)} – {formatTimecode(shown.start + shown.duration)}</span>
+            <span class="player__panel-time">{formatTimecode(shown.start)} – {formatTimecode(shown.start + shown.duration)}{#if shown.timing === 'estimated'}{' · estimated'}{/if}</span>
           {/if}
           {#if shown.hasAudio}<Icon name="speaker-high" />{/if}
         </p>
-        <p class="player__panel-text">{shown.text ?? ''}</p>
+        <!-- No words, no paragraph and no gap (P2). -->
+        {#if shown.text}<p class="player__panel-text">{shown.text}</p>{/if}
       {:else}
         <p class="player__panel-text player__panel-text--muted">
           Nothing under the playhead. Pick a beat to read it.
@@ -634,6 +666,7 @@
     </div>{/if}
   {/if}
 </div>
+{/if}
 
 <style>
   /* Fills a bounded parent so the content panel takes the height the timeline does not.
@@ -988,6 +1021,19 @@
     min-width: 4px;
     border-left: 2px solid var(--border-default);
     background: color-mix(in oklab, var(--text-primary) 10%, transparent);
+  }
+  /* A beat lasting 0 (P14): a 4px tick, with a hit area as wide as a transport button, whose
+     size is an icon (1em) inside 5px padding and a 1px border, and as tall as one (4px past
+     the bar's 3px inset). No target-size token exists; this matches the transport's own. */
+  .player__event--below-resolution { min-width: 4px; }
+  .player__event--below-resolution::before {
+    content: '';
+    position: absolute;
+    top: -4px;
+    bottom: -4px;
+    left: 50%;
+    width: calc(1em + 12px);
+    transform: translateX(-50%);
   }
 
   .player__transport > button:not(.player__play) { background: transparent; border: 1px solid var(--border-default); border-radius: var(--radius-sm); color: var(--text-primary); padding: 5px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }

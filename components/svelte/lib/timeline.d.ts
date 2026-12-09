@@ -1,43 +1,42 @@
 /**
- * Flatten a composition into absolute-time segments, structural sections, and a report
- * of the rows that could not be read.
+ * Flatten an Engine composition into placed scenes, structural sections, and a report of
+ * the rows that could not be read.
  *
  * ```
  * { total, segments, sections, unreadable }
  * ```
  *
- * - **`segments`** — `kind !== 'section'` rows, with `start` and `duration` in SECONDS.
- *   `duration` is `number | null`; `null` is preserved, never coerced.
- * - **`sections`** — the `kind === 'section'` rows, with `start`, `level`, `label` and a
- *   computed `span`. They are partitioned out HERE, before `buildLanes` ever sees them:
- *   a section arrives on the segment axis and a lane is an element-axis fact, so the
- *   synopsis lane was an axis leak and the fix is upstream of the leak (D66).
- * - **`unreadable`** — `{ index, key, kind, label, sceneId?, sectionId? }` per row missing
- *   a required key. The loud channel. A row here does not enter `segments` or `sections`.
- * - **`total`** — the greatest `start + duration` over `segments`, in seconds. Sections do
- *   not contribute: they own a range of scenes, not a duration.
+ * - **`segments`** — the scene rows, `{ kind, sceneId, label, start, duration, events }`, in
+ *   SECONDS. `duration` is the scene's own `durationMs` (`number | null`; `null` preserved).
+ * - **`sections`** — the section rows, `{ kind, sectionId, level, label, start, next, span,
+ *   events }`. `level` is a number. `label` is the title, or `null` (P17). `next` is the start
+ *   of the next section at the same or a shallower level, or `null`; `span` runs to it, else
+ *   to `total`.
+ * - **beats** (each row's `events`) — `{ elementId, elementType, characterName, text,
+ *   parenthetical, timing, start, duration }`. `characterName` is `characters[characterId]`;
+ *   `text` and `parenthetical` are the Scene item event's, by id; each is `null` when absent or
+ *   `""`. `timing` is `'estimated'` or `null`.
+ * - **`unreadable`** — `{ index, key, kind, label, sceneId?, sectionId? }` per scene missing
+ *   `durationMs`. The loud channel. Such a row is not drawn.
+ * - **`total`** — the extent: the greatest event end, in seconds. Placement, never printed
+ *   as a figure (ruling (f)).
  *
- * Position comes from `startMs` and from nothing else — the `cursor` accumulator that used
- * to compute it is deleted. The two agreed exactly (`durationMs = wordCount × 240` divides
- * without remainder), so this is a pure simplification, and it removes one of the two
- * implementations of cumulative-start maths the header above warns about.
+ * **Placement (ruling (f)).** An event sits at its own `startMs`. A segment starts at the
+ * first event placed at or after it in the composition's order: its own first event if it has
+ * one, else the next segment's; with none after it, at the extent. That reads Engine's
+ * placement; it sums nothing.
  *
- * **`startMs` is asserted for presence too, which the RFC does not require.** With `cursor`
- * gone, `startMs` stops being a cross-check and becomes the only source of position; a
- * value made load-bearing and left unasserted is the deleted guard wearing a new key.
+ * @param {readonly any[]} [segments]
+ * @param {{ characters?: Record<string, string> | null, sceneEvents?: readonly any[] | null }} [lookups]
  */
-export function buildTimeline(segments?: any[]): {
+export function buildTimeline(segments?: readonly any[], { characters, sceneEvents }?: {
+    characters?: Record<string, string> | null;
+    sceneEvents?: readonly any[] | null;
+}): {
     total: any;
     segments: any[];
     sections: any[];
-    unreadable: {
-        index: number;
-        key: string;
-        kind: any;
-        label: any;
-        sceneId: any;
-        sectionId: any;
-    }[];
+    unreadable: any[];
 };
 /**
  * The segment playing at `time`, or null.
@@ -85,8 +84,10 @@ export function formatTimecode(totalSeconds: any): string;
  *
  * DERIVED from the segments rather than taken as a prop. The issue suggested a
  * `lanes` prop carrying its own segment lists, but every lane is already
- * recoverable from the composition khaosd returns: element kinds live on
- * `event.elementType`, and audio on `audioUrl` / `hasAudio`. Asking a consumer
+ * recoverable from the timeline's beats: element kinds live on `beat.elementType`,
+ * and audio on `audioUrl` / `hasAudio`. Khaos Engine's composition carries no
+ * audio, so `buildTimeline` sets neither and the audio lane drops as empty; the
+ * reads stay for recordings (khaos-engine #178). Asking a consumer
  * to supply what we can compute would mean two sources for one truth and a
  * second chance to disagree with the scene list — and every existing caller
  * would have had to change to get a feature they already have the data for.

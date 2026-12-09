@@ -12,18 +12,26 @@ import { buildTimeline } from '@khaos-machine/khaotik-ui/components/svelte/lib/t
 //
 // The mode follows the panes' width (the player's content width), which jsdom does not lay out,
 // so each test sets it.
+// Khaos Engine's composition shape: absolute startMs, speakers through `characters`, words
+// from the Scene items' events by id.
 const segments = [
-  { kind: 'scene', sceneId: 's1', label: 'INT. KITCHEN - DAY', startMs: 0, durationMs: 4000, events: [
-    { elementId: 'e1', elementType: 'action', text: 'She opens the door.', durationMs: 2000 },
-    { elementId: 'e2', elementType: 'dialogue', characterName: 'MADISON', text: 'Hello?', durationMs: 2000 },
+  { kind: 'scene', sceneId: 's1', index: 0, heading: 'INT. KITCHEN - DAY', durationMs: 4000, events: [
+    { id: 'e1', kind: 'action', startMs: 0, durationMs: 2000 },
+    { id: 'e2', kind: 'dialogue', startMs: 2000, durationMs: 2000, characterId: 'c_madison' },
   ] },
-  { kind: 'scene', sceneId: 's2', label: 'EXT. STREET - NIGHT', startMs: 4000, durationMs: 2000, events: [
-    { elementId: 'e3', elementType: 'transition', text: 'cut to:', durationMs: 2000 },
+  { kind: 'scene', sceneId: 's2', index: 1, heading: 'EXT. STREET - NIGHT', durationMs: 2000, events: [
+    { id: 'e3', kind: 'transition', startMs: 4000, durationMs: 2000 },
   ] },
 ]
-const timeline = buildTimeline(segments)
+const characters = { c_madison: 'MADISON' }
+const sceneEvents = [
+  { id: 'e1', kind: 'action', text: 'She opens the door.' },
+  { id: 'e2', kind: 'dialogue', text: 'Hello?' },
+  { id: 'e3', kind: 'transition', text: 'cut to:' },
+]
+const timeline = buildTimeline(segments, { characters, sceneEvents })
 const [kitchen, street] = timeline.segments
-const base = { state: { kind: 'loaded' }, segments, timeline, playingScene: kitchen, currentSceneIndex: 0, total: 6, inspected: null, selectedSceneIndex: -1 }
+const base = { state: { kind: 'loaded' }, segments, timeline, characters, sceneEvents, playingScene: kitchen, currentSceneIndex: 0, durationMs: 6000, inspected: null, selectedSceneIndex: -1 }
 
 let width = 0
 beforeEach(() => {

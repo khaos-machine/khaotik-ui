@@ -3,8 +3,12 @@ import { fireEvent, render, screen, within } from '@testing-library/svelte'
 import fs from 'node:fs'
 import path from 'node:path'
 import StoryPlayer from '@khaos-machine/khaotik-ui/components/svelte/StoryPlayer.svelte'
+import { timedComposition } from '../fixtures.js'
 
-const segments = [{ kind: 'scene', sceneId: 'first', label: 'First scene', startMs: 0, durationMs: 100000, events: [] }]
+// P11, a guard: seeking behaves as before on a timed composition. `timedComposition` is the
+// captured Engine composition with its event times replaced (D62, declared in fixtures.js).
+const { segments } = timedComposition
+const end = timedComposition.segments.flatMap((s) => s.events).reduce((max, e) => Math.max(max, (e.startMs + e.durationMs) / 1000), 0)
 function pointer(target, type, clientX, pointerId = 7) {
   const event = new Event(type, { bubbles: true, cancelable: true })
   Object.assign(event, { clientX, pointerId, button: 0, isPrimary: true })
@@ -21,6 +25,9 @@ function geometry() {
 }
 
 describe('Story Player transport and seeking', () => {
+  it('has a timed extent past every seek below — the positive control', () => {
+    expect(end).toBeGreaterThan(41)
+  })
   it('counts horizontal pan once when clicking a point on the ruler', async () => {
     const onSeek = vi.fn()
     render(StoryPlayer, { segments, scale: 10, onSeek })
@@ -37,12 +44,12 @@ describe('Story Player transport and seeking', () => {
     expect(onScrubStart).toHaveBeenCalledTimes(1)
     await pointer(window, 'pointermove', 500, 99)
     expect(onSeek).toHaveBeenLastCalledWith(30)
-    await pointer(window, 'pointermove', 300)
-    expect(onSeek).toHaveBeenLastCalledWith(50)
-    await pointer(window, 'pointerup', 300)
+    await pointer(window, 'pointermove', 200)
+    expect(onSeek).toHaveBeenLastCalledWith(40)
+    await pointer(window, 'pointerup', 200)
     expect(onScrubEnd).toHaveBeenCalledTimes(1)
     await pointer(window, 'pointermove', 500)
-    expect(onSeek).toHaveBeenLastCalledWith(50)
+    expect(onSeek).toHaveBeenLastCalledWith(40)
   })
   it('scrubs from the ruler, clamps both ends and ends a cancelled gesture', async () => {
     const onSeek = vi.fn(), onScrubEnd = vi.fn()
@@ -51,7 +58,7 @@ describe('Story Player transport and seeking', () => {
     await pointer(ruler, 'pointerdown', -300)
     expect(onSeek).toHaveBeenLastCalledWith(0)
     await pointer(window, 'pointermove', 2000)
-    expect(onSeek).toHaveBeenLastCalledWith(100)
+    expect(onSeek).toHaveBeenLastCalledWith(end)
     await pointer(window, 'pointercancel', 2000)
     expect(onScrubEnd).toHaveBeenCalledTimes(1)
   })
@@ -66,7 +73,7 @@ describe('Story Player transport and seeking', () => {
     await fireEvent.keyDown(playhead, { key: 'Home' })
     expect(onSeek).toHaveBeenLastCalledWith(0)
     await fireEvent.keyDown(playhead, { key: 'End' })
-    expect(onSeek).toHaveBeenLastCalledWith(100)
+    expect(onSeek).toHaveBeenLastCalledWith(end)
   })
   it('reports beat, scene, stop and boundary intents through explicit transport controls', async () => {
     const onSeek = vi.fn()
@@ -79,7 +86,7 @@ describe('Story Player transport and seeking', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Go to beginning' }))
     expect(onSeek).toHaveBeenLastCalledWith(0)
     await fireEvent.click(screen.getByRole('button', { name: 'Go to end' }))
-    expect(onSeek).toHaveBeenLastCalledWith(100)
+    expect(onSeek).toHaveBeenLastCalledWith(end)
   })
 })
 

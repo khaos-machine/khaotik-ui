@@ -14,6 +14,7 @@ import IdentitySide from '@khaos-machine/khaotik-ui/components/svelte/IdentitySi
 import LineInspector from '@khaos-machine/khaotik-ui/components/svelte/LineInspector.svelte'
 import ReadTimeline from '@khaos-machine/khaotik-ui/components/svelte/ReadTimeline.svelte'
 import SceneReads from '@khaos-machine/khaotik-ui/components/svelte/SceneReads.svelte'
+import { compositionItems } from '../engine-capture.js'
 
 // Khaos App's shared panes, moved into the kit (catalog app-coverage plan, T1). Each is
 // checked for the callbacks it reports and for its empty state. The host's models are
@@ -200,6 +201,27 @@ describe('ReadTimeline', () => {
   it('says it is opening until the read has a length', () => {
     render(ReadTimeline, { props: { state: { kind: 'loaded' }, segments: [{ kind: 'scene', durationMs: null, events: [] }] } })
     expect(screen.getByText('Opening the read…')).toBeInTheDocument()
+  })
+
+  // A-X2: ReadTimeline's segments take Engine's composition shape (frame §2c). D62, declared:
+  // a captured scene's first two events, an action and a line, with their times replaced as a
+  // read would place them, pauses kept.
+  const scene = compositionItems[0].segments.find((s) => s.kind === 'scene' && s.events.some((e) => e.kind === 'action') && s.events.some((e) => e.kind === 'dialogue'))
+  const action = scene.events.find((e) => e.kind === 'action')
+  const line = scene.events.find((e) => e.kind === 'dialogue')
+  const read = (first) => [{ ...scene, durationMs: first + 4000, events: [{ ...action, startMs: first, durationMs: 1000 }, { ...line, startMs: first + 1500, durationMs: 2500 }] }]
+  const left = (c, lane) => Number.parseFloat(c.querySelector(`.player__lane[data-lane="${lane}"] .player__event`).style.left)
+
+  it('places a read at 0 in Engine\'s shape as before, each line at its startMs, pauses kept (a guard)', () => {
+    const { container } = render(ReadTimeline, { props: { state: { kind: 'loaded' }, segments: read(0), scale: 100 } })
+    expect(left(container, 'action')).toBe(0)
+    expect(left(container, 'dialogue')).toBe(150)
+  })
+
+  it('places a first line that starts after 0 at its own startMs', () => {
+    const { container } = render(ReadTimeline, { props: { state: { kind: 'loaded' }, segments: read(2000), scale: 100 } })
+    expect(left(container, 'action')).toBe(200)
+    expect(left(container, 'dialogue')).toBe(350)
   })
 })
 
