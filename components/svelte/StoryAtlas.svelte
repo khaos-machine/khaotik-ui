@@ -346,7 +346,7 @@
   .ui-story-atlas__inspector {
     position: absolute;
     z-index: 6;
-    top: calc(var(--shell-toolbar-height, 48px) + var(--spacing-md));
+    top: calc(var(--ui-shell-toolbar-height, 0px) + var(--spacing-md));
     right: var(--spacing-md);
     width: 290px;
     max-height: calc(100% - 180px);
@@ -437,10 +437,11 @@
     border-radius: var(--radius-sm);
   }
   /* Phone width: the picker leaves the bottom row to the zoom tools, and the inspector
-     becomes a sheet along the bottom with its own Close details. */
+     becomes a sheet along the bottom with its own Close details. The picker sits below
+     Shell's toolbar, which draws over the full-bleed atlas (#118). */
   @container (max-width: 599px) {
     .ui-story-atlas__arrangement {
-      top: var(--spacing-sm);
+      top: calc(var(--ui-shell-toolbar-height, 0px) + var(--spacing-sm));
       bottom: auto;
       left: var(--spacing-sm);
       transform: none;

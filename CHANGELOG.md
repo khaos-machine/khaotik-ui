@@ -20,6 +20,20 @@ current pin.
 
 ## [Unreleased]
 
+## [0.210.2] — 2026-12-09
+
+### Fixed
+
+- **`StoryAtlas`: the phone-width arrangement bar sits below `Shell`'s toolbar** (#118). Shell draws the atlas full-bleed
+  under its toolbar, and the bar's top was `var(--spacing-sm)` (since 0.171.0), so at 390px the toolbar (z 10) covered it
+  (z 7) and its trigger could not be reached. The bar's top is now `calc(var(--ui-shell-toolbar-height, 0px) +
+  var(--spacing-sm))`: 64px under Shell's 52px toolbar.
+- **`StoryAtlas` reads the toolbar height under the name `Shell` publishes** (#118): `--ui-shell-toolbar-height`, where it
+  read `--shell-toolbar-height`, which nothing sets. Inside Shell the desktop inspector's top is now 68px (52 + 16), where
+  it fell back to 64px (48 + 16). Outside Shell there is no toolbar, so the fallback is `0px`: the inspector's top there
+  moves from 64px to 16px, and the phone-width bar's is unchanged. A host that set `--shell-toolbar-height` itself must
+  set `--ui-shell-toolbar-height` instead.
+
 ## [0.210.0] — 2026-12-09
 
 ### Changed

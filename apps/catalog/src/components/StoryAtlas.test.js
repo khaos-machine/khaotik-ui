@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { render, screen, fireEvent } from '@testing-library/svelte'
 import StoryAtlasToolbar from '@khaos-machine/khaotik-ui/components/svelte/StoryAtlasToolbar.svelte'
@@ -101,5 +101,44 @@ describe('Story Atlas typedefs follow the Engine atlas (A7)', () => {
     const src = readFileSync(join(root, 'StoryAtlas.svelte'), 'utf8')
     expect(src).not.toMatch(/khaosd's story graph|khaosd's Story Atlas/)
     expect(src).toMatch(/GET \/v0\/stories\/\{id\}\/atlas/)
+  })
+})
+
+// #118: Shell draws the atlas full-bleed under its translucent toolbar on purpose (khaos-app
+// 0371458), so the atlas's HUD offsets itself by the toolbar height Shell publishes. jsdom
+// resolves no stylesheet, so the variable's name and the offsets are read from source
+// (RULES.md, "Testing and delivery", class 1).
+describe('Story Atlas HUD clears Shell\'s toolbar (#118)', () => {
+  const root = join(import.meta.dirname, '../../../..', 'components/svelte')
+  const read = (name) => readFileSync(join(root, name), 'utf8')
+  // Each style rule with its declarations as a map, and whether it sits in the phone block.
+  const rules = (source) => {
+    const style = source.slice(source.indexOf('<style>') + 7, source.indexOf('</style>')).replace(/\/\*[\s\S]*?\*\//g, '')
+    const phoneAt = style.indexOf('@container (max-width: 599px)')
+    return [...style.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+      phone: phoneAt >= 0 && m.index > phoneAt,
+      selectors: m[1].replace(/@container[^{]*$/, '').split(',').map((s) => s.trim()),
+      declarations: new Map(m[2].split(';').map((d) => d.split(':')).filter((d) => d.length > 1).map(([p, ...v]) => [p.trim(), v.join(':').trim()])),
+    }))
+  }
+  const top = (selector, phone) =>
+    rules(read('StoryAtlas.svelte')).find((r) => r.phone === phone && r.selectors.includes(selector))?.declarations.get('top')
+
+  it('reads the toolbar height under the name Shell publishes', () => {
+    expect(read('Shell.svelte')).toMatch(/style:--ui-shell-toolbar-height=/)
+    const reads = [...read('StoryAtlas.svelte').matchAll(/var\((--[\w-]*toolbar-height)\b/g)].map((m) => m[1])
+    expect(reads.length).toBeGreaterThan(0)
+    expect(new Set(reads)).toEqual(new Set(['--ui-shell-toolbar-height']))
+  })
+  it('no kit component reads the unpublished --shell-toolbar-height', () => {
+    const svelte = readdirSync(root).filter((f) => f.endsWith('.svelte'))
+    expect(svelte.length).toBeGreaterThan(0)
+    expect(svelte.filter((f) => /--shell-toolbar-height/.test(read(f)))).toEqual([])
+  })
+  it('puts the phone-width arrangement bar below the toolbar', () => {
+    expect(top('.ui-story-atlas__arrangement', true)).toBe('calc(var(--ui-shell-toolbar-height, 0px) + var(--spacing-sm))')
+  })
+  it('puts the desktop inspector below the toolbar, with no toolbar outside Shell', () => {
+    expect(top('.ui-story-atlas__inspector', false)).toBe('calc(var(--ui-shell-toolbar-height, 0px) + var(--spacing-md))')
   })
 })
