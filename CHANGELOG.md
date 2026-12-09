@@ -20,29 +20,21 @@ current pin.
 
 ## [Unreleased]
 
-## [0.211.2] — 2026-12-09
+## [0.212.0] — 2026-12-09
 
-### Fixed
+### Changed
 
-- **Every kit component whose own layers declare a z-index isolates its root box** (khaos-machine/khaotik-ui#116, D118).
-  D108 did this for `Shell`; it now holds for the kit. `isolation: isolate` is on `StoryAtlas`'s `.ui-story-atlas`,
-  `StoryPlayback`'s `.ui-story-playback` (moved from the composing-only rule), `Player`'s `.ui-player`, `StoryPlayer`'s
-  `.player`, `Dock`'s `.dock`, `ProjectCard`'s `.project`, `SegmentedControl`'s `.ui-segmented` (Ark's root) and
-  `ShotInspector`'s `.ui-shot`. Host content positioned with z ≥ 1, and later positioned host content at z auto or 0,
-  now paints above these components' internals, the class #115 fixed for `Shell`. No z-index value changes.
-- **The host contract changes.** A Popover or Menu passed into Dock, StoryPlayback, ProjectCard or StoryPlayer
-  no longer rises above the host's layers; portal it. StoryPlayback's `preview` renders outside its root
-  (`StoryPlayback.svelte:112-116`) and is not affected.
-- **Paint phase.** `.player`, `.ui-shot` and a Dock whose layout is a single group have no positioned root content, so
-  isolating them moves them to the positioned z-0 phase: an earlier, overlapping host sibling positioned with z auto
-  now paints under them. A Dock whose layout is a split is unaffected, because `.dock__split` is already positioned;
-  both khaos-app layouts are splits. Measured in Chromium, dark and light: at every point where such a sibling painted
-  above the component before, the component's root paints above it after (single-group Dock 100 of 100 points,
-  StoryPlayer 70 of 70, ShotInspector 100 of 100).
-- **A patch:** no current host is known to break (the Chromium acceptance run), and the host contract changes as
-  stated. The frame and plan are khaos-home `docs/plans/2026-12-09-khaotik-ui-116-layering-frame.md` and
-  `docs/plans/2026-12-09-khaotik-ui-116-layering-plan.md`. Enforced by `apps/catalog/src/layering.test.js`, which
-  also holds D108's "isolates the shell, once", moved from `shell.test.js`.
+- **Breaking: every kit component whose own layers declare a z-index isolates its root box, and every overlay-tier
+  component renders its floating layer through Ark `Portal`** (khaos-machine/khaotik-ui#116, D118). 0.212.0, breaking:
+  six public components move their DOM. **Rule 1:** `isolation: isolate` on `StoryAtlas` `.ui-story-atlas`, `StoryPlayback` `.ui-story-playback` (moved there from the composing-only rule, which keeps `--timeline-height`), `Player` `.ui-player`, `StoryPlayer` `.player`, `Dock` `.dock`, `ProjectCard` `.project`, `SegmentedControl` `.ui-segmented`, which is Ark's root (the component's own `.ui-segmented__host` is `display: contents` and so cannot isolate), and `ShotInspector` `.ui-shot`, in a new rule of its own (the shared `.ui-shot,fieldset` rule would isolate every fieldset too). D108 did this for `Shell`; it now
+  holds for the kit. No z-index value changes. **Rule 2:** `Popover`, `Menu`, `ConfirmDialog`, `Sheet`, `Toasts` and
+  `ProviderSetup` render their floating layer through a bare Ark `<Portal>` (`Menu.svelte:145-197`, `ConfirmDialog.svelte:104-132`, `ProviderSetup.svelte:377-619`, `Toasts.svelte:47-62`, `Popover.svelte:130-176` and `Sheet.svelte:105-151`).
+- **Fixed:** the #115 class, now for the kit: host content positioned with z ≥ 1, and later positioned host content at z auto or 0, paints above these components' internals; and kit overlays inside an isolated component, Shell included, now paint at their tier height in the root context (an open Popover in a Shell pane is no longer painted over by the status bar).
+- **The host contract:** Positioned content a host passes into Dock, StoryPlayback, ProjectCard or StoryPlayer now orders only within that component. The kit's overlays (Popover, Menu, ConfirmDialog, Sheet, Toasts, ProviderSetup) render through a portal and are unaffected. A host overlay of its own must portal or use the top layer.
+- **What would break.** The overlays' DOM now lives under `document.body`, so: host ancestor selectors no longer match; custom properties set on a subtree no longer reach them (the kit keys its themes on the document root, but a subtree `.dark` alias no longer reaches a portalled overlay); inherited properties set on a host subtree, such as `font-family`, `line-height`, `color`, `dir` and `lang`, no longer reach them; DOM events no longer bubble through host ancestors; `inert` or `visibility: hidden` on an ancestor no longer hides an open overlay; a fixed overlay under a `transform`, `filter` or `backdrop-filter` ancestor is now positioned against the viewport; tests must query the document; kit overlays at equal z now stack in portal-mount order, not tree order, for example Toasts and a later ConfirmDialog, both at 40; StoryAtlas's Menu is no longer clipped by the atlas root. **Unsupported:** a Popover or Sheet inside a kit dialog's content; and any of the six inside a top-layer element (kit FormSheet, a native modal `<dialog>`, or a `popover`): the overlay renders under that element and is inert. No instance exists today.
+- **Paint phase.** `.player`, `.ui-shot` and a Dock whose layout is a single group have no positioned root content, so isolating them moves them to the positioned z-0 phase: an earlier, overlapping host sibling positioned with z auto now paints under them. A Dock whose layout is a split is unaffected, because `.dock__split` is already positioned; both khaos-app layouts are splits. Measured in Chromium, dark and light: at every point where such a host sibling painted above the component before the change, the component's root paints above it after (single-group Dock 100 of 100 points, StoryPlayer 70 of 70, ShotInspector 100 of 100).
+- **Enforced by** `apps/catalog/src/layering.test.js`, with its four kinds, `root`, `overlay`, `portalled` and `partOf`. A `root` entry's rule isolates once, is never `display: contents`, and no rule on that root element, its own or one another component aims at it through `:global()`, contradicts it; an `overlay` entry keeps every own z-index at the overlay tier and now carries the portal check: a bare Ark `<Portal>` holds every z-bearing class. D108's "isolates the shell, once" case moved there from `shell.test.js`. The frame (rev 3) and plan are khaos-home `docs/plans/2026-12-09-khaotik-ui-116-layering-frame.md`
+  and `docs/plans/2026-12-09-khaotik-ui-116-layering-plan.md`.
 
 ## [0.211.1] — 2026-12-09
 
