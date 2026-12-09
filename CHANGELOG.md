@@ -20,6 +20,28 @@ current pin.
 
 ## [Unreleased]
 
+## [0.211.0] — 2026-12-09
+
+### Changed
+
+- **Breaking: `CharacterSide` draws the "Add an alias" field only when the host passes `onAddAlias`** (#112, D117).
+  Engine serves no alias write, so without a handler the field's commit went nowhere (D107). A host that passes
+  `onAddAlias` keeps the field, and without one the section shows "Also matched" alone. Remove is unchanged, and
+  `onRemoveAlias` alone changes nothing visible. The alias tokens are now Engine's `aliases` exactly as sent, in its
+  order: the character's own name is no longer left out, so the tokens always agree with the Aliases count.
+  `aliasGroups` and `CharacterAliases` are unchanged.
+
+### Fixed
+
+- **`SceneSide`'s "Named here" leaves out the scene's own place** (#108, D117). `sceneAccount`'s `named` drops the
+  place whose `id` is the item's `location.id`, which the Location row already shows. A heading with no place keeps
+  every entry, and when nothing is left neither "Named here" nor "Also here" is drawn.
+- **`StoryPlayer` draws no playback controls when there is nothing to play** (#110, D117). An untimed, empty or
+  unreadable composition no longer shows Go to beginning or end, the scene and beat skips, Play, Stop, the timecode
+  ("0:00 / 0:00"), Zoom or the scene label beside the line that says so. The transport row keeps the host's `panes`
+  toggles and `tools`, and with neither it is not drawn at all. The nothing-to-play and unreadable lines share a 6px
+  inline inset, where Go to beginning draws its icon, so at 390px the line no longer sits on the frame's edge.
+
 ## [0.210.1] — 2026-12-09
 
 ### Fixed

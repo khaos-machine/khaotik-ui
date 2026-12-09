@@ -249,7 +249,8 @@ describe('SceneSide', () => {
   // each object is one row, its name and its mentions with their unit, in Engine's order.
   it("draws an Objects section after Also here, counting the item's objects, each with its mentions", () => {
     const item = /** @type {typeof scene} */ (
-      sceneItems.find((s) => s.locations.length && s.objects.some((o) => o.mentions === 1) && s.objects.some((o) => o.mentions > 1))
+      // #108, D-10: an item naming a place besides its own, so "Also here" is drawn.
+      sceneItems.find((s) => s.locations.some((l) => l.id !== s.location?.id) && s.objects.some((o) => o.mentions === 1) && s.objects.some((o) => o.mentions > 1))
     )
     render(SceneSide, { props: { scene: item } })
     const present = /** @type {HTMLElement} */ (document.querySelector('[data-ui-id="story.inspector.present"]'))
@@ -286,16 +287,53 @@ describe('SceneSide', () => {
     expect(objects.getAllByRole('group')[0]?.querySelector('.prop__value')?.textContent).toBe('0 mentions')
   })
 
-  // F2 (H-6), the drawn branch of "Also here": an item that names places shows "Named here".
-  // The capture's one such item names no objects, so no Objects section is drawn.
-  it('shows Named here under Also here, and no Objects section, for an item that names places and no objects', () => {
-    const item = /** @type {typeof scene} */ (sceneItems.find((s) => s.locations.length && !s.objects.length))
-    render(SceneSide, { props: { scene: item } })
-    const present = within(/** @type {HTMLElement} */ (document.querySelector('[data-ui-id="story.inspector.present"]')))
-    const named = /** @type {HTMLElement} */ (present.getAllByRole('group', { name: 'Named here' }).find((g) => g.classList.contains('prop')))
-    for (const l of item.locations) expect(within(named).getAllByText(l.name).length).toBeGreaterThan(0)
-    expect(document.querySelector('[data-ui-id="story.inspector.objects"]')).toBeNull()
-    expect(screen.queryByText('Objects')).toBeNull()
+  // #108, D-10: "Named here" leaves out the scene's own place, which the Location row shows.
+  describe("Named here leaves out the scene's own place", () => {
+    const own = /** @param {typeof scene} s */ (s) => s.locations.some((l) => l.id === s.location?.id)
+    const ownAndOthers = /** @type {typeof scene} */ (sceneItems.find((s) => own(s) && s.locations.length > 1))
+    /** The tokens of "Named here", or null when the section is not drawn. */
+    const namedTokens = () => {
+      const present = /** @type {HTMLElement | null} */ (document.querySelector('[data-ui-id="story.inspector.present"]'))
+      if (!present) return null
+      const field = /** @type {HTMLElement} */ (within(present).getAllByRole('group', { name: 'Named here' }).find((g) => g.classList.contains('tokens')))
+      return [...field.querySelectorAll('.tokens__token')].map((t) => t.textContent)
+    }
+
+    // F2 (H-6): the capture's one item that names places and no objects names only its own place,
+    // so neither "Also here" nor "Objects" is drawn.
+    it('draws no Also here and no Objects for a captured item whose only place is its own and that names no objects', () => {
+      const item = /** @type {typeof scene} */ (sceneItems.find((s) => s.locations.length && !s.objects.length))
+      expect(item.locations.map((l) => l.id)).toEqual([item.location?.id])
+      render(SceneSide, { props: { scene: item } })
+      expect(valueOf('Location')).toBe(item.location?.name)
+      expect(namedTokens()).toBeNull()
+      expect(screen.queryByText('Also here')).toBeNull()
+      expect(screen.queryByText('Named here')).toBeNull()
+      expect(document.querySelector('[data-ui-id="story.inspector.objects"]')).toBeNull()
+    })
+
+    it('shows only the other places for a captured item naming its own place and others', () => {
+      render(SceneSide, { props: { scene: ownAndOthers } })
+      expect(namedTokens()).toEqual(ownAndOthers.locations.filter((l) => l.id !== ownAndOthers.location?.id).map((l) => l.name))
+      expect(namedTokens()).not.toContain(ownAndOthers.location?.name)
+      expect(valueOf('Location')).toBe(ownAndOthers.location?.name)
+    })
+
+    // ILLUSTRATIVE (D62, as D74 widened it): no captured heading lacks a place, so the captured
+    // item with its `location` set to null. Every place is shown.
+    it('shows every place when the heading names none', () => {
+      render(SceneSide, { props: { scene: { ...ownAndOthers, location: null } } })
+      expect(namedTokens()).toEqual(ownAndOthers.locations.map((l) => l.name))
+    })
+
+    // ILLUSTRATIVE (D62, as D74 widened it): no two captured places share a name, so the captured
+    // item with its other place renamed to its own place's name. The match is by id, never by name.
+    it('keeps another place with the same name as the scene’s own', () => {
+      const ownName = /** @type {string} */ (ownAndOthers.location?.name)
+      const renamed = { ...ownAndOthers, locations: ownAndOthers.locations.map((l) => (l.id === ownAndOthers.location?.id ? l : { ...l, name: ownName })) }
+      render(SceneSide, { props: { scene: renamed } })
+      expect(namedTokens()).toEqual(Array(ownAndOthers.locations.length - 1).fill(ownName))
+    })
   })
 
   // D-2: "Also here" is drawn only when the item names places.

@@ -1122,6 +1122,9 @@ const engineMadisonSide = {
 const absorbedIntoMadison = ['JASON', 'DESMOND'].flatMap((name) => engineCharacterItems.filter((c) => c.name === name).map((c) => ({ id: c.id, name: c.name })))
 const personMadisonSide = { ...engineMadisonSide, character: engineMadisonItem && { ...engineMadisonItem, origin: 'person' } }
 const mergedMadisonSide = { ...engineMadisonSide, character: engineMadisonItem && { ...engineMadisonItem, absorbed: absorbedIntoMadison } }
+// ILLUSTRATIVE (D62, as D74 widened it): none of the 27 captured items lists its own name among its
+// aliases, so Madison's item with her name put first. The tokens show the list as sent (#112, D-12).
+const ownNameMadisonSide = { ...engineMadisonSide, character: engineMadisonItem && { ...engineMadisonItem, aliases: [engineMadisonItem.name, ...engineMadisonItem.aliases] } }
 const personCharacterRows = engineCharacterRows.map((r) => (r.id === engineMadisonItem?.id ? { ...r, origin: 'person' } : r))
 // ILLUSTRATIVE (D62, as D74 widened it), and every CharacterSide example that spreads it: Engine's
 // item and `graph_context`, with khaosd's captured cast, castable voices and mentions
@@ -1248,6 +1251,7 @@ const characterPanes = [
       { label: "Host's sections, after Appears with (illustrative)", props: { ...mergedMadisonSide, deletable: true },
         snippets: { sections: [{ component: InspectorSection, props: { title: 'Merge', uiId: 'catalog.host.merge', children: buttonLabel('Merge another character into MADISON.') } }] } },
       { label: 'Added by a person (illustrative)', props: { ...personMadisonSide } },
+      { label: 'Her own name among her aliases (illustrative)', props: { ...ownNameMadisonSide } },
       { label: 'Madison with cast, mentions and headshot (illustrative)', props: { ...madisonSide } },
       { label: 'Voice not locked (illustrative)', props: { ...madisonSide, castUnlocked: { name: madisonCast?.voiceProfileName ?? 'Madison', profileId: madisonCast?.voiceProfileId ?? '' } } },
       { label: 'Narrator', props: { narrator: true, castable: castableVoices, narratorLabel: 'Not set', onCast: () => {}, onDesignVoice: () => {} } },
@@ -1304,6 +1308,14 @@ const evictionNoMentions = evictionItem && {
   ...evictionItem,
   objects: evictionItem.objects.map(({ mentions, ...o }, i) => (i === 0 ? o : { ...o, mentions })),
 }
+// #108, D-10: "Named here" leaves out the heading's own place. The captured items that name a
+// place: most name only their own, and one names its own and another.
+const ownPlace = /** @param {(typeof engineSceneItems)[number]} s */ (s) => s.locations.some((l) => l.id === s.location?.id)
+const onlyOwnPlaceItem = engineSceneItems.find((s) => ownPlace(s) && s.locations.length === 1) ?? null
+const otherPlaceItem = engineSceneItems.find((s) => ownPlace(s) && s.locations.length > 1) ?? null
+// ILLUSTRATIVE (D62, as D74 widened it): every captured heading names a place, so a heading with
+// none is shown on that item with its `location` set to null. Every place it names is listed.
+const otherPlaceNoLocation = otherPlaceItem && { ...otherPlaceItem, location: null }
 const evictionDetail = {
   scene: evictionItem,
   analysis: engineEviction.analysis,
@@ -1358,6 +1370,9 @@ const scenePanes = [
         snippets: { reads: [{ component: SceneReads, props: { sceneHeading: sceneReadData.sceneHeading, takes: sceneReadTakes, chosenId: sceneReadTakes[0]?.id ?? '', canDownload: true, narrator: { status: 'usable' }, skipped: [] } }] } },
       { label: 'Eviction and a Call for Help (Engine capture)', props: { scene: evictionItem } },
       { label: 'An object with no mention count (illustrative)', props: { scene: evictionNoMentions } },
+      { label: 'Names only its own place (Engine capture)', props: { scene: onlyOwnPlaceItem } },
+      { label: 'Names a place besides its own (Engine capture)', props: { scene: otherPlaceItem } },
+      { label: 'A heading with no place (illustrative)', props: { scene: otherPlaceNoLocation } },
       { label: 'A line selected', props: { scene: evictionItem },
         snippets: { line: [{ component: LineInspector, props: { event: evictionAction ? { elementType: 'action', text: evictionAction.text } : null, backLabel: 'Back to the scene' } }] } },
       { label: 'Empty', props: { scene: null } },
@@ -2298,6 +2313,15 @@ const reviewPanes = [
 // /v0/stories/{id}/compositions/{id}`), its list row (compositions.json, found by the item's id),
 // and the Scene items' events (scene-items.json), which carry each beat's words by event id.
 const engineComposition = engineCompositionItems[0] ?? null
+// ILLUSTRATIVE (D62, as D74 widened it): every captured scene carries `durationMs`, so the captured
+// composition with its first scene's `durationMs` removed, the shape StoryPlayer's unreadable line
+// reports (#110, D-11 as amended).
+const firstSceneAt = (engineComposition?.segments ?? []).findIndex((s) => s.kind === 'scene')
+const unreadableSegments = (engineComposition?.segments ?? []).map((s, i) => {
+  if (i !== firstSceneAt) return s
+  const { durationMs: _d, ...unread } = s
+  return unread
+})
 const engineCompositionRow = engineCompositions.compositions.find((c) => c.id === engineComposition?.id) ?? null
 const engineSceneEvents = engineSceneItems.flatMap((s) => s.events)
 
@@ -3087,6 +3111,11 @@ export const fixtures = [
     // examples are hidden: their subject is a khaosd recording (frame §2c).
     examples: [
       { label: 'Captured composition (untimed)', props: { segments: engineComposition?.segments ?? [], characters: engineComposition?.characters ?? null, sceneEvents: engineSceneEvents, durationMs: engineCompositionRow?.durationMs ?? null, currentTime: 0, playing: false, scale: 10 } },
+      // #110, D-11: nothing to play draws no playback controls; the host's pane toggles stay.
+      // The toggles are the Toolbar fixture's panes, one at the row's start, as a host passes them.
+      { label: 'Untimed, with pane toggles (illustrative toggles)', props: { segments: engineComposition?.segments ?? [], characters: engineComposition?.characters ?? null, sceneEvents: engineSceneEvents, durationMs: engineCompositionRow?.durationMs ?? null, currentTime: 0, playing: false, scale: 10, panes: [{ ...toolbarPanes[0], at: 'start' }, toolbarPanes[1]] } },
+      // D-11 as amended: the unreadable line takes the nothing-to-play line's inset.
+      { label: 'A scene that could not be read (illustrative)', props: { segments: unreadableSegments, characters: engineComposition?.characters ?? null, sceneEvents: engineSceneEvents, currentTime: 0, playing: false, scale: 10 } },
       { label: 'Empty', props: { segments: [], currentTime: 0, playing: false, scale: 10 } },
     ],
   },
