@@ -13,7 +13,7 @@ declare const CharacterTable: import("svelte").Component<{
      */
     castings?: readonly import("./lib/characters.js").CharacterCasting[] | null;
     /**
-     * The narrator's voice name, or "Not set".
+     * The narrator's voice name, or "Not set". The Narrator row is drawn only for a host that casts: without it no Narrator row is drawn; an empty string keeps the row.
      */
     narratorCast?: string;
     /**
@@ -24,7 +24,7 @@ declare const CharacterTable: import("svelte").Component<{
         label: string;
     }>>;
     /**
-     * Each character's analysis standing by id.
+     * Each character's analysis standing by id. Without it no An column is drawn; an empty map keeps the column.
      */
     standings?: Readonly<Record<string, {
         state: string;
@@ -75,7 +75,7 @@ type Props = {
      */
     castings?: readonly import("./lib/characters.js").CharacterCasting[] | null;
     /**
-     * The narrator's voice name, or "Not set".
+     * The narrator's voice name, or "Not set". The Narrator row is drawn only for a host that casts: without it no Narrator row is drawn; an empty string keeps the row.
      */
     narratorCast?: string;
     /**
@@ -86,7 +86,7 @@ type Props = {
         label: string;
     }>>;
     /**
-     * Each character's analysis standing by id.
+     * Each character's analysis standing by id. Without it no An column is drawn; an empty map keeps the column.
      */
     standings?: Readonly<Record<string, {
         state: string;

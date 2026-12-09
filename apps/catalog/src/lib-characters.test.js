@@ -205,24 +205,31 @@ describe("CharacterTable draws Engine's Rows", () => {
   it('labels the scenes column "In or named in" and shows each Row\'s count under it', () => {
     renderTable({ characters: rows })
     const headers = screen.getAllByRole('columnheader').map((h) => h.textContent?.trim())
-    expect(headers).toEqual(['Name', 'Lines', 'In or named in', 'Found', 'An'])
-    const body = screen.getAllByRole('row').map((r) => within(r).queryAllByRole('gridcell').map((c) => c.textContent?.trim() ?? '')).filter((c) => c.length && c[0] !== 'Narrator')
-    expect(body).toEqual(rows.map((r) => [r.name, String(r.lines), String(r.scenes), 'From the script', '']))
-    expect(body[0]).toEqual(['MADISON', '153', '31', 'From the script', ''])
+    expect(headers).toEqual(['Name', 'Lines', 'In or named in', 'Found'])
+    const body = screen.getAllByRole('row').map((r) => within(r).queryAllByRole('gridcell').map((c) => c.textContent?.trim() ?? '')).filter((c) => c.length)
+    expect(body).toEqual(rows.map((r) => [r.name, String(r.lines), String(r.scenes), 'From the script']))
+    expect(body[0]).toEqual(['MADISON', '153', '31', 'From the script'])
   })
 
-  it('draws no voice column and no headshot without the host passing them', () => {
+  // #139, D-7 and #111, D-8: Engine sends no character standing and no cast, so an Engine-only
+  // host gets no An column and no pinned Narrator row.
+  it('draws no voice column, no headshot, no An column and no Narrator row without the host passing them', () => {
     const { container } = renderTable({ characters: rows })
     expect(screen.queryByRole('columnheader', { name: 'Voice' })).toBeNull()
     expect(container.querySelector('.ui-character-table__voice')).toBeNull()
     expect(container.querySelector('.ui-character-table__avatar')).toBeNull()
+    expect(screen.queryByRole('columnheader', { name: 'An' })).toBeNull()
+    expect(container.querySelector('[data-ui-id="story.characters.row.@narrator"]')).toBeNull()
   })
 })
 
 describe('CharacterTable draws what a host that reads voices and images passes', () => {
+  // A host that reads voices casts, so it passes `narratorCast` and keeps the Narrator row: the
+  // count of unknown voices is every Row but Madison's, plus the Narrator's.
   it('draws the Voice column with readiness, and the headshot with portraits', () => {
     const { container } = renderTable({
       characters: rows,
+      narratorCast: 'Not set',
       readiness: { [madisonRow.id]: { state: 'ready', label: 'Madison' } },
       appearance: { [madisonRow.id]: 'portrait' },
       portraits: { [madisonRow.id]: 'madison.webp' },

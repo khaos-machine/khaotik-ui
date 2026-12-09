@@ -20,6 +20,19 @@ current pin.
 
 ## [Unreleased]
 
+## [0.209.0] — 2026-12-09
+
+### Changed
+
+- **Breaking: `CharacterTable` and `PlaceTable` draw their An column only when the host passes `standings`** (#139, D115).
+  Engine sends no standing for a character or a place, so without a host's standings the column could never hold a value.
+  `standings` now defaults to undefined; a host that passes a map, even an empty one, keeps the column and its marks.
+  `SceneTable`'s An is unchanged.
+- **Breaking: `CharacterTable` pins the Narrator row only when the host passes `narratorCast`** (#111, D115). The row is the
+  table's way into casting, which Engine does not serve. `narratorCast` now defaults to undefined; without it there is no
+  Narrator row, `@narrator` is never reported, and a story with no characters shows the empty state alone. A host that
+  passes it, even as `''`, keeps the row, its filter and its blank cells.
+
 ## [0.208.0] — 2026-12-09
 
 ### Changed

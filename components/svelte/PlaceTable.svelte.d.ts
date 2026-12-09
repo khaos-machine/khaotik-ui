@@ -9,7 +9,7 @@ declare const PlaceTable: import("svelte").Component<{
      */
     places?: readonly import("./lib/places.js").PlaceRecord[];
     /**
-     * Each place's analysis standing by id.
+     * Each place's analysis standing by id. Without it no An column is drawn; an empty map keeps the column.
      */
     standings?: Readonly<Record<string, {
         state: string;
@@ -48,7 +48,7 @@ type Props = {
      */
     places?: readonly import("./lib/places.js").PlaceRecord[];
     /**
-     * Each place's analysis standing by id.
+     * Each place's analysis standing by id. Without it no An column is drawn; an empty map keeps the column.
      */
     standings?: Readonly<Record<string, {
         state: string;
