@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/svelte'
+import { tick } from 'svelte'
 import ViewportPicker from './ViewportPicker.svelte'
 import { findDevice } from './viewports.js'
 
@@ -88,8 +89,11 @@ describe('ViewportPicker size', () => {
 
   // The whole point of scoping the list: 1536 is not a phone width, and a global
   // list would be mostly wrong at any moment.
-  it('offers only the selected device own sizes', () => {
+  it('offers only the selected device own sizes', async () => {
     render(ViewportPicker, { props: { device: 'mobile', size: 'base' } })
+    // Menu's list renders through a Portal (#116), which mounts a flush later.
+    await tick()
+    await tick()
 
     const labels = [...document.querySelectorAll('[data-part="item-text"]')].map((n) =>
       n.textContent.trim(),
@@ -98,8 +102,11 @@ describe('ViewportPicker size', () => {
     expect(labels.some((l) => l.includes('1536'))).toBe(false)
   })
 
-  it('offers the web breakpoints when web is selected', () => {
+  it('offers the web breakpoints when web is selected', async () => {
     render(ViewportPicker, { props: base })
+    // Menu's list renders through a Portal (#116), which mounts a flush later.
+    await tick()
+    await tick()
 
     const labels = [...document.querySelectorAll('[data-part="item-text"]')].map((n) =>
       n.textContent.trim(),

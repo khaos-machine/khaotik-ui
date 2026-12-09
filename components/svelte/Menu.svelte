@@ -19,6 +19,7 @@
     MenuRoot,
     MenuTrigger,
   } from '@ark-ui/svelte/menu'
+  import { Portal } from '@ark-ui/svelte/portal'
   import Icon from './Icon.svelte'
   import ProviderMark from './ProviderMark.svelte'
 
@@ -108,7 +109,9 @@
     if (e.key !== 'Tab') e.preventDefault()
   }
 
-  const current = $derived(items.find((i) => i.value === value))
+  // Looked up through byKey, so the trigger, which renders in place, reads the M2 check
+  // during render: the list renders through a Portal, which mounts a flush later (#116).
+  const current = $derived(byKey.get(keyFor(value)))
   const shown = $derived(current ? current.label : currentLabel)
   const reason = $derived(current?.unavailable ? (current.reason ?? '') : '')
   // G2: keyed on `current?.unavailable`, not on the reason — an unavailable
@@ -139,57 +142,59 @@
     {/if}
     <Icon name="caret-down" />
   </MenuTrigger>
-  <MenuPositioner>
-    <MenuContent class="ui-menu__content">
-      {#each groups as group (group.name)}
-        <!-- An unlabelled group passes `aria-labelledby={null}`: zag always
-             points a group at a label id (menu.connect.mjs:454), and the
-             mergeProps in node_modules/@zag-js/svelte/dist/merge-props.js
-             (via @zag-js/core) keeps zag's value over a local `undefined` but
-             not over `null` — and Svelte omits a `null` attribute. -->
-        <MenuRadioItemGroup
-          class="ui-menu__group"
-          aria-labelledby={group.name ? undefined : null}
-          bind:value={() => keyOf(value), (k) => choose(k)}
-        >
-          {#if group.name}
-            <MenuItemGroupLabel class="ui-menu__group-label eyebrow">
-              {#if group.mark}<ProviderMark providerId={group.mark} />{/if}
-              {group.name}
-            </MenuItemGroupLabel>
-          {/if}
-          {#each group.entries as { item, key } (key)}
-            {@const reasonId = item.unavailable && item.reason ? `${uid}-${key}` : undefined}
-            <!-- C1: an unavailable item gets no zag `disabled`, so it stays
-                 navigable and its reason is heard; the setter discards it. -->
-            <MenuRadioItem
-              value={key}
-              valueText={item.label}
-              class="ui-menu__item"
-              closeOnSelect={item.unavailable ? false : undefined}
-              aria-disabled={item.unavailable ? 'true' : undefined}
-              data-unavailable={item.unavailable ? '' : undefined}
-              aria-describedby={reasonId}
-            >
-              <span class="ui-menu__check">
-                {#if item.unavailable}
-                  <span class="ui-menu__warn"><Icon name="warning-circle" weight="fill" /></span>
-                {:else}
-                  <MenuItemIndicator><Icon name="check" /></MenuItemIndicator>
-                {/if}
-              </span>
-              <span class="ui-menu__text">
-                <MenuItemText>{item.label}</MenuItemText>
-                {#if reasonId}
-                  <span id={reasonId} class="ui-menu__reason" aria-hidden="true">{item.reason}</span>
-                {/if}
-              </span>
-            </MenuRadioItem>
-          {/each}
-        </MenuRadioItemGroup>
-      {/each}
-    </MenuContent>
-  </MenuPositioner>
+  <Portal>
+    <MenuPositioner>
+      <MenuContent class="ui-menu__content">
+        {#each groups as group (group.name)}
+          <!-- An unlabelled group passes `aria-labelledby={null}`: zag always
+               points a group at a label id (menu.connect.mjs:454), and the
+               mergeProps in node_modules/@zag-js/svelte/dist/merge-props.js
+               (via @zag-js/core) keeps zag's value over a local `undefined` but
+               not over `null` — and Svelte omits a `null` attribute. -->
+          <MenuRadioItemGroup
+            class="ui-menu__group"
+            aria-labelledby={group.name ? undefined : null}
+            bind:value={() => keyOf(value), (k) => choose(k)}
+          >
+            {#if group.name}
+              <MenuItemGroupLabel class="ui-menu__group-label eyebrow">
+                {#if group.mark}<ProviderMark providerId={group.mark} />{/if}
+                {group.name}
+              </MenuItemGroupLabel>
+            {/if}
+            {#each group.entries as { item, key } (key)}
+              {@const reasonId = item.unavailable && item.reason ? `${uid}-${key}` : undefined}
+              <!-- C1: an unavailable item gets no zag `disabled`, so it stays
+                   navigable and its reason is heard; the setter discards it. -->
+              <MenuRadioItem
+                value={key}
+                valueText={item.label}
+                class="ui-menu__item"
+                closeOnSelect={item.unavailable ? false : undefined}
+                aria-disabled={item.unavailable ? 'true' : undefined}
+                data-unavailable={item.unavailable ? '' : undefined}
+                aria-describedby={reasonId}
+              >
+                <span class="ui-menu__check">
+                  {#if item.unavailable}
+                    <span class="ui-menu__warn"><Icon name="warning-circle" weight="fill" /></span>
+                  {:else}
+                    <MenuItemIndicator><Icon name="check" /></MenuItemIndicator>
+                  {/if}
+                </span>
+                <span class="ui-menu__text">
+                  <MenuItemText>{item.label}</MenuItemText>
+                  {#if reasonId}
+                    <span id={reasonId} class="ui-menu__reason" aria-hidden="true">{item.reason}</span>
+                  {/if}
+                </span>
+              </MenuRadioItem>
+            {/each}
+          </MenuRadioItemGroup>
+        {/each}
+      </MenuContent>
+    </MenuPositioner>
+  </Portal>
 </MenuRoot>
 
 <style>

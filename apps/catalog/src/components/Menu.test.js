@@ -174,7 +174,7 @@ describe('Menu — groups', () => {
     expect(trigger()).toHaveAccessibleName('Model: Echo')
   })
 
-  it('A5: duplicate values throw an error naming the value; distinct values render', () => {
+  it('A5: duplicate values throw an error naming the value; distinct values render', async () => {
     expect(() =>
       render(Menu, {
         props: { items: [{ value: 'openai/alloy', label: 'A', group: 'x' }, { value: 'openai/alloy', label: 'B', group: 'y' }] },
@@ -183,10 +183,12 @@ describe('Menu — groups', () => {
 
     // control
     render(Menu, { props: { items: [{ value: 'openai/alloy', label: 'A' }, { value: 'openai/ash', label: 'B' }] } })
+    await tick()
+    await tick()
     expect(items()).toHaveLength(2)
   })
 
-  it('A8: a named group is labelled by its heading; the unlabelled group carries no dangling reference', () => {
+  it('A8: a named group is labelled by its heading; the unlabelled group carries no dangling reference', async () => {
     const everyLabelledbyResolves = () => {
       for (const el of document.querySelectorAll('[aria-labelledby]')) {
         for (const id of el.getAttribute('aria-labelledby').split(/\s+/)) {
@@ -196,6 +198,8 @@ describe('Menu — groups', () => {
     }
 
     const { unmount } = render(Menu, { props: { label: 'Voice', items: voices } })
+    await tick()
+    await tick()
     const groups = [...document.querySelectorAll('[role="group"]')]
     expect(groups.map((g) => document.getElementById(g.getAttribute('aria-labelledby'))?.textContent.trim())).toEqual([
       'OpenAI',
@@ -206,6 +210,8 @@ describe('Menu — groups', () => {
     unmount()
 
     render(Menu, { props: { label: 'Voice', items: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }] } })
+    await tick()
+    await tick()
     const plain = document.querySelectorAll('[role="group"]')
     expect(plain).toHaveLength(1)
     expect(plain[0].hasAttribute('aria-labelledby')).toBe(false)
@@ -311,5 +317,28 @@ describe('Menu — focus, trigger text, keys, typeahead', () => {
 
     await key(content(), 'z')
     await waitFor(() => expect(active()).toBe(item('Zephyr').id))
+  })
+})
+
+// #116, rule 2: an isolated root, such as Shell's Dock, caps any layer rendered inside it.
+// So the floating layer renders through a Portal, outside the component's container. Menu
+// has no lazyMount, so Ark keeps the content mounted while closed: the proof reads
+// data-state rather than presence.
+describe('Menu — the floating layer is portalled (#116)', () => {
+  it('A13: the content sits in document.body, outside the container, closed and then open', async () => {
+    const { container } = render(Menu, { props: { label: 'Voice', value: 'alloy', items: voices } })
+    await tick()
+    await tick()
+    expect(content(), 'the content is mounted while closed').not.toBeNull()
+    expect(document.body.contains(content())).toBe(true)
+    expect(container.contains(content()), 'closed: outside the container').toBe(false)
+    expect(content().getAttribute('data-state')).toBe('closed')
+
+    await openByKeyboard()
+    await tick()
+    await tick()
+    expect(content().getAttribute('data-state')).toBe('open')
+    expect(document.body.contains(content())).toBe(true)
+    expect(container.contains(content()), 'open: outside the container').toBe(false)
   })
 })
