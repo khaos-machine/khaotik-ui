@@ -1,6 +1,8 @@
 <script>
-  // Characters, as a table: Name, Lines, Scenes, voice readiness and analysis standing. The
-  // Narrator is pinned above the header. Selection is the host's; Return opens nothing further,
+  // Characters, as a table: Name, Lines, the scenes each is in or named in, voice readiness and
+  // analysis standing. Voice readiness and the headshots are drawn only for a host that passes
+  // them: Khaos Engine serves neither (OQ-D, "Web features too"). The Narrator is pinned above
+  // the header. Selection is the host's; Return opens nothing further,
   // since the detail is already beside the table. Moved from Khaos App (catalog app-coverage
   // plan, T2).
   import DataTable from './DataTable.svelte'
@@ -20,13 +22,13 @@
 
   /**
    * @typedef {Object} Props
-   * @property {readonly CharacterRecord[]} [characters] khaosd's character rows.
+   * @property {readonly CharacterRecord[]} [characters] Khaos Engine's character Rows (`GET /v0/stories/{id}/characters`, `.characters[]`, Engine 0.11.1).
    * @property {readonly CharacterCasting[] | null} [castings] The cast; null while it is unread.
    * @property {string} [narratorCast] The narrator's voice name, or "Not set".
-   * @property {Readonly<Record<string, VoiceReadiness>>} [readiness] Each character's voice readiness by id, the narrator's under `@narrator`. A missing one reads as unknown.
+   * @property {Readonly<Record<string, VoiceReadiness>>} [readiness] Each character's voice readiness by id, the narrator's under `@narrator`. A missing one reads as unknown. Without it no Voice column is drawn.
    * @property {Readonly<Record<string, { state: string }>>} [standings] Each character's analysis standing by id.
    * @property {Readonly<Record<string, string>> | null} [appearance] Each character's appearance state by id; a missing one is `none`. Null when the host reads no images.
-   * @property {Readonly<Record<string, string>>} [portraits] Resolved headshot URLs by character id.
+   * @property {Readonly<Record<string, string>>} [portraits] Resolved headshot URLs by character id. With neither this nor `appearance`, no headshot is drawn.
    * @property {string} [selected] The selected row's id.
    * @property {string} [filter] Narrows the rows by text.
    * @property {(id: string) => void} [onselect] Reports a selected row.
@@ -39,10 +41,10 @@
     characters = [],
     castings = null,
     narratorCast = '',
-    readiness = {},
+    readiness = undefined,
     standings = {},
     appearance = null,
-    portraits = {},
+    portraits = undefined,
     selected = '',
     filter = '',
     onselect = undefined,
@@ -55,12 +57,13 @@
   // the empty state in the body under it, not a body holding only the Narrator.
   const pinned = $derived(
     'narrator'.includes(filter.trim().toLowerCase())
-      ? [{ id: NARRATOR, name: 'Narrator', lines: 0, scenes: 0, share: null, cast: narratorCast }]
+      ? [{ id: NARRATOR, name: 'Narrator', lines: null, scenes: null, cast: narratorCast }]
       : [],
   )
 
   /** @param {string} id @returns {VoiceReadiness} */
-  const ready = (id) => readiness[id] ?? { state: 'unknown', label: 'Voice readiness is unknown' }
+  const ready = (id) => readiness?.[id] ?? { state: 'unknown', label: 'Voice readiness is unknown' }
+  const avatars = $derived(appearance !== null || portraits !== undefined)
   /** @param {string} id */
   const stateOf = (id) => (appearance ? (appearance[id] ?? 'none') : 'unknown')
   /** @param {string} id */
@@ -71,23 +74,25 @@
   const voiceIcon = (state) =>
     state === 'ready' ? 'speaker-high' : state === 'limited' ? 'speaker-low' : state === 'unavailable' ? 'speaker-slash' : state === 'missing' ? 'speaker-none' : 'question'
 
-  const columns = [
+  const columns = $derived([
     { key: 'name', label: 'Name', width: 'minmax(180px, 2fr)', value: (/** @type {CharacterRow} */ r) => r.name, cell: nameCell },
-    { key: 'lines', label: 'Lines', width: '44px', align: /** @type {const} */ ('end'), value: (/** @type {CharacterRow} */ r) => (r.id === NARRATOR ? null : r.lines) },
-    { key: 'scenes', label: 'Sc', width: '44px', align: /** @type {const} */ ('end'), value: (/** @type {CharacterRow} */ r) => (r.id === NARRATOR ? null : r.scenes) },
-    { key: 'voice', label: 'Voice', width: '44px', value: (/** @type {CharacterRow} */ r) => ready(r.id).state, cell: voiceCell },
+    { key: 'lines', label: 'Lines', width: '44px', align: /** @type {const} */ ('end'), value: (/** @type {CharacterRow} */ r) => r.lines },
+    // Engine counts the scenes that only name the character too, so the label says so ("Engine's
+    // count, relabelled"); the column is as wide as its label.
+    { key: 'scenes', label: 'In or named in', width: '112px', align: /** @type {const} */ ('end'), value: (/** @type {CharacterRow} */ r) => r.scenes },
+    ...(readiness ? [{ key: 'voice', label: 'Voice', width: '44px', value: (/** @type {CharacterRow} */ r) => ready(r.id).state, cell: voiceCell }] : []),
     { key: 'analysis', label: 'An', width: '32px', value: (/** @type {CharacterRow} */ r) => mark(r.id) ?? '', cell: analysisCell },
-  ]
+  ])
 </script>
 
 {#snippet nameCell(/** @type {CharacterRow} */ row)}
   {@const state = stateOf(row.id)}
   {@const label = appearance ? appearanceLabel(state) : appearanceLabel('unknown')}
   <span class="ui-character-table__name">
-    {#if row.id !== NARRATOR}
+    {#if avatars && row.id !== NARRATOR}
       <span class="ui-character-table__avatar" class:ui-character-table__avatar--available={!['none', 'unread', 'unknown'].includes(state)} role="img" aria-label={label} title={label}>
-        {#if portraits[row.id]}
-          <Portrait src={portraits[row.id] ?? ''} name={row.name} identity={row.id} aspect="1 / 1" />
+        {#if portraits?.[row.id]}
+          <Portrait src={portraits?.[row.id] ?? ''} name={row.name} identity={row.id} aspect="1 / 1" />
         {:else}
           <Icon name={avatarIcon(state)} />
         {/if}

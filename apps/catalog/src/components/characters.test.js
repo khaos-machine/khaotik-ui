@@ -10,7 +10,7 @@ import CharacterTable from '@khaos-machine/khaotik-ui/components/svelte/Characte
 import { aliasGroups } from '@khaos-machine/khaotik-ui/components/svelte/lib/character-aliases.js'
 import { sceneGroup } from '@khaos-machine/khaotik-ui/components/svelte/lib/recordings.js'
 import destination from '../data/characters-destination.json'
-import { analysis as engineAnalysis } from '../engine-capture.js'
+import { analysis as engineAnalysis, characterItems } from '../engine-capture.js'
 
 // Khaos App's Characters panes, moved into the kit (catalog app-coverage plan, T2). Each is
 // checked for the callbacks it reports and for its empty state; the host's models stay in the
@@ -320,11 +320,13 @@ describe('CharacterDetail', () => {
 describe('CharacterSide', () => {
   it("lists the Identity stats and reports Design a voice for the character", async () => {
     const onDesignVoice = vi.fn()
-    render(CharacterSide, { props: { character: desmond, onDesignVoice } })
-    expect(screen.getByText('Named in')).toBeInTheDocument()
-    expect(screen.getByText('28.4%')).toBeInTheDocument()
+    // Engine's captured item (engine-v0/character-items.json).
+    const engineDesmond = /** @type {(typeof characterItems)[number]} */ (characterItems.find((c) => c.name === 'DESMOND'))
+    render(CharacterSide, { props: { character: engineDesmond, onDesignVoice } })
+    expect(screen.getByRole('group', { name: 'In or named in' })).toHaveTextContent(`${engineDesmond.scenes.length} scenes`)
+    expect(screen.queryByText('Named in')).toBeNull()
     await fireEvent.click(screen.getByRole('button', { name: 'Design a voice for DESMOND…' }))
-    expect(onDesignVoice).toHaveBeenCalledWith('chr_des', 'DESMOND')
+    expect(onDesignVoice).toHaveBeenCalledWith(engineDesmond.id, 'DESMOND')
   })
 
   it('offers Lock… on its own unlocked cast voice, and reports it', async () => {

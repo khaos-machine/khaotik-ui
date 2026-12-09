@@ -5,9 +5,9 @@ type CharacterSide = {
 };
 declare const CharacterSide: import("svelte").Component<{
     /**
-     * The selected character's row, or null.
+     * The selected character: Khaos Engine's item (`GET /v0/stories/{id}/characters/{characterId}`, Engine 0.11.1), or null.
      */
-    character?: import("./lib/characters.js").CharacterRecord | null;
+    character?: import("./lib/characters.js").CharacterItem | null;
     /**
      * The narrator's row is selected.
      */
@@ -117,7 +117,7 @@ declare const CharacterSide: import("svelte").Component<{
      */
     sceneNumber?: (sceneId: string) => number | null;
     /**
-     * The character's mention wordings.
+     * The character's mention wordings. Without it no Mentions section is drawn.
      */
     mentions?: import("./lib/types.js").MentionsRead;
     /**
@@ -129,7 +129,7 @@ declare const CharacterSide: import("svelte").Component<{
      */
     onSelectMention?: (wording: string | null) => void;
     /**
-     * The character's detail's `graph_context`, for Appears with.
+     * The character item's `graph_context`, for Appears with.
      */
     graphContext?: Record<string, unknown> | null;
     /**
@@ -151,9 +151,9 @@ declare const CharacterSide: import("svelte").Component<{
 }, {}, "">;
 type Props = {
     /**
-     * The selected character's row, or null.
+     * The selected character: Khaos Engine's item (`GET /v0/stories/{id}/characters/{characterId}`, Engine 0.11.1), or null.
      */
-    character?: import("./lib/characters.js").CharacterRecord | null;
+    character?: import("./lib/characters.js").CharacterItem | null;
     /**
      * The narrator's row is selected.
      */
@@ -263,7 +263,7 @@ type Props = {
      */
     sceneNumber?: (sceneId: string) => number | null;
     /**
-     * The character's mention wordings.
+     * The character's mention wordings. Without it no Mentions section is drawn.
      */
     mentions?: import("./lib/types.js").MentionsRead;
     /**
@@ -275,7 +275,7 @@ type Props = {
      */
     onSelectMention?: (wording: string | null) => void;
     /**
-     * The character's detail's `graph_context`, for Appears with.
+     * The character item's `graph_context`, for Appears with.
      */
     graphContext?: Record<string, unknown> | null;
     /**

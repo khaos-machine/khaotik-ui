@@ -21,7 +21,7 @@ declare const IdentitySide: import("svelte").Component<{
          */
         name: string;
         /**
-         * Where the name came from (`parsed`, …), shown as the row's source.
+         * Where the name came from, shown as the row's source: `parsed` as Screenplay, `person` as Person, anything else as sent.
          */
         origin?: string;
         /**
@@ -91,7 +91,7 @@ type Props = {
          */
         name: string;
         /**
-         * Where the name came from (`parsed`, …), shown as the row's source.
+         * Where the name came from, shown as the row's source: `parsed` as Screenplay, `person` as Person, anything else as sent.
          */
         origin?: string;
         /**
