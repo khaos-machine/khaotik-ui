@@ -410,13 +410,13 @@
   }
   .ui-story-atlas__feedback {
     position: absolute;
-    /* Below Shell's toolbar, as the inspector is; outside Shell there is none (#118). */
-    top: calc(var(--ui-shell-toolbar-height, 0px) + var(--spacing-xl));
+    /* On the inspector's top line below Shell's toolbar, and short of the inspector (#118, D-14). */
+    top: calc(var(--ui-shell-toolbar-height, 0px) + var(--spacing-md));
     left: var(--spacing-md);
     z-index: 9;
     background: var(--surface-raised);
     padding: var(--spacing-sm);
-    max-width: 65ch;
+    max-width: min(65ch, calc(100% - 290px - 3 * var(--spacing-md)));
   }
   .ui-story-atlas__empty {
     position: absolute;
@@ -439,13 +439,28 @@
   }
   /* Phone width: the picker leaves the bottom row to the zoom tools, and the inspector
      becomes a sheet along the bottom with its own Close details. The picker sits below
-     Shell's toolbar, which draws over the full-bleed atlas (#118). */
+     Shell's toolbar, which draws over the full-bleed atlas (#118), and the error banner sits
+     below the picker, on its left edge, so the picker stays reachable (D-14). */
   @container (max-width: 599px) {
+    /* The picker's block size, read by the picker and the banner. A container query never
+       matches its own container, so it is set on the root's children that hold them. */
+    .ui-story-atlas__canvas,
     .ui-story-atlas__arrangement {
+      --ui-story-atlas-bar-block-size: 48px;
+    }
+    .ui-story-atlas__arrangement {
+      box-sizing: border-box;
+      block-size: var(--ui-story-atlas-bar-block-size);
       top: calc(var(--ui-shell-toolbar-height, 0px) + var(--spacing-sm));
       bottom: auto;
       left: var(--spacing-sm);
       transform: none;
+      max-width: calc(100% - 2 * var(--spacing-sm));
+    }
+    .ui-story-atlas__feedback {
+      top: calc(var(--ui-shell-toolbar-height, 0px) + var(--spacing-sm) + var(--ui-story-atlas-bar-block-size) + var(--spacing-sm));
+      left: var(--spacing-sm);
+      box-sizing: border-box;
       max-width: calc(100% - 2 * var(--spacing-sm));
     }
     .ui-story-atlas__inspector {

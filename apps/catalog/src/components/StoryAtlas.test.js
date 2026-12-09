@@ -121,8 +121,9 @@ describe('Story Atlas HUD clears Shell\'s toolbar (#118)', () => {
       declarations: new Map(m[2].split(';').map((d) => d.split(':')).filter((d) => d.length > 1).map(([p, ...v]) => [p.trim(), v.join(':').trim()])),
     }))
   }
-  const top = (selector, phone) =>
-    rules(read('StoryAtlas.svelte')).find((r) => r.phone === phone && r.selectors.includes(selector))?.declarations.get('top')
+  const decl = (selector, phone, property) =>
+    rules(read('StoryAtlas.svelte')).find((r) => r.phone === phone && r.selectors.includes(selector) && r.declarations.has(property))?.declarations.get(property)
+  const top = (selector, phone) => decl(selector, phone, 'top')
 
   it('reads the toolbar height under the name Shell publishes', () => {
     expect(read('Shell.svelte')).toMatch(/style:--ui-shell-toolbar-height=/)
@@ -141,7 +142,38 @@ describe('Story Atlas HUD clears Shell\'s toolbar (#118)', () => {
   it('puts the desktop inspector below the toolbar, with no toolbar outside Shell', () => {
     expect(top('.ui-story-atlas__inspector', false)).toBe('calc(var(--ui-shell-toolbar-height, 0px) + var(--spacing-md))')
   })
-  it('puts the error banner below the toolbar, with no toolbar outside Shell', () => {
-    expect(top('.ui-story-atlas__feedback', false)).toBe('calc(var(--ui-shell-toolbar-height, 0px) + var(--spacing-xl))')
+  // D-14 (khaos-home docs/plans/2026-12-08-khaotik-ui-g-slices-design.md): on the desktop the
+  // banner shares the inspector's top line and stops short of it.
+  it('puts the desktop error banner on the inspector\'s top line, short of the inspector', () => {
+    expect(top('.ui-story-atlas__feedback', false)).toBe('calc(var(--ui-shell-toolbar-height, 0px) + var(--spacing-md))')
+    expect(decl('.ui-story-atlas__feedback', false, 'max-width')).toBe('min(65ch, calc(100% - 290px - 3 * var(--spacing-md)))')
+  })
+  // D-14: at phone width the banner sits below the arrangement bar, on its left edge, so the bar's
+  // trigger stays reachable while an error shows.
+  it('puts the phone-width error banner below the arrangement bar, aligned with it', () => {
+    expect(top('.ui-story-atlas__feedback', true)).toBe(
+      'calc(var(--ui-shell-toolbar-height, 0px) + var(--spacing-sm) + var(--ui-story-atlas-bar-block-size) + var(--spacing-sm))')
+    expect(decl('.ui-story-atlas__feedback', true, 'left')).toBe(decl('.ui-story-atlas__arrangement', true, 'left'))
+    expect(decl('.ui-story-atlas__feedback', true, 'left')).toBe('var(--spacing-sm)')
+    expect(decl('.ui-story-atlas__feedback', true, 'max-width')).toBe('calc(100% - 2 * var(--spacing-sm))')
+    // The max width counts the padding, so a long error keeps the same margin on the right.
+    expect(decl('.ui-story-atlas__feedback', true, 'box-sizing')).toBe('border-box')
+  })
+  it('declares the phone bar\'s block size once, and the bar and the banner both read it', () => {
+    const declared = rules(read('StoryAtlas.svelte')).filter((r) => r.declarations.has('--ui-story-atlas-bar-block-size'))
+    expect(declared).toHaveLength(1)
+    expect(declared[0].phone).toBe(true)
+    // A container query never matches the container itself, so the property sits on the
+    // root's children that hold the bar and the banner, never on .ui-story-atlas.
+    expect(declared[0].selectors).not.toContain('.ui-story-atlas')
+    expect(declared[0].selectors).toEqual(expect.arrayContaining(['.ui-story-atlas__canvas', '.ui-story-atlas__arrangement']))
+    expect(decl('.ui-story-atlas__arrangement', true, 'block-size')).toBe('var(--ui-story-atlas-bar-block-size)')
+    expect(decl('.ui-story-atlas__arrangement', true, 'box-sizing')).toBe('border-box')
+  })
+  it('places the error banner by no literal offset', () => {
+    const banner = rules(read('StoryAtlas.svelte')).filter((r) => r.selectors.includes('.ui-story-atlas__feedback'))
+    expect(banner.map((r) => r.phone)).toEqual([false, true])
+    for (const rule of banner) expect(rule.declarations.get('top')).not.toMatch(/^\d/)
+    expect(read('StoryAtlas.svelte')).not.toMatch(/top:\s*80px/)
   })
 })
