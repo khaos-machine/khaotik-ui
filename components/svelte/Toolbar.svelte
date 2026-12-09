@@ -201,6 +201,8 @@
   // `data-toolbar-message`, so giving way truncates that message and never cuts a control.
   // Measured, not left to the browser: a flex container's own minimum counts a message at its
   // full text and lets a wrapper's text wrap, so it held a message whole or clipped a Retry.
+  // Re-measured when the group resizes, when its children change, and on any child's resize (a
+  // late font, a host cell's image), since a group held at its floor does not resize itself.
   // The phone row's reserve for the leading cell: the cell and the gap after it, set on the row as
   // `--toolbar-leading-reserve`, which the phone basis and the title's floor read. Host content, so
   // measured, not known to CSS: on attach, then on each resize of the cell or of the row, whose gap
@@ -226,7 +228,12 @@
   // Out of flow, such as an open popover in the top layer, takes no room in the row.
   /** @param {HTMLElement} group */
   function holdStatus(group) {
+    /** @type {Set<Element>} */
+    const watched = new Set()
     const measure = () => {
+      // Each child's box is watched once; one that has left the group is let go.
+      for (const c of watched) if (c.parentElement !== group) { resized.unobserve(c); watched.delete(c) }
+      for (const c of group.children) if (!watched.has(c)) { resized.observe(c); watched.add(c) }
       const kids = [...group.children].filter((c) => c.getClientRects().length > 0 && !['absolute', 'fixed'].includes(getComputedStyle(c).position))
       const whole = kids.filter((c) => !c.matches('[data-toolbar-message]'))
       const gap = parseFloat(getComputedStyle(group).columnGap) || 0
