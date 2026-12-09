@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/svelte'
-import { objectRows, placeRows } from '@khaos-machine/khaotik-ui/components/svelte/lib/places.js'
+import { objectRows, placeRows, reviewLabel } from '@khaos-machine/khaotik-ui/components/svelte/lib/places.js'
+import ObjectDetail from '@khaos-machine/khaotik-ui/components/svelte/ObjectDetail.svelte'
 import ObjectTable from '@khaos-machine/khaotik-ui/components/svelte/ObjectTable.svelte'
 import PlaceDetail from '@khaos-machine/khaotik-ui/components/svelte/PlaceDetail.svelte'
 import PlaceTable from '@khaos-machine/khaotik-ui/components/svelte/PlaceTable.svelte'
-import { locationItems, locations, missingPaths, recorder } from './engine-capture.js'
+import { locationItems, locations, missingPaths, objectItems, objects, recorder } from './engine-capture.js'
 import { ENGINE_OPTIONAL } from './engine-optional.js'
 
 // Khaos Engine's `GET /v0/stories/{id}/locations` Rows (engine-v0/locations.json) and each
@@ -31,6 +32,16 @@ function renderTable(places) {
   const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(Math.max(places.length, 1) * 40)
   try {
     render(PlaceTable, { props: { places } })
+  } finally {
+    height.mockRestore()
+  }
+}
+
+/** Renders ObjectTable over `objects` with room for every row. @param {readonly unknown[]} rows */
+function renderObjectTable(rows) {
+  const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(Math.max(rows.length, 1) * 40)
+  try {
+    render(ObjectTable, { props: { objects: rows } })
   } finally {
     height.mockRestore()
   }
@@ -168,17 +179,149 @@ describe('Objects, empty', () => {
   })
 })
 
-describe('the object rows', () => {
-  it('an object says when it is a group, or which group it belongs to, by name', () => {
-    const objects = [
-      { id: 'o1', name: 'glasses', scene_count: 2, identityKind: 'group', members: ['o2', 'o3'] },
-      { id: 'o2', name: 'red glass', scene_count: 1, memberOf: ['o1'] },
-      { id: 'o3', name: 'phone', scene_count: 3 },
+// Khaos Engine's `GET /v0/stories/{id}/objects` Rows (engine-v0/objects.json) and each object's
+// `GET /v0/stories/{id}/objects/{objectId}` item (engine-v0/object-items.json), as sent (Engine
+// contract plan, B5, as amended for #128).
+const objectRecords = objects.objects
+const objectItemList = objectItems
+/** A captured Row, the illustrative rows' base (D62). */
+const objectRecord = /** @type {(typeof objectRecords)[number]} */ (objectRecords[0])
+
+describe("objectRows reads Engine's object rows", () => {
+  it('reads only keys the captured object rows hold, mentions and status among them', () => {
+    const read = recorder()
+    objectRows(objectRecords.map((r) => read.wrap(r)))
+    // The empty-input guard: a run over nothing records nothing and would pass vacuously.
+    expect(objectRecords.length).toBeGreaterThan(0)
+    expect(read.paths.size).toBeGreaterThan(0)
+    expect([...read.paths]).toEqual(expect.arrayContaining(['mentions', 'status']))
+    expect(missingPaths(objectRecords, read.paths, 'objects.objects[]', ENGINE_OPTIONAL)).toEqual([])
+  })
+
+  it("carries each row's id, name, scenes, mentions and status as Engine sent them", () => {
+    expect(objectRows(objectRecords)).toEqual(objectRecords.map((r) => ({ id: r.id, name: r.name, scenes: r.scenes, mentions: r.mentions, status: r.status })))
+  })
+
+  // #128, Q1 "Drop never-sent columns": Engine's Row carries no named count and no group.
+  it('carries no named or group key on any captured row', () => {
+    for (const r of objectRows(objectRecords)) {
+      expect(r, r.id).not.toHaveProperty('named')
+      expect(r, r.id).not.toHaveProperty('group')
+    }
+  })
+
+  // D75: a count Engine did not send is unknown, not zero. A real 0 stays 0.
+  it('keeps an absent scenes or mentions count null rather than inventing 0, and a real 0 as 0', () => {
+    const { scenes: _s, mentions: _m, ...uncounted } = objectRecord
+    expect(objectRows([uncounted])[0]).toMatchObject({ scenes: null, mentions: null })
+    expect(objectRows([{ ...uncounted, scenes: 0, mentions: 0 }])[0]).toMatchObject({ scenes: 0, mentions: 0 })
+  })
+
+  it("never reads khaosd's scene_count, mentionedSceneIds, identityKind, members or memberOf", () => {
+    const [row] = objectRows([{ id: 'o1', name: 'glasses', scenes: 2, mentions: 3, status: 'bound', scene_count: 9, mentionedSceneIds: ['s1'], identityKind: 'group', members: ['o2'], memberOf: ['o3'] }])
+    expect(row).toEqual({ id: 'o1', name: 'glasses', scenes: 2, mentions: 3, status: 'bound' })
+  })
+
+  // The Sc label (plan B5): the Row's `scenes` is the number of scenes the object's item lists,
+  // the same measure as the scenes it appears in, so the column keeps "Sc".
+  it("counts under scenes exactly the scenes the object's item lists, for every captured object", () => {
+    expect(objectItemList).toHaveLength(objectRecords.length)
+    for (const r of objectRecords) {
+      expect(objectItemList.find((i) => i.id === r.id)?.scenes.length, r.id).toBe(r.scenes)
+    }
+  })
+})
+
+// D-5 (#128): the Review words, plain text.
+describe('reviewLabel says a review status in words', () => {
+  it.each([
+    ['pending', 'Awaiting review'],
+    ['bound', 'Accepted'],
+    ['refused', 'Not an object'],
+    ['unresolved', 'Left unresolved'],
+  ])('%s is "%s"', (status, words) => {
+    expect(reviewLabel(status)).toBe(words)
+  })
+
+  it('shows any other string as sent, Object.prototype names included', () => {
+    expect(reviewLabel('deferred')).toBe('deferred')
+    expect(reviewLabel('toString')).toBe('toString')
+    expect(reviewLabel('constructor')).toBe('constructor')
+  })
+
+  it('is blank for an absent status or one that is not a string', () => {
+    expect(reviewLabel(undefined)).toBe('')
+    expect(reviewLabel(null)).toBe('')
+    expect(reviewLabel(3)).toBe('')
+  })
+})
+
+describe("ObjectTable draws Engine's object rows", () => {
+  it("shows Engine's scenes under Sc, its mentions under Mentions and \"Awaiting review\" for every captured row", () => {
+    renderObjectTable(objectRecords)
+    const shown = tableCells(objectRecords.length)
+    for (const r of objectRecords) {
+      const cells = shown.find((c) => c.Name === r.name)
+      expect(cells?.Sc, r.id).toBe(String(r.scenes))
+      expect(cells?.Mentions, r.id).toBe(String(r.mentions))
+      expect(cells?.Review, r.id).toBe('Awaiting review')
+      expect(cells, r.id).not.toHaveProperty('Named')
+      expect(cells, r.id).not.toHaveProperty('Group')
+    }
+  })
+
+  it('shows a missing scenes or mentions count as a blank cell, not 0', () => {
+    const { scenes: _s, mentions: _m, ...uncounted } = objectRecord
+    renderObjectTable([uncounted])
+    expect(tableCells(1)[0]).toMatchObject({ Sc: '', Mentions: '' })
+  })
+
+  // ILLUSTRATIVE (D62): every captured row is `pending`, so the other states are captured rows
+  // with only `status` replaced or removed.
+  it('words every other status, shows an unknown one as sent, and leaves an absent or non-string one blank', () => {
+    const { status: _st, ...unreviewed } = objectRecord
+    const states = [
+      ['bound', 'Accepted'],
+      ['refused', 'Not an object'],
+      ['unresolved', 'Left unresolved'],
+      ['deferred', 'deferred'],
+      ['toString', 'toString'],
+      [3, ''],
     ]
-    expect(objectRows(objects).map((r) => [r.name, r.scenes, r.group])).toEqual([
-      ['glasses', 2, 'group of 2'],
-      ['red glass', 1, 'one of glasses'],
-      ['phone', 3, ''],
-    ])
+    const rows = [...states.map(([status], i) => ({ ...objectRecord, id: `${objectRecord.id}-${i}`, name: `${objectRecord.name} ${i}`, status })), { ...unreviewed, id: `${objectRecord.id}-absent`, name: `${objectRecord.name} absent` }]
+    renderObjectTable(rows)
+    const shown = tableCells(rows.length)
+    expect(shown.map((c) => c.Review)).toEqual([...states.map(([, words]) => words), ''])
+  })
+})
+
+describe("ObjectDetail reads Engine's object item", () => {
+  it('reads only keys the captured object items hold, over every item', () => {
+    const read = recorder()
+    let rendered = 0
+    for (const item of objectItemList) {
+      const { unmount } = render(ObjectDetail, { props: { object: read.wrap(item) } })
+      rendered += 1
+      unmount()
+    }
+    // The empty-input guard.
+    expect(rendered).toBeGreaterThan(0)
+    expect(read.paths.size).toBeGreaterThan(0)
+    expect([...read.paths]).toContain('scenes[].heading')
+    expect(missingPaths(objectItemList, read.paths, 'object-items[]', ENGINE_OPTIONAL)).toEqual([])
+  })
+
+  it("lists the item's scenes by number and heading, in Engine's order, each once", () => {
+    const item = /** @type {(typeof objectItemList)[number]} */ (objectItemList.reduce((most, i) => (i.scenes.length > most.scenes.length ? i : most)))
+    expect(item.appearances.length).toBeGreaterThan(item.scenes.length)
+    const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(item.appearances.length * 40)
+    try {
+      render(ObjectDetail, { props: { object: item } })
+    } finally {
+      height.mockRestore()
+    }
+    const grid = screen.getByRole('grid', { name: `Scenes with ${item.name}` })
+    const shown = within(grid).getAllByRole('row').map((r) => within(r).queryAllByRole('gridcell').map((c) => c.textContent?.trim() ?? '')).filter((c) => c.length)
+    expect(shown).toEqual(item.scenes.map((s) => [String(s.index + 1), s.heading]))
   })
 })

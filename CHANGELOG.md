@@ -33,6 +33,17 @@ current pin.
   Narrator row, `@narrator` is never reported, and a story with no characters shows the empty state alone. A host that
   passes it, even as `''`, keeps the row, its filter and its blank cells.
 
+## [0.208.0] — 2026-12-09
+
+### Changed
+
+- **Breaking: `ObjectTable` draws Khaos Engine's object Row** (#128, D114): `GET /v0/stories/{id}/objects`, `{id, name, scenes, mentions, status}`. Its columns are Name, Sc, Mentions (84px, end-aligned) and Review (140px). The Named and Group columns are removed, because Engine's Row never carries them. `ObjectRecord` is Engine's Row, and `ObjectRow` is `{id, name, scenes, mentions, status}`: `named` and `group` are gone, and `scenes` and `mentions` are `null` when the Row leaves them out, so the cell is blank, never 0. `objectRows` no longer reads `scene_count`, `mentionedSceneIds`, `identityKind`, `members` or `memberOf`.
+- **Breaking: `ObjectDetail` takes Engine's object item** (#128, D114) as its `object` (`GET /v0/stories/{id}/objects/{objectId}`, the new `ObjectItem` typedef), and its Scenes view lists the item's `scenes` by number and `heading`, each once. The `scenes` prop is removed: the item names its own scenes.
+
+### Added
+
+- **`reviewLabel`** (`lib/places.js`, #128, D114), the Review column's words: `pending` is "Awaiting review", `bound` "Accepted", `refused` "Not an object" and `unresolved` "Left unresolved". Any other string is shown as sent, `toString` included, and an absent status or one that is not a string is blank.
+
 ## [0.207.0] — 2026-12-08
 
 ### Added

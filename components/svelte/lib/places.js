@@ -1,7 +1,8 @@
-// The Places and Objects destinations, as data: Khaos Engine's location rows and khaosd's
-// object rows and headings in, the table rows, a place's cast and its headings out. Pure. Moved
-// from Khaos App's `src/app/places.ts`, `locationCastBars` in `src/app/inspector-projections.ts`
-// and the filters of `src/app/location-headings.svelte.ts` (catalog app-coverage plan, T4).
+// The Places and Objects destinations, as data: Khaos Engine's location and object rows and
+// khaosd's headings in, the table rows, an object's review, a place's cast and its headings out.
+// Pure. Moved from Khaos App's `src/app/places.ts`, `locationCastBars` in
+// `src/app/inspector-projections.ts` and the filters of `src/app/location-headings.svelte.ts`
+// (catalog app-coverage plan, T4).
 
 import { frequencyBars } from './characters.js'
 
@@ -47,39 +48,73 @@ export function placeRows(places) {
 }
 
 /**
- * The fields of khaosd's object row (`/api/v1/dashboard/objects`) the destination reads.
+ * An object's row: Khaos Engine's `GET /v0/stories/{id}/objects` Row (Engine 0.11.2), as sent.
  * @typedef {Object} ObjectRecord
  * @property {string} id
  * @property {string} name
- * @property {number} [scene_count]
- * @property {readonly string[]} [mentionedSceneIds]
- * @property {'individual' | 'group' | string} [identityKind]
- * @property {readonly string[]} [members] A group's members, by id.
- * @property {readonly string[]} [memberOf] The groups an object belongs to, by id.
- * @property {readonly { sceneId: string }[]} [appearances]
+ * @property {number} [scenes] The scenes the object appears in.
+ * @property {number} [mentions] The times the screenplay mentions it.
+ * @property {string} [status] Its review: `pending`, `bound`, `refused`, `unresolved` or a value Engine stored.
  */
 
 /**
+ * A scene an object appears in, as its item lists it.
+ * @typedef {Object} ObjectSceneRef
+ * @property {string} id
+ * @property {number} [index] 0-based place in the story.
+ * @property {string} [heading]
+ */
+
+/**
+ * An object's item: Khaos Engine's `GET /v0/stories/{id}/objects/{objectId}` (Engine 0.11.2), as
+ * sent. `ObjectDetail` takes it as its `object`.
+ * @typedef {Object} ObjectItem
+ * @property {string} id
+ * @property {string} name
+ * @property {readonly ObjectSceneRef[]} [scenes] The scenes it appears in, in Engine's order.
+ * @property {readonly string[]} [aliases] Not read.
+ * @property {readonly Record<string, unknown>[]} [appearances] Each mention in the screenplay. Not read.
+ * @property {string} [status] Its review. Not read.
+ * @property {string} [version] The story version read.
+ */
+
+/**
+ * One Objects table row, from Khaos Engine's `GET /v0/stories/{id}/objects` Row (Engine 0.11.2).
  * @typedef {Object} ObjectRow
  * @property {string} id
  * @property {string} name
- * @property {number} scenes
- * @property {number} named
- * @property {string} group "group of 2", "one of glasses" (RFC 0078 §3.1), or '' for a plain object.
+ * @property {number | null} scenes The scenes it appears in; null when Engine sent no count. Never invented.
+ * @property {number | null} mentions Its mentions; null when Engine sent no count. Never invented.
+ * @property {string | null} status Its review, as sent; null when Engine sent none. `reviewLabel` words it.
  */
 
 /** @param {readonly ObjectRecord[]} objects @returns {ObjectRow[]} */
 export function objectRows(objects) {
-  /** @param {string} id */
-  const name = (id) => objects.find((o) => o.id === id)?.name ?? id
   return objects.map((o) => ({
     id: o.id,
     name: o.name,
-    scenes: o.scene_count ?? 0,
-    named: o.mentionedSceneIds?.length ?? 0,
-    group: o.identityKind === 'group' ? `group of ${o.members?.length ?? 0}` : o.memberOf?.length ? `one of ${o.memberOf.map(name).join(', ')}` : '',
+    scenes: o.scenes ?? null,
+    mentions: o.mentions ?? null,
+    status: o.status ?? null,
   }))
 }
+
+/** @type {Readonly<Record<string, string>>} */
+const REVIEW_LABELS = {
+  pending: 'Awaiting review',
+  bound: 'Accepted',
+  refused: 'Not an object',
+  unresolved: 'Left unresolved',
+}
+
+/**
+ * An object's review status in words (D-5, #128): Engine's four statuses as the Review column
+ * says them, any other string as sent, and '' for an absent status or one that is not a string.
+ * Own keys only, so a name `Object.prototype` holds, such as `toString`, is shown as sent.
+ * @param {unknown} status
+ * @returns {string}
+ */
+export const reviewLabel = (status) => (typeof status === 'string' ? (Object.hasOwn(REVIEW_LABELS, status) ? REVIEW_LABELS[status] : status) : '')
 
 /**
  * Which characters the engine measured in this place's scenes (`.graph_context.characters` on
