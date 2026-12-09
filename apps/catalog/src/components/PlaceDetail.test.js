@@ -10,7 +10,8 @@ const place = { id: 'location_01M5MJB4BPSTAAFR77ADHVD4SF', name: captured.name }
 
 describe('PlaceDetail areas view', () => {
   it('offers Areas beside the other views', () => {
-    render(PlaceDetail, { props: { place } })
+    // Headings and Areas are offered only with their reads (Engine contract plan, B4).
+    render(PlaceDetail, { props: { place, headings: { kind: 'loading' }, areas: { kind: 'loading' } } })
     const views = screen.getAllByRole('radio').map((r) => r.getAttribute('value'))
     expect(views).toEqual(['analysis', 'cast', 'headings', 'images', 'areas'])
     expect(screen.getByRole('radio', { name: 'Areas' })).toBeInTheDocument()

@@ -22,7 +22,6 @@
 import { resolveValue } from '@khaos-machine/khaotik-ui/components/svelte/lib/compose.js'
 import characters from '../data/characters.json'
 import dialogues from '../data/dialogues.json'
-import locations from '../data/locations.json'
 import voices from '../data/voices.json'
 import services from '../data/services.json'
 import providerStatus from '../data/provider-status.json'
@@ -33,6 +32,7 @@ import catalog from '../data/catalog.json'
 import pacing from '../data/pacing.json'
 import engineAnalysis from '../data/engine-v0/analysis.json'
 import engineScenes from '../data/engine-v0/scenes.json'
+import engineLocations from '../data/engine-v0/locations.json'
 
 /**
  * @typedef {Object} Dataset
@@ -58,7 +58,7 @@ export const DATASETS = [
   { id: 'scenes', label: 'Scenes', file: 'engine-v0/scenes.json', entity: 'SceneRecord', shape: 'collection', value: engineScenes.scenes },
   { id: 'characters', label: 'Characters', file: 'characters.json', entity: 'Character', shape: 'collection', value: characters },
   { id: 'dialogues', label: 'Dialogue', file: 'dialogues.json', entity: 'DialogueLine', shape: 'collection', value: dialogues },
-  { id: 'locations', label: 'Locations', file: 'locations.json', entity: 'Location', shape: 'collection', value: locations },
+  { id: 'locations', label: 'Locations', file: 'engine-v0/locations.json', entity: 'PlaceRecord', shape: 'collection', value: engineLocations.locations },
   { id: 'voices', label: 'Voices', file: 'voices.json', entity: 'Voice', shape: 'collection', value: voices },
   { id: 'services', label: 'Services', file: 'services.json', entity: 'Service', shape: 'collection', value: services },
   { id: 'provider-status', label: 'Provider status', file: 'provider-status.json', entity: 'ProviderStatus', shape: 'collection', value: providerStatus },
