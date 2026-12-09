@@ -37,9 +37,9 @@ current pin.
   every entry, and when nothing is left neither "Named here" nor "Also here" is drawn.
 - **`StoryPlayer` draws no playback controls when there is nothing to play** (#110, D117). An untimed, empty or
   unreadable composition no longer shows Go to beginning or end, the scene and beat skips, Play, Stop, the timecode
-  ("0:00 / 0:00") or Zoom beside the line that says so. The transport row stays, with the host's `panes` toggles and
-  `tools`. The nothing-to-play line takes the 5px inline inset of the row's first control, so at 390px it no longer
-  sits on the frame's edge.
+  ("0:00 / 0:00"), Zoom or the scene label beside the line that says so. The transport row keeps the host's `panes`
+  toggles and `tools`, and with neither it is not drawn at all. The nothing-to-play and unreadable lines share a 6px
+  inline inset, where Go to beginning draws its icon, so at 390px the line no longer sits on the frame's edge.
 
 ## [0.210.0] — 2026-12-09
 

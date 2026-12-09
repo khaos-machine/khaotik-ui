@@ -119,15 +119,21 @@ describe('the pane toggles', () => {
     expect(rule).toMatch(/border:\s*0/)
     expect(source).toMatch(/\.player__panes > button\[aria-pressed='true'\]\s*\{[^}]*color:\s*var\(--text-primary\)/)
   })
-  // #110, D-11: with nothing to play, the line is the row's only text and sat flush against the
-  // frame's edge at 390px. It takes the inline inset of the row's first control, a pane toggle,
-  // whose icon sits inside its padding. Read as source: jsdom resolves no stylesheets.
-  it("insets the nothing-to-play line as the row's first control insets its icon", () => {
+  // #110, D-11 as amended: with nothing to play, the line is the row's only text and sat flush
+  // against the frame's edge at 390px. The nothing-to-play and unreadable lines share one inset:
+  // where the playable row's first control, Go to beginning, draws its icon, its 1px border plus
+  // its 5px padding. Neither is a token, so the rule is a literal. Read as source: jsdom resolves
+  // no stylesheets.
+  it("insets the nothing-to-play and unreadable lines, in one rule, as Go to beginning insets its icon", () => {
     const source = fs.readFileSync(path.resolve(import.meta.dirname, '../../../../components/svelte/StoryPlayer.svelte'), 'utf8')
-    const toggle = source.match(/\.player__panes > button\s*\{[^}]*padding:\s*([^;]+);/)?.[1]?.trim()
-    const inset = source.match(/\.player__empty\s*\{[^}]*padding-inline:\s*([^;]+);/)?.[1]?.trim()
-    expect(toggle).toBe('5px')
-    expect(inset).toBe(toggle)
+    const control = source.match(/\.player__transport > button:not\(\.player__play\)\s*\{([^}]*)\}/)?.[1] ?? ''
+    const border = Number(control.match(/border:\s*(\d+)px/)?.[1])
+    const padding = Number(control.match(/padding:\s*(\d+)px;/)?.[1])
+    expect([border, padding]).toEqual([1, 5])
+    const shared = source.match(/\n\s*\.player__empty,\s*\n\s*\.player__unreadable\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(shared.match(/padding-inline:\s*([^;]+);/)?.[1]?.trim()).toBe(`${border + padding}px`)
+    // The one rule is the only inset: neither line declares another.
+    expect(source.match(/padding-inline/g)).toHaveLength(1)
   })
   // operator, 2026-11-10: "scenes should be clapper icon and moved to left end of the toolbar";
   // asked which: "Transport row, left end".

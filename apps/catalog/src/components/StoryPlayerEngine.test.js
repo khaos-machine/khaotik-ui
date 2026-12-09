@@ -406,6 +406,36 @@ describe('nothing to play (step 5, P4)', () => {
       for (const p of panes) expect(screen.getByRole('button', { name: p.label })).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Split selected shot' })).toBeInTheDocument()
     })
+
+    // D-11 amended: the row is drawn only when it has something in it; the scene label only names
+    // what is playing, so it goes when nothing can play.
+    it('draws no Playback controls group with nothing to play, no panes and no tools', () => {
+      const { container } = render(StoryPlayer, { props: { segments: item.segments, characters: item.characters, sceneEvents, ...handlers } })
+      expect(screen.getByText(NOTHING)).toBeInTheDocument()
+      expect(screen.queryByRole('group', { name: 'Playback controls' })).toBeNull()
+      expect(container.querySelector('.player__transport')).toBeNull()
+      expect(container.querySelector('.player__context')).toBeNull()
+    })
+
+    it('holds only the pane toggle with nothing to play and one pane', () => {
+      const { container } = render(StoryPlayer, { props: { segments: item.segments, panes: [panes[1]], ...handlers } })
+      const transport = screen.getByRole('group', { name: 'Playback controls' })
+      expect(within(transport).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([panes[1]?.label])
+      expect(transport.textContent?.trim()).toBe('')
+      expect(container.querySelector('.player__context')).toBeNull()
+    })
+
+    it("holds only the host's tools with nothing to play and no panes", () => {
+      render(StoryPlayer, { props: { segments: item.segments, tools, ...handlers } })
+      const transport = screen.getByRole('group', { name: 'Playback controls' })
+      expect(within(transport).getAllByRole('button').map((b) => b.textContent)).toEqual(['Split selected shot'])
+    })
+
+    it('draws the row and the scene label for a playable composition with no panes and no tools', () => {
+      const { container } = render(StoryPlayer, { props: { segments: timedComposition.segments, currentTime: 0, ...handlers } })
+      expect(screen.getByRole('group', { name: 'Playback controls' })).toBeInTheDocument()
+      expect(container.querySelector('.player__context')).not.toBeNull()
+    })
   })
 })
 

@@ -2313,6 +2313,15 @@ const reviewPanes = [
 // /v0/stories/{id}/compositions/{id}`), its list row (compositions.json, found by the item's id),
 // and the Scene items' events (scene-items.json), which carry each beat's words by event id.
 const engineComposition = engineCompositionItems[0] ?? null
+// ILLUSTRATIVE (D62, as D74 widened it): every captured scene carries `durationMs`, so the captured
+// composition with its first scene's `durationMs` removed, the shape StoryPlayer's unreadable line
+// reports (#110, D-11 as amended).
+const firstSceneAt = (engineComposition?.segments ?? []).findIndex((s) => s.kind === 'scene')
+const unreadableSegments = (engineComposition?.segments ?? []).map((s, i) => {
+  if (i !== firstSceneAt) return s
+  const { durationMs: _d, ...unread } = s
+  return unread
+})
 const engineCompositionRow = engineCompositions.compositions.find((c) => c.id === engineComposition?.id) ?? null
 const engineSceneEvents = engineSceneItems.flatMap((s) => s.events)
 
@@ -3105,6 +3114,8 @@ export const fixtures = [
       // #110, D-11: nothing to play draws no playback controls; the host's pane toggles stay.
       // The toggles are the Toolbar fixture's panes, one at the row's start, as a host passes them.
       { label: 'Untimed, with pane toggles (illustrative toggles)', props: { segments: engineComposition?.segments ?? [], characters: engineComposition?.characters ?? null, sceneEvents: engineSceneEvents, durationMs: engineCompositionRow?.durationMs ?? null, currentTime: 0, playing: false, scale: 10, panes: [{ ...toolbarPanes[0], at: 'start' }, toolbarPanes[1]] } },
+      // D-11 as amended: the unreadable line takes the nothing-to-play line's inset.
+      { label: 'A scene that could not be read (illustrative)', props: { segments: unreadableSegments, characters: engineComposition?.characters ?? null, sceneEvents: engineSceneEvents, currentTime: 0, playing: false, scale: 10 } },
       { label: 'Empty', props: { segments: [], currentTime: 0, playing: false, scale: 10 } },
     ],
   },
