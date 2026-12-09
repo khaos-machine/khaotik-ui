@@ -91,8 +91,8 @@ describe('fitting the window', () => {
 })
 
 // #116, rule 2: an isolated root, such as Shell's Dock, caps any layer rendered inside it,
-// so the panel renders through a Portal, outside the component's container. Portal mounts a
-// flush later, so the focus behaviour is proved again with the panel portalled.
+// so the panel renders through BodyPortal (#154), outside the component's container. The
+// focus behaviour is proved again with the panel portalled.
 describe('Popover renders its panel through a Portal (#116)', () => {
   const panel = () => document.querySelector('.pop__panel')
 

@@ -19,7 +19,7 @@
     MenuRoot,
     MenuTrigger,
   } from '@ark-ui/svelte/menu'
-  import { Portal } from '@ark-ui/svelte/portal'
+  import BodyPortal from './internal/BodyPortal.svelte'
   import Icon from './Icon.svelte'
   import ProviderMark from './ProviderMark.svelte'
 
@@ -110,7 +110,7 @@
   }
 
   // Looked up through byKey, so the trigger, which renders in place, reads the M2 check
-  // during render: the list renders through a Portal, which mounts a flush later (#116).
+  // during render, as the list does through BodyPortal (#116, #154).
   const current = $derived(byKey.get(keyFor(value)))
   const shown = $derived(current ? current.label : currentLabel)
   const reason = $derived(current?.unavailable ? (current.reason ?? '') : '')
@@ -142,7 +142,7 @@
     {/if}
     <Icon name="caret-down" />
   </MenuTrigger>
-  <Portal>
+  <BodyPortal>
     <MenuPositioner>
       <MenuContent class="ui-menu__content">
         {#each groups as group (group.name)}
@@ -194,7 +194,7 @@
         {/each}
       </MenuContent>
     </MenuPositioner>
-  </Portal>
+  </BodyPortal>
 </MenuRoot>
 
 <style>

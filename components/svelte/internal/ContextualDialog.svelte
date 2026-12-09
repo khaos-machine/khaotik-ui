@@ -1,12 +1,12 @@
 <script>
   import {DialogBackdrop,DialogContent,DialogCloseTrigger,DialogDescription,Positioner as DialogPositioner,Root as DialogRoot,Title as DialogTitle} from '@ark-ui/svelte/dialog'
-  import { Portal } from '@ark-ui/svelte/portal'
+  import BodyPortal from './BodyPortal.svelte'
   import Icon from '../Icon.svelte'
   /** @type {{open?:boolean,target?:string,title?:string,closeLabel?:string,media?:boolean,onclose?:()=>void,returnFocus?:()=>HTMLElement|null,children?:import('svelte').Snippet}} */
   let {open=false,target='',title='Plan scene shots',closeLabel='Close shot planning',media=false,onclose=undefined,returnFocus=undefined,children=undefined}=$props()
 </script>
 <DialogRoot {open} finalFocusEl={returnFocus} lazyMount unmountOnExit closeOnInteractOutside={false} onOpenChange={details=>{if(!details.open)onclose?.()}}>
-  <Portal>
+  <BodyPortal>
     <DialogBackdrop class="ui-planning-backdrop" />
     <DialogPositioner class="ui-planning-positioner">
       <DialogContent class="ui-planning-dialog" data-media={media}>
@@ -14,7 +14,7 @@
         <div class="ui-planning-content">{@render children?.()}</div>
       </DialogContent>
     </DialogPositioner>
-  </Portal>
+  </BodyPortal>
 </DialogRoot>
 <style>
   :global(.ui-planning-backdrop) {position:fixed;inset:0;z-index:40;background:var(--scrim);}
