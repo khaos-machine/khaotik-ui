@@ -31,7 +31,7 @@ current pin.
 
 ### Fixed
 
-- **A `StoryOverviewStrip` figure is a button only when it has a handler** (#99, D103). Without `oncoverage`, `onbudget` or
+- **Breaking: a `StoryOverviewStrip` figure is a button only when it has a handler** (#99, D103). Without `oncoverage`, `onbudget` or
   `onreview`, that figure draws as a `role="group"` with the same name, out of the tab order, with no pointer, hover or focus
   mark, where it used to be a button that did nothing. With a handler it is unchanged. A host test that finds a handler-less
   figure by the `button` role now finds it by `group`. The catalog adds an example with Coverage not made and no `oncoverage`.

@@ -121,7 +121,10 @@
   }
   /* Plain figures, split by a hairline. Hover, focus and the pointer mark a figure you can press;
      a figure with no handler is a group and takes none of them (#99). */
+  /* border-box for both forms: a button is border-box by the browser's default and a div is
+     content-box, so without it a group's padding adds to its min-height and grows the row (#99). */
   .ui-strip__figure {
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     min-width: 0;

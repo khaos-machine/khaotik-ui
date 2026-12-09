@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/svelte'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import StoryOverviewStrip from '@khaos-machine/khaotik-ui/components/svelte/StoryOverviewStrip.svelte'
 
 // The Overview's strip (khaos-app#617): the next step, then up to three figures, each a way in.
@@ -205,5 +207,40 @@ describe('StoryOverviewStrip: coverage not read', () => {
       expect(names.filter((n) => n?.endsWith('…'))).toEqual([])
       unmount()
     }
+  })
+})
+
+// #99's CSS, read from the source: jsdom resolves no stylesheets (RULES.md, "Testing and delivery",
+// class 1), so a rendered test passes whether these rules exist or not.
+const SOURCE = readFileSync(join(process.cwd(), '../../components/svelte/StoryOverviewStrip.svelte'), 'utf8')
+const STYLE = SOURCE.slice(SOURCE.indexOf('<style>'), SOURCE.indexOf('</style>')).replace(/\/\*[\s\S]*?\*\//g, '')
+const PHONE_AT = STYLE.indexOf('@container (max-width: 599px)')
+/** Every innermost rule: its selectors, its body, and whether it sits in the phone container. */
+const RULES = [...STYLE.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+  selectors: m[1].trim().split(',').map((x) => x.trim()),
+  body: m[2],
+  phone: PHONE_AT > -1 && m.index > PHONE_AT,
+}))
+const figureRules = RULES.filter((r) => r.selectors.some((x) => x.includes('ui-strip__figure') && !x.includes('ui-strip__figures')))
+const rule = (selector, phone) => RULES.filter((r) => r.phone === phone && r.selectors.includes(selector))
+
+describe('StoryOverviewStrip CSS (#99)', () => {
+  it('gives only a button figure the pointer, hover and focus marks', () => {
+    const marks = figureRules.filter((r) => /\bcursor\s*:/.test(r.body) || r.selectors.some((x) => /:(hover|focus|focus-visible|active)\b/.test(x)))
+    expect(marks.length).toBeGreaterThanOrEqual(3)
+    for (const r of marks) for (const x of r.selectors) expect(x, `${x} marks a group figure too`).toMatch(/^button\.ui-strip__figure\b/)
+    expect(rule('button.ui-strip__figure', false).some((r) => /cursor:\s*pointer/.test(r.body))).toBe(true)
+    expect(rule('button.ui-strip__figure:hover', false)).toHaveLength(1)
+    expect(rule('button.ui-strip__figure:focus-visible', false)).toHaveLength(1)
+  })
+
+  it('draws a group and a button figure as the same box, 44px tall at phone width', () => {
+    // A button is border-box by the browser's default and a div content-box, so without this the
+    // group's padding is added to its min-height and the row grows to fit it.
+    expect(rule('.ui-strip__figure', false).some((r) => /box-sizing:\s*border-box/.test(r.body))).toBe(true)
+    expect(rule('.ui-strip__figure', true).some((r) => /min-height:\s*44px/.test(r.body))).toBe(true)
+    // Nothing sizes one form and not the other.
+    const formOnly = figureRules.filter((r) => r.selectors.some((x) => /^(button|div)\.ui-strip__figure|\[role/.test(x)))
+    for (const r of formOnly) expect(r.body, r.selectors.join(', ')).not.toMatch(/\b(box-sizing|min-height|height|padding[\w-]*|border(-width)?)\s*:/)
   })
 })

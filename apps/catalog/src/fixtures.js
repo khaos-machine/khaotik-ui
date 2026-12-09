@@ -1558,9 +1558,9 @@ const placePanes = [
   },
   {
     // The Overview's strip (khaos-app#617). The verdict is B4P's captured coverage; the budget,
-    // the review count and the next step are illustrative. Every example but the last two passes
-    // every handler, so its figures are buttons; those two pass none for some figures, which draw as
-    // groups (#99).
+    // the review count and the next step are illustrative. Each example passes every handler, so its
+    // figures are buttons, unless its label says otherwise: a figure with no handler draws as a group
+    // (#99).
     id: 'story-overview-strip', name: 'StoryOverviewStrip', kind: 'component', section: 'screens', group: 'drafts', component: StoryOverviewStrip,
     examples: [
       { label: 'B4P verdict (captured), spend and next step (illustrative)', props: overviewStrip },
@@ -1569,6 +1569,7 @@ const placePanes = [
       { label: 'No budget set (illustrative)', props: { ...overviewStrip, budget: { kind: 'none' } } },
       { label: 'Budget spent (illustrative)', props: { ...overviewStrip, budget: { kind: 'loaded', usd: '10.00', spentUsd: '10.00', remainingUsd: '0' } } },
       { label: 'Coverage reading', props: { ...overviewStrip, coverage: { kind: 'reading' } } },
+      { label: 'Coverage reading, no oncoverage: a group (illustrative)', props: { ...overviewStrip, coverage: { kind: 'reading' }, oncoverage: undefined } },
       { label: "Coverage couldn't read (illustrative)", props: { ...overviewStrip, coverage: { kind: 'failed' } } },
       { label: 'Budget reading', props: { ...overviewStrip, budget: { kind: 'reading' } } },
       { label: "Budget couldn't read (illustrative)", props: { ...overviewStrip, budget: { kind: 'failed', message: 'The budget could not be read.' } } },
