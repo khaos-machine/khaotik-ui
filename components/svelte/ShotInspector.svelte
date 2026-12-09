@@ -252,6 +252,7 @@
   @container viewport (max-width:760px){.ui-shot__review-footer {flex-direction:column;align-items:stretch;}.ui-shot__revision {grid-template-columns:1fr;}.ui-shot__review-decisions {flex:auto;align-items:flex-start;max-width:none;}}
   .ui-shot,fieldset
  { display:flex; flex-direction:column; gap:12px; min-width:0; }
+  .ui-shot { isolation: isolate; }
   fieldset { margin:0; padding:0; border:0; }
   .ui-shot__property-section { border-top:1px solid var(--border-hairline); padding-top:10px; display:flex; flex-direction:column; gap:10px; }
   .ui-shot__property-section legend,.ui-shot__property-section h3 { display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--text-secondary);margin:0;padding:0 6px 0 0; }
