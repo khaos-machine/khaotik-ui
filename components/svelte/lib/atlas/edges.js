@@ -1,7 +1,7 @@
 // Story Atlas: moved from Khaos App's src/ui/atlas/edges.js (catalog app-coverage plan, T7).
 import { Graphics, Point } from 'pixi.js'
 import { dashed, onTap } from './drawing.js'
-import {edgeKey} from './appearance.js'
+import { edgeKey, edgeTitle } from './appearance.js'
 export function focusConnection({ scene, app, camera, fitScale, reducedMotion }, edge) {
   const a = scene.graph.nodes.find((n) => n.id === edge.source),
     b = scene.graph.nodes.find((n) => n.id === edge.target)
@@ -75,7 +75,7 @@ export function drawEdges({
       hit.accessiblePointerEvents = 'none'
       const from = scene.graph.nodes.find((n) => n.id === edge.source),
         to = scene.graph.nodes.find((n) => n.id === edge.target)
-      hit.accessibleTitle = `Connection: ${from.label} to ${to.label}, ${edge.kind}`
+      hit.accessibleTitle = edgeTitle(edge, from, to)
       onTap(hit, () => {
         callbacks.onSelectEdge(edge)
       })

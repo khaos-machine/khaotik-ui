@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/svelte'
 import StoryAtlas from '@khaos-machine/khaotik-ui/components/svelte/StoryAtlas.svelte'
-import atlas from '../data/story-atlas.json'
+import atlas from '../data/engine-v0/atlas.json'
 
 // The Story Atlas (catalog app-coverage plan, T7). jsdom has no WebGL, so the canvas reports that
 // Pixi could not start; what is pinned here is everything around it.
@@ -45,7 +45,7 @@ describe('the Story Atlas', () => {
   it('says why there is no graph, and offers Try again on a failed read', async () => {
     const onRetry = vi.fn()
     const { unmount } = render(StoryAtlas, { props: { atlas: null } })
-    expect(screen.getByText('Your story has no Atlas nodes yet')).toBeInTheDocument()
+    expect(screen.getByText('Nothing to map yet')).toBeInTheDocument()
     unmount()
     render(StoryAtlas, { props: { atlas: null, error: 'khaosd is not running.', onRetry } })
     await fireEvent.click(screen.getByRole('button', { name: 'Try again' }))

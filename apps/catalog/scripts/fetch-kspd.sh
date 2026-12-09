@@ -402,17 +402,6 @@ jq -n --arg p "$PROJECT_NAME" --slurpfile pending "$rv_dir/pending.json" --slurp
 rm -rf "$rv_dir"
 log_info "review destination: $(jq '[.pending | .entityAppearances, .objectAppearances, .locationAppearances, .references, .relations | length] | add' src/data/review-destination.json) records · $(jq '.suggestions | length' src/data/review-destination.json) suggestions"
 
-# ---- the Story Atlas (catalog app-coverage plan, T7) ----
-#
-# khaosd's Story Atlas v1 from /api/v1/story/atlas, whole but for what the atlas never reads: the
-# story snapshot it carries beside the graph, and each scene node's full text (`raw.content`),
-# repeated in every neighborhood. Together they are about three quarters of the 1.6 MB response.
-khaosd_curl "/api/v1/story/atlas?projectPath=$ENC" | jq --arg p "$PROJECT_NAME" '
-  (.data // .) | del(.snapshot, .snapshotCache)
-  | walk(if type == "object" and has("raw") then .raw |= del(.content) else . end)
-  | { _provenance: ("khaosd GET /api/v1/story/atlas, less the snapshot and each scene node raw.content — \($p).") } + .' | write_json src/data/story-atlas.json
-log_info "story atlas: $(jq '.lenses.all.nodes | length' src/data/story-atlas.json) nodes, $(jq '.lenses.all.edges | length' src/data/story-atlas.json) edges, $(jq '.neighborhoods | length' src/data/story-atlas.json) neighborhoods, $(jq '.locationGroups | length' src/data/story-atlas.json) location groups"
-
 # ---- the story player (catalog app-coverage plan, T7) ----
 #
 # khaosd's playback snapshot from /api/v1/dashboard/playback, every segment, but with the events

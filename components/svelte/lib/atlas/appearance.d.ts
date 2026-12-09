@@ -1,3 +1,10 @@
+/**
+ * A node's scene count as its caption reads it (PA-1, A2). A character's `scene_count` counts only
+ * the scenes where it speaks, so it reads "speaking scenes"; any other kind reads "scenes".
+ */
+export function sceneCountCaption(node: any): string;
+/** A node's accessible title on the canvas: what it is, its count or number, and its state when shown. */
+export function nodeTitle(node: any): string;
 /** Draws a node's outline: a character is a circle, a place a diamond, a scene a square. */
 export function outline(g: any, kind: any, radius: any): any;
 export namespace icons {
@@ -28,6 +35,9 @@ export namespace stateLabel {
     export { unknown_1 as unknown };
 }
 export function nodeSize(node: any): any;
+export function showsState(node: any): boolean;
+export function displayLabel(node: any): any;
+export function edgeTitle(edge: any, from: any, to: any): string;
 export namespace kindHues {
     let character_1: string;
     export { character_1 as character };

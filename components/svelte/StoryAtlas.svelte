@@ -1,6 +1,6 @@
 <script>
-  // The Story Atlas: khaosd's story graph (Story Atlas v1) laid out in five arrangements and four
-  // lenses, drawn by StoryAtlasCanvas, with a selection inspector, a connection inspector
+  // The Story Atlas: Khaos Engine's atlas read (`GET /v0/stories/{id}/atlas`, Engine 0.11.1) laid
+  // out in five arrangements and four lenses, drawn by StoryAtlasCanvas, with a selection inspector, a connection inspector
   // (StoryAtlasRelationship) and the story's activity. It imports Pixi through the canvas, so it is
   // not in the barrel: a host imports it lazily from story-atlas.js. Moved from Khaos App (catalog
   // app-coverage plan, T7).
@@ -18,15 +18,46 @@
   import StoryAtlasCanvas from './StoryAtlasCanvas.svelte'
   import StoryAtlasRelationship from './StoryAtlasRelationship.svelte'
   import { createLayouts } from './lib/atlas/layout.js'
-  import { edgeKey, icons, stateLabel, tones } from './lib/atlas/appearance.js'
+  import { displayLabel, edgeKey, icons, showsState, stateLabel, tones } from './lib/atlas/appearance.js'
 
   /** @typedef {'all' | 'character' | 'location' | 'scene'} AtlasLens */
   /** @typedef {{ destination: 'characters' | 'places' | 'scenes', select: string }} AtlasReveal */
   /** @typedef {'location-clusters' | 'entity-regions' | 'constellation' | 'scene-spine' | 'neighborhood'} AtlasLayout */
 
   /**
+   * A node of Khaos Engine's atlas (`GET /v0/stories/{id}/atlas`, Engine 0.11.1): a character, a
+   * place or a scene. Engine sends no `word_count` or `line_count` in `raw`, because it measures
+   * neither.
+   * @typedef {Object} AtlasNode
+   * @property {string} id The character's, place's or scene's id.
+   * @property {'character' | 'location' | 'scene'} kind What the node is.
+   * @property {string} label The name, or the scene's heading.
+   * @property {number} number A scene's place in the story, from 1; 0 for a character or a place.
+   * @property {'current' | 'missing' | 'failed' | 'unknown'} state A scene's extraction; always `unknown` for a character or a place.
+   * @property {readonly string[]} reasons Why the state is what it is.
+   * @property {{ scene_count: number, dialogue_lines: number, slugline: string, kind: string, aliases: readonly string[] }} raw Engine's measured facts. A character's `scene_count` counts the scenes where it speaks; a place's, the scenes set there. `slugline` is a scene's heading; `kind` is a place's scene type.
+   */
+  /**
+   * A connection between two nodes of Khaos Engine's atlas (`GET /v0/stories/{id}/atlas`, Engine
+   * 0.11.1).
+   * @typedef {Object} AtlasEdge
+   * @property {string} source One end's node id.
+   * @property {string} target The other end's node id.
+   * @property {string} kind What connects them, as Engine names it.
+   * @property {string} evidence Engine's support for it: a scene heading, a count or a fixed phrase.
+   */
+  /**
+   * A place Khaos Engine's atlas clusters by (`GET /v0/stories/{id}/atlas`, Engine 0.11.1).
+   * @typedef {Object} AtlasGroup
+   * @property {string} id The group's id.
+   * @property {string} label The place's name.
+   * @property {readonly string[]} memberIds The ids of the nodes in it.
+   */
+  /** @typedef {{ nodes: readonly AtlasNode[], edges: readonly AtlasEdge[] }} AtlasGraph */
+
+  /**
    * @typedef {Object} Props
-   * @property {{ lenses: Record<AtlasLens, { nodes: readonly any[], edges: readonly any[] }>, neighborhoods: Record<string, { nodes: readonly any[], edges: readonly any[] }>, locationGroups: readonly { id: string, label: string, memberIds: readonly string[] }[] } | null} [atlas] khaosd's Story Atlas v1; null until it has been read.
+   * @property {{ lenses: Record<AtlasLens, AtlasGraph>, neighborhoods: Record<string, AtlasGraph>, locationGroups: readonly AtlasGroup[] } | null} [atlas] Khaos Engine's atlas, `GET /v0/stories/{id}/atlas` (Engine 0.11.1); null until it has been read.
    * @property {Record<string, string>} [portraitUrls] Resolved portrait URLs, keyed by node id.
    * @property {string} [error] Why the atlas could not be read, or ''.
    * @property {boolean} [refreshing] The atlas is being read.
@@ -43,12 +74,12 @@
    * @property {(placeId: string) => void} [onDesignPlace] Offered on a place when set.
    * @property {() => void} [onready] Called once the renderer has started.
    * @property {boolean} [diagnostics] Shows the renderer's diagnostics.
-   * @property {boolean} [activityOpen] Shows the activity panel.
+   * @property {boolean} [activityOpen] Shows the activity panel, when `activity` is given.
    * @property {(open: boolean) => void} [onActivityChange] Reports the activity panel opened or closed.
    * @property {() => void} [onOpenActivity] Asks for the activity window.
    * @property {readonly { id: string, type: string, status: string, progress?: { completed: number, total: number }, error?: string }[]} [jobs] The story's jobs.
    * @property {boolean} [jobsStale] The jobs feed is reconnecting.
-   * @property {{ kind: 'loading' } | { kind: 'missing' } | { kind: 'failed', message: string } | { kind: 'unsupported' } | { kind: 'loaded' }} [activity] The committed-changes read. `unsupported`: this khaosd cannot read the history a page at a time, with or without a query (#46).
+   * @property {{ kind: 'loading' } | { kind: 'missing' } | { kind: 'failed', message: string } | { kind: 'unsupported' } | { kind: 'loaded' }} [activity] The committed-changes read. Absent, no activity panel is drawn, its jobs included: Khaos Engine serves no activity. `unsupported`: this khaosd cannot read the history a page at a time, with or without a query (#46).
    * @property {readonly any[]} [events] The committed changes, as EventLog takes them.
    * @property {import('./lib/activity.js').ActivityFeed} [activityFeed] Pages the committed changes (#40): `events` are the loaded rows, counts come from the feed's totals. Absent: `events` is the whole log, as before.
    * @property {string} [activityQuery] The khaosd search the loaded changes answer, or ''.
@@ -81,7 +112,7 @@
     onOpenActivity = undefined,
     jobs = [],
     jobsStale = false,
-    activity = { kind: 'loading' },
+    activity = undefined,
     events = [],
     activityFeed = undefined,
     activityQuery = '',
@@ -113,7 +144,10 @@
   ]
   /** @type {AtlasLens[]} */
   const lensKeys = ['all', 'character', 'location', 'scene']
-  const layouts = $derived(atlas ? createLayouts(atlas) : null)
+  // An atlas with no nodes is empty (A5): a length read on one list. It is checked before any
+  // layout, because an empty atlas must never reach createLayouts.
+  const hasNodes = $derived(!!atlas && atlas.lenses.all.nodes.length > 0)
+  const layouts = $derived(hasNodes && atlas ? createLayouts(atlas) : null)
   const nodes = $derived(layouts?.nodes ?? [])
   const selected = $derived(nodes.find((n) => n.id === selectedId))
   const hovered = $derived(nodes.find((n) => n.id === hoveredId))
@@ -126,6 +160,11 @@
   const selectedEdge = $derived(graph?.edges.find((edge) => edgeKey(edge) === selectedEdgeKey) ?? null)
   const edgeSource = $derived(nodes.find((n) => n.id === selectedEdge?.source))
   const edgeTarget = $derived(nodes.find((n) => n.id === selectedEdge?.target))
+
+  // khaos-engine #196: a "Shared scenes" edge's evidence says "{n} shared scenes" but counts only
+  // the scenes where both characters speak, so it is not shown. This goes when #196 ships.
+  /** @param {AtlasEdge} edge */
+  const sharesEvidence = (edge) => edge.kind !== 'Shared scenes'
 
   /** @param {{ kind: string }} node @returns {AtlasReveal['destination']} */
   const destinationOf = (node) => (node.kind === 'character' ? 'characters' : node.kind === 'location' ? 'places' : 'scenes')
@@ -169,7 +208,7 @@
         {error}
         <Button onclick={() => onRetry?.()}>Try again</Button>
       </div>{/if}
-    {#if graph}
+    {#if hasNodes}
       <StoryAtlasCanvas
         {active}
         {onready}
@@ -192,10 +231,10 @@
         <EmptyState title="Reading your story…" icon="circle-notch" />
       </div>
     {:else if !error}<div class="ui-story-atlas__empty">
-        <EmptyState title="Your story has no Atlas nodes yet" description="Import a screenplay to explore its characters, locations and scenes." icon="graph" />
+        <EmptyState title="Nothing to map yet" description="The atlas fills in once the script is extracted." icon="graph" />
       </div>{/if}
     {#if hovered && hovered.id !== selectedId}<div class="ui-story-atlas__hover" role="status">
-        <b>{hovered.label}</b><span>{stateLabel[hovered.state]}</span>
+        <b>{displayLabel(hovered)}</b>{#if showsState(hovered)}<span>{stateLabel[hovered.state]}</span>{/if}
       </div>{/if}
   </main>
   {#if selected || selectedEdge}
@@ -205,14 +244,15 @@
           {#if selected}
             <Button onclick={clear}>Close details</Button>
             {#if portraitUrls[selected.id]}<div class="ui-story-atlas__portrait"><Portrait src={portraitUrls[selected.id]} name={selected.label} identity={selected.id} aspect="1 / 1" /></div>{/if}
-            <SectionHeader eyebrow={selected.kind === 'scene' ? `Scene ${selected.number}` : selected.kind} title={selected.label} />
-            <StatusPill tone={tones[selected.state]} text={stateLabel[selected.state]} />
+            <SectionHeader eyebrow={selected.kind === 'scene' ? `Scene ${selected.number}` : selected.kind} title={displayLabel(selected)} />
+            {#if showsState(selected)}<StatusPill tone={tones[selected.state]} text={stateLabel[selected.state]} />{/if}
             {#each selected.reasons as reason, index (index)}<p>{reason}</p>{/each}
-            <div class="ui-story-atlas__metrics" data-ui-id="story.atlas.metrics">
-              {#if selected.kind === 'scene'}<MetricCard value={String(selected.raw.word_count)} label="Words" /><MetricCard value={String(selected.raw.line_count)} label="Lines" />
-              {:else}<MetricCard value={String(selected.raw.scene_count)} label="Scenes" />{#if selected.kind === 'character'}<MetricCard value={String(selected.raw.dialogue_lines)} label="Dialogue lines" />{/if}{/if}
-            </div>
-            {#if selected.kind === 'scene'}<p>{selected.raw.slugline}</p>{/if}
+            <!-- Engine measures no word or line count for a scene (A1), so a scene has no cards. -->
+            {#if selected.kind !== 'scene'}<div class="ui-story-atlas__metrics" data-ui-id="story.atlas.metrics">
+                <MetricCard value={String(selected.raw.scene_count)} label={selected.kind === 'character' ? 'Speaking scenes' : 'Scenes'} />{#if selected.kind === 'character'}<MetricCard value={String(selected.raw.dialogue_lines)} label="Dialogue lines" />{/if}
+              </div>{/if}
+            <!-- Engine sets a scene's label and slugline both to its heading (m1): shown once. -->
+            {#if selected.kind === 'scene' && selected.raw.slugline !== selected.label}<p>{selected.raw.slugline}</p>{/if}
             <div class="ui-story-atlas__actions" data-ui-id="story.atlas.actions">
               {#if selected.kind === 'location' && onDesignPlace}<Button icon="paint-brush" onclick={() => onDesignPlace(selected.id)}>Design place…</Button>{/if}
               {#if selected.kind === 'character' && onBuildAppearance}<Button icon="user-focus" onclick={() => onBuildAppearance(selected.id)}>Build appearance…</Button>{/if}
@@ -231,14 +271,14 @@
                     onclick={() => {
                       lens('all')
                       select(node.id)
-                    }}>{#if portraitUrls[node.id]}<span class="ui-story-atlas__connection-portrait"><Portrait src={portraitUrls[node.id]} name={node.label} identity={node.id} aspect="1 / 1" /></span>{/if}{node.kind === 'scene' ? `${node.number}. ` : ''}{node.label}</Button>{/if}{/each}
+                    }}>{#if portraitUrls[node.id]}<span class="ui-story-atlas__connection-portrait"><Portrait src={portraitUrls[node.id]} name={node.label} identity={node.id} aspect="1 / 1" /></span>{/if}{node.kind === 'scene' ? `${node.number}.${node.label ? ` ${node.label}` : ''}` : node.label}</Button>{/if}{/each}
             </div>
           {:else if selectedEdge && edgeSource && edgeTarget}
             <StoryAtlasRelationship
-              source={{ id: edgeSource.id, label: edgeSource.label, kind: edgeSource.kind }}
-              target={{ id: edgeTarget.id, label: edgeTarget.label, kind: edgeTarget.kind }}
+              source={{ id: edgeSource.id, label: displayLabel(edgeSource), kind: edgeSource.kind }}
+              target={{ id: edgeTarget.id, label: displayLabel(edgeTarget), kind: edgeTarget.kind }}
               label={selectedEdge.kind}
-              evidence={selectedEdge.evidence}
+              evidence={sharesEvidence(selectedEdge) ? selectedEdge.evidence : undefined}
               onSelectEndpoint={select}
               onClear={clear} />
           {/if}
@@ -246,7 +286,7 @@
       {/key}
     </aside>
   {/if}
-  {#if activityOpen}
+  {#if activityOpen && activity}
     <aside class="ui-story-atlas__activity" aria-label="Story activity">
       <SectionHeader title="Activity" />
       <Button onclick={() => onOpenActivity?.()}>Open activity window</Button>

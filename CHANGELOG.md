@@ -20,6 +20,21 @@ current pin.
 
 ## [Unreleased]
 
+## [0.196.0] — 2026-12-08
+
+### Changed
+
+- **Breaking: `StoryAtlas` draws Khaos Engine's atlas** (D101), `GET /v0/stories/{id}/atlas`. `atlas`'s nodes, edges and groups are typed as `AtlasNode`, `AtlasEdge` and `AtlasGroup` in place of `any[]`; a node's `raw` carries no `word_count` or `line_count`.
+- A scene's inspector draws no Words or Lines card. A character's scene count reads "Speaking scenes" on its card and "{n} speaking scenes" ("1 speaking scene") in its canvas caption and accessible title; a place keeps "Scenes". A character's or place's `unknown` state is not shown in the state pill, the hover chip or the accessible title; a scene shows every state. A scene with a blank label reads "Scene {n}" on the canvas, in the inspector, the hover chip, a connection's ends and the accessible titles, and its slugline is shown only when it differs from its label. A "Shared scenes" connection shows no evidence until khaos-engine #196 ships.
+- **Breaking: `activity` defaults to undefined.** The activity panel renders only when `activityOpen` is true and `activity` is given; with no `activity`, its Jobs section is hidden too.
+- The empty state reads "Nothing to map yet" and "The atlas fills in once the script is extracted.", and also shows for an atlas whose `lenses.all.nodes` is empty.
+- **Size and order (frame ruling (g)).** A node's size is its own `scene_count` on a fixed cap, 24 for a character and 12 for a place, and no longer depends on the other nodes. The character and place lenses and the constellation place nodes in Engine's order. Labels are kept pinned first, then in Engine's order, and a label's count gives way before its name.
+- The canvas's accessible title for a node is no longer overwritten with its bare label when the atlas updates.
+
+### Added
+
+- `sceneCountCaption`, `nodeTitle`, `edgeTitle`, `showsState` and `displayLabel` in `lib/atlas/appearance.js`; `SIZE_CAP`, `nodeSizeFor`, `labelEntries` and `keepLabels` in `lib/atlas/layout.js`. Each node `createLayouts` returns carries `order`, its index in its lens.
+
 ## [0.195.0] — 2026-12-08
 
 ### Changed

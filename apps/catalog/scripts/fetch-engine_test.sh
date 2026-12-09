@@ -74,6 +74,7 @@ good_bodies() { # good_bodies <dir>
   echo '{"version":"'"$V"'","scenes":[{"sceneId":"scene_01","analysis":{"title":"T"}},{"sceneId":"scene_02","analysis":null}],"characters":[{"id":"character_01","analysis":{"summary":"S"}}],"places":[]}' > "$d/analyse-show.json"
   echo '{"version":"'"$V"'","scenes":[],"candidates":[{"id":"c1"}],"relationCandidates":[]}' > "$d/story-candidates.json"
   echo '{"version":"'"$V"'","group":"story","groups":[],"merges":[]}' > "$d/review-list.json"
+  echo '{"version":"'"$V"'","schemaVersion":1,"lenses":{"all":{"nodes":[{"id":"scene_01","kind":"scene","label":"H","number":1,"state":"current","reasons":[],"raw":{"scene_count":0,"dialogue_lines":0,"slugline":"H","kind":"","aliases":[]}}],"edges":[]},"character":{"nodes":[],"edges":[]},"location":{"nodes":[],"edges":[]},"scene":{"nodes":[],"edges":[]}},"neighborhoods":{},"locationGroups":[]}' > "$d/story-atlas.json"
 }
 
 # A committed capture that every refusal must leave byte-identical.
@@ -111,8 +112,8 @@ echo "fetch-engine.sh self-test"
 good_bodies "$BODIES"; seed_capture "$CAP"
 run "$SID"
 check "1: exits 0" "0" "$RC"
-expected="analysis.json candidates.json capture.json character-items.json characters.json location-items.json locations.json object-items.json objects.json review.json scene-items.json scenes.json story-entry.json story.json"
-check "1: writes exactly the 14 files" "$expected" "$(ls "$CAP" | sort | tr '\n' ' ' | sed 's/ $//')"
+expected="analysis.json atlas.json candidates.json capture.json character-items.json characters.json location-items.json locations.json object-items.json objects.json review.json scene-items.json scenes.json story-entry.json story.json"
+check "1: writes exactly the 15 files" "$expected" "$(ls "$CAP" | sort | tr '\n' ' ' | sed 's/ $//')"
 check "1: capture.json.engine is the stub's server" "0.9.1" "$(jq -r '.engine' "$CAP/capture.json")"
 check "1: capture.json records cli, build, profile, baseUrl, storyId" \
   '["0.9.0","abc1234","default",null,"story_target"]' \
@@ -123,6 +124,7 @@ check "1: every call carries --json --no-input" "0" "$(grep -cv -e '--json.*--no
 check "1: one item per scene, in list order" '["scene_01","scene_02"]' "$(jq -c 'map(.id)' "$CAP/scene-items.json")"
 check "1: character and location items" '["character_01","location_01"]' \
   "$(jq -cs '[.[0][0].id, .[1][0].id]' "$CAP/character-items.json" "$CAP/location-items.json")"
+check "1: atlas.json is story atlas's body" '["scene_01"]' "$(jq -c '[.lenses.all.nodes[].id]' "$CAP/atlas.json")"
 check "1: empty objects is kept, not refused" "[]" "$(jq -c '.' "$CAP/object-items.json")"
 check "1: summary names the story and its title" "1" "$(grep -c 'TARGET STORY' "$OUT" | awk '{print ($1>0)?1:0}')"
 check "1: summary reports the empty objects list" "1" "$(grep -ci 'objects.*empty\|empty.*objects' "$OUT" | awk '{print ($1>0)?1:0}')"
@@ -217,6 +219,21 @@ good_bodies "$BODIES"
 echo '{"version":"'"$V"'","locations":[]}' > "$BODIES/story-locations.json"
 run "$SID"
 refused "9 (empty locations)" "$before"
+
+# ---- 9a. an atlas with no nodes in lens all refuses (X3, m2) ----------------
+good_bodies "$BODIES"; seed_capture "$CAP"; before="$(digest "$CAP")"
+jq '.lenses.all.nodes = []' "$BODIES/story-atlas.json" > "$work/a" && mv "$work/a" "$BODIES/story-atlas.json"
+run "$SID"
+refused "9a (empty atlas nodes)" "$before"
+check "9a: says the atlas has no nodes" "1" "$(grep -c 'atlas.*lenses.all.nodes' "$OUT" | awk '{print ($1>0)?1:0}')"
+good_bodies "$BODIES"
+jq 'del(.lenses.all.nodes)' "$BODIES/story-atlas.json" > "$work/a" && mv "$work/a" "$BODIES/story-atlas.json"
+run "$SID"
+refused "9a (atlas nodes absent)" "$before"
+good_bodies "$BODIES"
+jq '.lenses.all.nodes = {"id":"scene_01"}' "$BODIES/story-atlas.json" > "$work/a" && mv "$work/a" "$BODIES/story-atlas.json"
+run "$SID"
+refused "9a (atlas nodes not an array)" "$before"
 
 # ---- 11. --profile reaches every call -------------------------------------
 good_bodies "$BODIES"; seed_capture "$CAP"

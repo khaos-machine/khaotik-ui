@@ -7,7 +7,8 @@ import 'pixi.js/accessibility'
 import { Viewport } from 'pixi-viewport'
 import { texture, iconFont, onTap, createLabelFitter } from './drawing.js'
 import { drawEdges, focusConnection } from './edges.js'
-import { nodeSize, stateLabel, tones, edgeKey, kindHues, kindTint, outline } from './appearance.js'
+import { keepLabels, labelEntries } from './layout.js'
+import { nodeSize, tones, edgeKey, kindHues, kindTint, outline, nodeTitle, sceneCountCaption, displayLabel } from './appearance.js'
 
 /** App-owned WebGL renderer. All story facts come from the canonical engine read. */
 export async function createAtlas(element, callbacks) {
@@ -252,7 +253,7 @@ export async function createAtlas(element, callbacks) {
       r.label.style.wordWrap = false
       const maxLines =
         r.node.rowHeight && (r.node.rowHeight - r.radius * 2) * scale - 10 < 32 ? 1 : 2
-      r.label.text = compactLabel(r.node.label, width, r.label.style.fontWeight, maxLines)
+      r.label.text = compactLabel(displayLabel(r.node), width, r.label.style.fontWeight, maxLines)
       r.label.scale.set(1 / scale)
       r.label.position.set(0, r.radius + 10 / scale)
       r.count.visible = r.label.visible && scene.graph.contribution
@@ -263,31 +264,22 @@ export async function createAtlas(element, callbacks) {
   }
 
   // Labels keep their screen size while the nodes close up as the view zooms out, so a phone's
-  // fit piles them on each other. Placed by weight (the selection, the hovered node and a chosen
-  // connection's ends first, then by scene count), a label that would overlap one already placed
-  // is hidden with its count. Zooming in spreads the nodes and brings the labels back.
+  // fit piles them on each other. keepLabels decides which stay: the selection, the hovered node
+  // and a chosen connection's ends first, then Engine's node order (frame ruling (g)); a count
+  // gives way before its name (M7). Zooming in spreads the nodes and brings the labels back.
   function thinLabels() {
     const pinned = (r) =>
       r.node.id === selected ||
       r.node.id === hovered ||
       (!!scene.selectedEdge && [scene.selectedEdge.source, scene.selectedEdge.target].includes(r.node.id))
-    const placed = []
     // 4px on screen between any two kept labels, in world units.
     const gap = 4 / camera.scale.x
-    const byWeight = records
-      .filter((r) => r.label.visible)
-      .toSorted((a, b) => Number(pinned(b)) - Number(pinned(a)) || (b.node.raw?.scene_count ?? 0) - (a.node.raw?.scene_count ?? 0))
-    for (const r of byWeight) {
-      // The count can be wider than a short name ("RAY" over "7 scenes").
-      const half = Math.max(r.label.width, r.count.visible ? r.count.width : 0) / 2 + gap
-      const top = r.group.y + r.label.y - gap
-      const bottom = (r.count.visible ? r.group.y + r.count.y + r.count.height : top + gap + r.label.height) + gap
-      const box = { l: r.group.x - half, r: r.group.x + half, t: top, b: bottom }
-      if (!pinned(r) && placed.some((p) => box.l < p.r && box.r > p.l && box.t < p.b && box.b > p.t)) {
-        r.label.visible = false
-        r.count.visible = false
-      } else placed.push(box)
-    }
+    const shown = records.filter((r) => r.label.visible)
+    const entries = labelEntries(shown, { isPinned: pinned, gap })
+    keepLabels(entries).forEach((keep, i) => {
+      shown[i].label.visible = keep.name
+      shown[i].count.visible = keep.count
+    })
   }
 
   function paintPortrait(record, url) {
@@ -335,7 +327,7 @@ export async function createAtlas(element, callbacks) {
     group.accessibleType = 'button'
     group.tabIndex = 0
     group.accessiblePointerEvents = 'none'
-    group.accessibleTitle = `${node.kind}: ${node.label}. ${node.kind === 'scene' ? `Scene ${node.number}` : `${node.raw.scene_count} ${node.raw.scene_count === 1 ? 'scene' : 'scenes'}`}. ${stateLabel[node.state] ?? node.state}`
+    group.accessibleTitle = nodeTitle(node)
     const body = new Sprite(orb)
     body.anchor.set(0.5)
     body.width = body.height = radius * 1.72
@@ -354,7 +346,7 @@ export async function createAtlas(element, callbacks) {
     icon.anchor.set(0.5)
     icon.alpha = 0.85
     const label = new Text({
-      text: node.label,
+      text: displayLabel(node),
       style: {
         fontFamily: 'system-ui',
         fontSize: 12,
@@ -368,7 +360,7 @@ export async function createAtlas(element, callbacks) {
     })
     label.anchor.set(0.5, 0)
     const count = new Text({
-      text: `${node.raw.scene_count} ${node.raw.scene_count === 1 ? 'scene' : 'scenes'}`,
+      text: sceneCountCaption(node),
       style: { fontFamily: 'system-ui', fontSize: 11, fill: palette('--text-secondary') },
     })
     count.anchor.set(0.5, 0)
@@ -460,8 +452,8 @@ export async function createAtlas(element, callbacks) {
       if (node) {
         record.node = node
         paintPortrait(record,next.portraits?.[node.id] ?? '')
-        record.group.accessibleTitle = node.label
-        record.count.text = `${node.raw.scene_count} ${node.raw.scene_count === 1 ? 'scene' : 'scenes'}`
+        record.group.accessibleTitle = nodeTitle(node)
+        record.count.text = sceneCountCaption(node)
       }
     }
     if (next.selectedEdge && edgeKey(next.selectedEdge) !== edgeKey(previousEdge)) focusEdge(next.selectedEdge)
