@@ -33,6 +33,9 @@ current pin.
   it fell back to 64px (48 + 16). Outside Shell there is no toolbar, so the fallback is `0px`: the inspector's top there
   moves from 64px to 16px, and the phone-width bar's is unchanged. A host that set `--shell-toolbar-height` itself must
   set `--ui-shell-toolbar-height` instead.
+- **`StoryAtlas`'s error banner follows the same contract** (#118). Its top was a fixed `80px`; it is now
+  `calc(var(--ui-shell-toolbar-height, 0px) + var(--spacing-xl))`, 84px under Shell's 52px toolbar, and 32px outside
+  Shell.
 
 ## [0.210.0] — 2026-12-09
 

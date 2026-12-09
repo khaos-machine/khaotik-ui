@@ -410,7 +410,8 @@
   }
   .ui-story-atlas__feedback {
     position: absolute;
-    top: 80px;
+    /* Below Shell's toolbar, as the inspector is; outside Shell there is none (#118). */
+    top: calc(var(--ui-shell-toolbar-height, 0px) + var(--spacing-xl));
     left: var(--spacing-md);
     z-index: 9;
     background: var(--surface-raised);

@@ -141,4 +141,7 @@ describe('Story Atlas HUD clears Shell\'s toolbar (#118)', () => {
   it('puts the desktop inspector below the toolbar, with no toolbar outside Shell', () => {
     expect(top('.ui-story-atlas__inspector', false)).toBe('calc(var(--ui-shell-toolbar-height, 0px) + var(--spacing-md))')
   })
+  it('puts the error banner below the toolbar, with no toolbar outside Shell', () => {
+    expect(top('.ui-story-atlas__feedback', false)).toBe('calc(var(--ui-shell-toolbar-height, 0px) + var(--spacing-xl))')
+  })
 })
