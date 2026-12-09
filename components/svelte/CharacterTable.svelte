@@ -1,6 +1,7 @@
 <script>
-  // Characters, as a table: Name, Lines, the scenes each is in or named in, voice readiness and
-  // analysis standing. Voice readiness and the headshots are drawn only for a host that passes
+  // Characters, as a table: Name, Lines, the scenes each is in or named in, who found each (Found:
+  // from the script or added in review; blank for the Narrator), voice readiness and analysis
+  // standing. Voice readiness and the headshots are drawn only for a host that passes
   // them: Khaos Engine serves neither (OQ-D, "Web features too"). The Narrator is pinned above
   // the header. Selection is the host's; Return opens nothing further,
   // since the detail is already beside the table. Moved from Khaos App (catalog app-coverage
@@ -9,7 +10,7 @@
   import Icon from './Icon.svelte'
   import Portrait from './Portrait.svelte'
   import RenderMark from './RenderMark.svelte'
-  import { NARRATOR, analysisMark, appearanceLabel, characterRows } from './lib/characters.js'
+  import { NARRATOR, analysisMark, appearanceLabel, characterRows, originLabel } from './lib/characters.js'
 
   /** @typedef {import('./lib/characters.js').CharacterRecord} CharacterRecord */
   /** @typedef {import('./lib/characters.js').CharacterCasting} CharacterCasting */
@@ -22,7 +23,7 @@
 
   /**
    * @typedef {Object} Props
-   * @property {readonly CharacterRecord[]} [characters] Khaos Engine's character Rows (`GET /v0/stories/{id}/characters`, `.characters[]`, Engine 0.11.1).
+   * @property {readonly CharacterRecord[]} [characters] Khaos Engine's character Rows (`GET /v0/stories/{id}/characters`, `.characters[]`, Engine 0.11.2).
    * @property {readonly CharacterCasting[] | null} [castings] The cast; null while it is unread.
    * @property {string} [narratorCast] The narrator's voice name, or "Not set".
    * @property {Readonly<Record<string, VoiceReadiness>>} [readiness] Each character's voice readiness by id, the narrator's under `@narrator`. A missing one reads as unknown. Without it no Voice column is drawn.
@@ -80,6 +81,7 @@
     // Engine counts the scenes that only name the character too, so the label says so ("Engine's
     // count, relabelled"); the column is as wide as its label.
     { key: 'scenes', label: 'In or named in', width: '112px', align: /** @type {const} */ ('end'), value: (/** @type {CharacterRow} */ r) => r.scenes },
+    { key: 'origin', label: 'Found', width: '140px', value: (/** @type {CharacterRow} */ r) => originLabel(r.origin) },
     ...(readiness ? [{ key: 'voice', label: 'Voice', width: '44px', value: (/** @type {CharacterRow} */ r) => ready(r.id).state, cell: voiceCell }] : []),
     { key: 'analysis', label: 'An', width: '32px', value: (/** @type {CharacterRow} */ r) => mark(r.id) ?? '', cell: analysisCell },
   ])

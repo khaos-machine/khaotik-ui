@@ -12,7 +12,7 @@
    * @typedef {Object} Identity
    * @property {string} id The engine's id.
    * @property {string} name Its name.
-   * @property {string} [origin] Where the name came from, shown as the row's source: `parsed` as Screenplay, `person` as Person, anything else as sent.
+   * @property {string} [origin] Where the name came from, shown as the row's source: `parsed` as "From the script", `person` as "Added in review", anything else as sent. Khaos Engine sends none for a place or an object.
    * @property {number} [scene_count] How many scenes it is in.
    * @property {number} [page_count] A place's page count.
    * @property {'group' | string} [identityKind] `group` for an object that groups others.
