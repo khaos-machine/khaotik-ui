@@ -3,8 +3,10 @@
   // the engine's Stage 2 place analysis; Cast is the engine's count of who plays here, which needs
   // no analysis; Headings are the scene headings that resolve here; Images are the place's
   // committed images; Areas are the areas the engine's place builder prepares, which hold for
-  // every state. A view chosen is reported, so the host reads what it shows only when it opens.
-  // Moved from Khaos App (catalog app-coverage plan, T4).
+  // every state. Khaos Engine serves no heading decisions and no place builder, so Headings and
+  // Areas are offered only when the host passes their read. A view chosen is reported, so the
+  // host reads what it shows only when it opens. Moved from Khaos App (catalog app-coverage plan,
+  // T4).
   import AnalysisStale from './AnalysisStale.svelte'
   import BarChart from './BarChart.svelte'
   import EmptyState from './EmptyState.svelte'
@@ -16,7 +18,7 @@
   import { placeAnalysisView } from './lib/place-analysis.js'
   import { placeCastBars } from './lib/places.js'
 
-  /** @typedef {import('./lib/places.js').PlaceRecord} PlaceRecord */
+  /** @typedef {import('./lib/places.js').PlaceItem} PlaceItem */
   /** @typedef {import('./lib/places.js').HeadingDecision} HeadingDecision */
   /** @typedef {import('./lib/places.js').HeadingOccurrence} HeadingOccurrence */
   /** @typedef {'analysis' | 'cast' | 'headings' | 'images' | 'areas'} PlaceView */
@@ -29,17 +31,17 @@
 
   /**
    * @typedef {Object} Props
-   * @property {PlaceRecord | null} [place] The selected place's row; null when none is selected.
+   * @property {PlaceItem | null} [place] The selected place: Khaos Engine's location item (`GET /v0/stories/{id}/locations/{id}`, Engine 0.11.1), as sent; null when none is selected. Its `graph_context` is passed as the detail read's `graphContext`.
    * @property {PlaceDetailRead} [detail] The place's detail read, which carries its analysis, its `madeBy` and its graph context.
    * @property {{ state: string, reasons: readonly string[], details: readonly string[] } | undefined} [standing] The engine's standing for the place's analysis.
-   * @property {{ kind: 'loading' } | { kind: 'failed', message: string } | { kind: 'loaded', read: import('./lib/places.js').HeadingLocations }} [headings] The project's headings read.
+   * @property {{ kind: 'loading' } | { kind: 'failed', message: string } | { kind: 'loaded', read: import('./lib/places.js').HeadingLocations }} [headings] The project's headings read. Without it there is no Headings view: Khaos Engine serves no heading decisions.
    * @property {boolean} [headingsBusy] A headings change is being written.
    * @property {(merge: HeadingDecision) => boolean | void | Promise<boolean | void>} [onSplit] Reports a confirmed split.
    * @property {(here: HeadingOccurrence, there: HeadingOccurrence) => boolean | void | Promise<boolean | void>} [onKeepApart] Reports a confirmed declaration.
    * @property {import('./lib/types.js').SubjectImagesRead} [images] The place's images read.
    * @property {Readonly<Record<string, string>>} [imageUrls] Resolved image URLs by reference id.
    * @property {(referenceId: string) => void} [onRevealImage] Reports an activated image.
-   * @property {import('./lib/places.js').PlaceAreasRead} [areas] The place's areas read.
+   * @property {import('./lib/places.js').PlaceAreasRead} [areas] The place's areas read. Without it there is no Areas view: Khaos Engine serves no place builder.
    * @property {(view: PlaceView) => void} [onview] Reports the view chosen.
    * @property {readonly { id: string, name: string | null }[] | null} [placeList] Every place, as PlaceAnalysis takes it: the `/analysis` body's `places`, which names the places a connection or a reading points at. A prop rather than part of `detail`, because it covers the whole story, not this place.
    */
@@ -49,14 +51,14 @@
     place = null,
     detail = { kind: 'idle' },
     standing = undefined,
-    headings = { kind: 'loading' },
+    headings = undefined,
     headingsBusy = false,
     onSplit = undefined,
     onKeepApart = undefined,
     images = { kind: 'loading' },
     imageUrls = {},
     onRevealImage = undefined,
-    areas = { kind: 'loading' },
+    areas = undefined,
     onview = undefined,
     placeList = null,
   } = $props()
@@ -68,13 +70,15 @@
   const madeBy = $derived(detail.kind === 'loaded' ? (detail.madeBy ?? null) : null)
   const view = $derived(placeAnalysisView(analysis))
   const castBars = $derived(placeCastBars(detail.kind === 'loaded' ? detail.graphContext : null))
-  const VIEWS = [
+  const views = $derived([
     { value: 'analysis', label: 'Analysis' },
     { value: 'cast', label: 'Cast' },
-    { value: 'headings', label: 'Headings' },
+    ...(headings ? [{ value: 'headings', label: 'Headings' }] : []),
     { value: 'images', label: 'Images' },
-    { value: 'areas', label: 'Areas' },
-  ]
+    ...(areas ? [{ value: 'areas', label: 'Areas' }] : []),
+  ])
+  // The view drawn: the one chosen while it is offered, else Analysis.
+  const shown = $derived(views.some((v) => v.value === tab) ? tab : 'analysis')
 </script>
 
 {#if !place}
@@ -84,21 +88,21 @@
     <header class="ui-place-detail__head">
       <SegmentedControl
         label="Place view"
-        value={tab}
-        items={VIEWS}
+        value={shown}
+        items={views}
         onselect={(/** @type {string} */ v) => {
           tab = /** @type {PlaceView} */ (v)
           onview?.(tab)
         }} />
     </header>
     <div class="ui-place-detail__body">
-      {#if tab === 'areas'}
+      {#if shown === 'areas' && areas}
         <PlaceAreas read={areas} />
-      {:else if tab === 'images'}
+      {:else if shown === 'images'}
         <SubjectImages read={images} urls={imageUrls} kind="location" {onRevealImage} />
-      {:else if tab === 'headings'}
+      {:else if shown === 'headings' && headings}
         {#key place.id}<LocationHeadings read={headings} locationId={place.id} busy={headingsBusy} {onSplit} {onKeepApart} />{/key}
-      {:else if tab === 'cast'}
+      {:else if shown === 'cast'}
         <BarChart data={castBars} caption="Scenes each character plays here, as the engine counts them." emptyLabel="The engine measured no characters in this location’s scenes." />
       {:else if detail.kind === 'loading'}
         <EmptyState title="Reading the analysis…" icon="circle-notch" />

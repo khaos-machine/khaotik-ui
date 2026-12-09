@@ -13,6 +13,7 @@ import {
 import engineData from './data/engine.json'
 import engineAnalysis from './data/engine-v0/analysis.json'
 import engineScenes from './data/engine-v0/scenes.json'
+import engineLocationItems from './data/engine-v0/location-items.json'
 import engineAtlas from './data/engine-v0/atlas.json'
 import engineCharacterItems from './data/engine-v0/character-items.json'
 import * as kit from '@khaos-machine/khaotik-ui/components/svelte'
@@ -471,26 +472,38 @@ describe('a view that changes with the setup path shows each state', () => {
         const entry = entries.find((x) => x.analysis === analysis)
         if (!entry) continue
         if (e.label.includes('illustrative')) continue
-        // B3: CharacterDetail's captured example is Engine's item and its analysis entry.
-        if (f.name === 'CharacterDetail') {
-          expect(Object.keys(e.props).sort(), `${f.name}: ${e.label}`).toEqual(['character', 'detail', 'onview'])
-          expect(engineCharacterItems, `${f.name}: ${e.label}`).toContain(e.props.character)
-          expect(e.props.character.id, `${f.name}: ${e.label}`).toBe(entry.id)
-          expect(e.props.detail.madeBy, `${f.name}: ${e.label}`).toBe(entry.madeBy)
+        const where = `${f.name}: ${e.label}`
+        // A place's example also names the other places, from the same body's `places` (A4).
+        // PlaceDetail's is all Engine's since B4: the place is the location item with the
+        // analysis entry's id, and its cast is that item's `graph_context`.
+        if (f.name === 'PlaceDetail') {
+          expect(Object.keys(e.props).sort(), where).toEqual(['detail', 'onview', 'place', 'placeList'])
+          expect(Object.keys(e.props.detail).sort(), where).toEqual(['analysis', 'graphContext', 'kind', 'madeBy'])
+          expect(e.props.detail.madeBy, where).toBe(entry.madeBy)
+          expect(e.props.place, where).toBe(engineLocationItems.find((i) => i.id === entry.id))
+          expect(e.props.detail.graphContext, where).toBe(e.props.place.graph_context)
+          expect(e.props.placeList, where).toBe(engineAnalysis.places)
           checked += 1
           continue
         }
-        // Only an Analysis example can be all Engine's: a PlaceDetail one carries khaosd's row. A
-        // place's example also names the other places, from the same body's `places` (A4).
+        // B3: CharacterDetail's captured example is Engine's item and its analysis entry.
+        if (f.name === 'CharacterDetail') {
+          expect(Object.keys(e.props).sort(), where).toEqual(['character', 'detail', 'onview'])
+          expect(engineCharacterItems, where).toContain(e.props.character)
+          expect(e.props.character.id, where).toBe(entry.id)
+          expect(e.props.detail.madeBy, where).toBe(entry.madeBy)
+          checked += 1
+          continue
+        }
         const isPlace = f.name === 'PlaceAnalysis'
-        expect(Object.keys(e.props).sort(), `${f.name}: ${e.label}`).toEqual(isPlace ? ['analysis', 'madeBy', 'placeList'] : ['analysis', 'madeBy'])
-        expect(e.props.madeBy, `${f.name}: ${e.label}`).toBe(entry.madeBy)
-        if (isPlace) expect(e.props.placeList, `${f.name}: ${e.label}`).toBe(engineAnalysis.places)
+        expect(Object.keys(e.props).sort(), where).toEqual(isPlace ? ['analysis', 'madeBy', 'placeList'] : ['analysis', 'madeBy'])
+        expect(e.props.madeBy, where).toBe(entry.madeBy)
+        if (isPlace) expect(e.props.placeList, where).toBe(engineAnalysis.places)
         checked += 1
       }
     }
-    // PlaceAnalysis's, CharacterAnalysis's and CharacterDetail's Engine capture examples.
-    expect(checked).toBe(3)
+    // PlaceAnalysis's, PlaceDetail's, CharacterAnalysis's and CharacterDetail's Engine capture examples.
+    expect(checked).toBe(4)
   })
 
   // A1 review's lesson, applied to the Overview: an example labelled as captured shows only what

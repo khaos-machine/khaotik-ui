@@ -5,9 +5,9 @@ type PlaceDetail = {
 };
 declare const PlaceDetail: import("svelte").Component<{
     /**
-     * The selected place's row; null when none is selected.
+     * The selected place: Khaos Engine's location item (`GET /v0/stories/{id}/locations/{id}`, Engine 0.11.1), as sent; null when none is selected. Its `graph_context` is passed as the detail read's `graphContext`.
      */
-    place?: import("./lib/places.js").PlaceRecord | null;
+    place?: import("./lib/places.js").PlaceItem | null;
     /**
      * The place's detail read, which carries its analysis, its `madeBy` and its graph context.
      */
@@ -33,7 +33,7 @@ declare const PlaceDetail: import("svelte").Component<{
         details: readonly string[];
     } | undefined;
     /**
-     * The project's headings read.
+     * The project's headings read. Without it there is no Headings view: Khaos Engine serves no heading decisions.
      */
     headings?: {
         kind: "loading";
@@ -69,7 +69,7 @@ declare const PlaceDetail: import("svelte").Component<{
      */
     onRevealImage?: (referenceId: string) => void;
     /**
-     * The place's areas read.
+     * The place's areas read. Without it there is no Areas view: Khaos Engine serves no place builder.
      */
     areas?: import("./lib/places.js").PlaceAreasRead;
     /**
@@ -86,9 +86,9 @@ declare const PlaceDetail: import("svelte").Component<{
 }, {}, "">;
 type Props = {
     /**
-     * The selected place's row; null when none is selected.
+     * The selected place: Khaos Engine's location item (`GET /v0/stories/{id}/locations/{id}`, Engine 0.11.1), as sent; null when none is selected. Its `graph_context` is passed as the detail read's `graphContext`.
      */
-    place?: import("./lib/places.js").PlaceRecord | null;
+    place?: import("./lib/places.js").PlaceItem | null;
     /**
      * The place's detail read, which carries its analysis, its `madeBy` and its graph context.
      */
@@ -114,7 +114,7 @@ type Props = {
         details: readonly string[];
     } | undefined;
     /**
-     * The project's headings read.
+     * The project's headings read. Without it there is no Headings view: Khaos Engine serves no heading decisions.
      */
     headings?: {
         kind: "loading";
@@ -150,7 +150,7 @@ type Props = {
      */
     onRevealImage?: (referenceId: string) => void;
     /**
-     * The place's areas read.
+     * The place's areas read. Without it there is no Areas view: Khaos Engine serves no place builder.
      */
     areas?: import("./lib/places.js").PlaceAreasRead;
     /**
