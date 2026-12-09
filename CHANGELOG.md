@@ -20,6 +20,33 @@ current pin.
 
 ## [Unreleased]
 
+## [0.213.0] — 2026-12-09
+
+### Added
+
+- **`Toolbar`: a `leading` snippet** (#87, D120), drawn first, before the title, outside the drag region, in a
+  wrapper that keeps its width. `lead` is unchanged and still comes after the switcher. At phone width the row's
+  reserve counts the leading cell and its gap, so the title's ellipsis stays clear of the fade. With no leading cell the
+  reserve is 120px, as before. On the smallest phones, with a failure showing, the failure text may shrink to nothing
+  while Retry and the host's cells stay whole; it is still announced. Where even that leaves the row short, the title's
+  96px floor gives way by exactly the shortfall (about 9px at 320 with a 40px leading cell), so its ellipsis still
+  clears the fade.
+- **`Shell`: `toolbarLeading` and `toolbarTrailing`** (#87, D120). `toolbarLeading` is the toolbar's `leading` cell:
+  the way home. `toolbarTrailing` is drawn in the toolbar's status group after "Story update failed" and its Retry,
+  so the host's cells keep their place whether a failure shows or clears. At phone width only the failure message
+  truncates; Retry and the host's cells stay whole. Without either snippet the toolbar renders the same elements as
+  in 0.212.0. The catalog adds a wide and a phone story-window example.
+- **`Shell` and `ProjectStatusHUD`: `ondetails`, `detailsLabel` and `detailsIcon`** (#89, D121), forwarded to
+  `StatusBar`. The details button shows in the status bar under Overview and Data, and in the canvas status over
+  Atlas, Player and Screenplay while a job runs or a result shows. With no job or result the canvases still draw no
+  status. Without `ondetails` both bars are unchanged.
+
+### Fixed
+
+- **`Toolbar`'s status floor counts only in-flow children** (#87, D120). An open popover in the status group, such as
+  `AccountMenu`'s panel, is in the top layer and takes no room in the row, but its width entered the floor and stayed
+  there after it closed, squeezing the row at phone width.
+
 ## [0.212.0] — 2026-12-09
 
 ### Changed
