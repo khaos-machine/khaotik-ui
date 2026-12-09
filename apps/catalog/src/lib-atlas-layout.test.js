@@ -185,3 +185,43 @@ describe('keepLabels: Engine order first, and a count gives way before its name 
     expect(kept.some((k) => k.name && !k.count)).toBe(true)
   })
 })
+
+describe('keepLabels keeps every pinned label (F1)', () => {
+  it('two colliding pinned entries, the selection and the hovered node, both keep name and count', () => {
+    const kept = layout.keepLabels([entry(0, 0, 0, { pinned: true }), entry(1, 10, 0, { pinned: true })])
+    expect(kept).toEqual([{ name: true, count: true }, { name: true, count: true }])
+  })
+})
+
+// N2: the labels kept depend on Engine's order and the geometry alone, never on a node's count.
+// labelEntries builds keepLabels' input from the canvas's records; here the records are the
+// captured character lens, packed tight so the labels collide, with fixed text sizes.
+describe("labelEntries orders labels by Engine's order, never by scene_count (g)", () => {
+  const nodes = createLayouts(captured).contributionLayout('character').nodes
+  const records = (counts) =>
+    nodes.map((node, i) => ({
+      node: { ...node, raw: { ...node.raw, scene_count: counts[i] } },
+      group: { x: (i % 6) * 30, y: Math.floor(i / 6) * 20 },
+      label: { y: 0, width: 60, height: 16, visible: true },
+      count: { y: 16, width: 90, height: 14, visible: true },
+    }))
+  const keptFor = (counts, isPinned = () => false) => layout.keepLabels(layout.labelEntries(records(counts), { isPinned, gap: 2 }))
+  const captureCounts = nodes.map((n) => n.raw.scene_count)
+  it('keeps the same labels when the counts are reversed or permuted', () => {
+    const base = keptFor(captureCounts)
+    expect(base.some((k) => !k.name)).toBe(true)
+    expect(base.some((k) => k.name && !k.count)).toBe(true)
+    expect(keptFor(captureCounts.toReversed())).toEqual(base)
+    expect(keptFor(captureCounts.map((_, i) => (i * 7) % 31))).toEqual(base)
+  })
+  it("gives each entry its node's order, and its pin", () => {
+    const entries = layout.labelEntries(records(captureCounts), { isPinned: (r) => r.node.id === nodes[3].id, gap: 2 })
+    expect(entries.map((e) => e.order)).toEqual(nodes.map((_, i) => i))
+    expect(entries.map((e) => e.pinned)).toEqual(nodes.map((_, i) => i === 3))
+  })
+  it('gives a hidden count no box', () => {
+    const r = records(captureCounts).slice(0, 1)
+    r[0].count.visible = false
+    expect(layout.labelEntries(r, { isPinned: () => false, gap: 2 })[0].countBox).toBeNull()
+  })
+})

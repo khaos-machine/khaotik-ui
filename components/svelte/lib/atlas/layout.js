@@ -394,6 +394,27 @@ export function createLayouts(atlas) {
   return { layout, contributionLayout, sequenceLayout, withSequence, neighbors, nodes }
 }
 
+/**
+ * keepLabels' input from the canvas's label records, as geometry alone: each record's name box and,
+ * when its count is drawn, its count box, padded by `gap`, with its node's `order` (Engine's order,
+ * from createLayouts) and whether it is pinned. A node's counts play no part.
+ * @param {readonly { node: { order?: number }, group: { x: number, y: number }, label: { y: number, width: number, height: number }, count: { y: number, width: number, height: number, visible: boolean } }[]} records
+ * @param {{ isPinned: (record: any) => boolean, gap: number }} options
+ */
+export function labelEntries(records, { isPinned, gap }) {
+  return records.map((r) => {
+    const nameHalf = r.label.width / 2 + gap
+    const nameTop = r.group.y + r.label.y - gap
+    const nameBox = { l: r.group.x - nameHalf, r: r.group.x + nameHalf, t: nameTop, b: nameTop + r.label.height + 2 * gap }
+    const countHalf = r.count.width / 2 + gap
+    const countTop = r.group.y + r.count.y
+    const countBox = r.count.visible
+      ? { l: r.group.x - countHalf, r: r.group.x + countHalf, t: countTop - gap, b: countTop + r.count.height + gap }
+      : null
+    return { pinned: isPinned(r), order: r.node.order ?? 0, nameBox, countBox }
+  })
+}
+
 const collides = (box, placed) => placed.some((p) => box.l < p.r && box.r > p.l && box.t < p.b && box.b > p.t)
 
 /**

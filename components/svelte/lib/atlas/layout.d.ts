@@ -30,6 +30,51 @@ export function createLayouts(atlas: any): {
     nodes: any;
 };
 /**
+ * keepLabels' input from the canvas's label records, as geometry alone: each record's name box and,
+ * when its count is drawn, its count box, padded by `gap`, with its node's `order` (Engine's order,
+ * from createLayouts) and whether it is pinned. A node's counts play no part.
+ * @param {readonly { node: { order?: number }, group: { x: number, y: number }, label: { y: number, width: number, height: number }, count: { y: number, width: number, height: number, visible: boolean } }[]} records
+ * @param {{ isPinned: (record: any) => boolean, gap: number }} options
+ */
+export function labelEntries(records: readonly {
+    node: {
+        order?: number;
+    };
+    group: {
+        x: number;
+        y: number;
+    };
+    label: {
+        y: number;
+        width: number;
+        height: number;
+    };
+    count: {
+        y: number;
+        width: number;
+        height: number;
+        visible: boolean;
+    };
+}[], { isPinned, gap }: {
+    isPinned: (record: any) => boolean;
+    gap: number;
+}): {
+    pinned: boolean;
+    order: number;
+    nameBox: {
+        l: number;
+        r: number;
+        t: number;
+        b: number;
+    };
+    countBox: {
+        l: number;
+        r: number;
+        t: number;
+        b: number;
+    } | null;
+}[];
+/**
  * Which labels to keep, as geometry alone (frame ruling (g), M7). Each entry is
  * `{pinned, order, nameBox, countBox}`, boxes as `{l, r, t, b}` and `countBox` null when no count
  * is drawn. Pinned entries go first, then by `order`, Engine's node order. A pinned entry keeps its

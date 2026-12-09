@@ -7,7 +7,7 @@ import 'pixi.js/accessibility'
 import { Viewport } from 'pixi-viewport'
 import { texture, iconFont, onTap, createLabelFitter } from './drawing.js'
 import { drawEdges, focusConnection } from './edges.js'
-import { keepLabels } from './layout.js'
+import { keepLabels, labelEntries } from './layout.js'
 import { nodeSize, tones, edgeKey, kindHues, kindTint, outline, nodeTitle, sceneCountCaption, displayLabel } from './appearance.js'
 
 /** App-owned WebGL renderer. All story facts come from the canonical engine read. */
@@ -275,17 +275,7 @@ export async function createAtlas(element, callbacks) {
     // 4px on screen between any two kept labels, in world units.
     const gap = 4 / camera.scale.x
     const shown = records.filter((r) => r.label.visible)
-    const entries = shown.map((r) => {
-      const nameHalf = r.label.width / 2 + gap
-      const nameTop = r.group.y + r.label.y - gap
-      const nameBox = { l: r.group.x - nameHalf, r: r.group.x + nameHalf, t: nameTop, b: nameTop + r.label.height + 2 * gap }
-      const countHalf = r.count.width / 2 + gap
-      const countTop = r.group.y + r.count.y
-      const countBox = r.count.visible
-        ? { l: r.group.x - countHalf, r: r.group.x + countHalf, t: countTop - gap, b: countTop + r.count.height + gap }
-        : null
-      return { pinned: pinned(r), order: r.node.order ?? 0, nameBox, countBox }
-    })
+    const entries = labelEntries(shown, { isPinned: pinned, gap })
     keepLabels(entries).forEach((keep, i) => {
       shown[i].label.visible = keep.name
       shown[i].count.visible = keep.count
