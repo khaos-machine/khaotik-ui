@@ -20,11 +20,11 @@ current pin.
 
 ## [Unreleased]
 
-## [0.199.0] — 2026-12-08
+## [0.201.0] — 2026-12-08
 
 ### Changed
 
-- **Breaking: `SceneDetail`, `SceneSide`, `SceneAnalysis` and the scene helpers take Khaos Engine's scene item** (D104). The
+- **Breaking: `SceneDetail`, `SceneSide`, `SceneAnalysis` and the scene helpers take Khaos Engine's scene item** (D106). The
   input is Engine's `GET /v0/stories/{id}/scenes/{sceneId}` item, typed as the new `SceneItem` (Engine 0.11.1). `SceneRecord`
   is now the scenes Row alone, which `SceneTable` takes; it no longer carries khaosd's keys.
   - `SceneDetail` loses its `segment` prop. The screenplay is the item's `heading`, then its `events`, keyed by `id` and kinded
