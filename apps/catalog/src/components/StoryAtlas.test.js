@@ -150,7 +150,9 @@ describe('Story Atlas HUD clears Shell\'s toolbar (#118)', () => {
     // counting the banner's own padding.
     expect(decl('.ui-story-atlas__feedback', false, 'box-sizing')).toBe('border-box')
     expect(decl('.ui-story-atlas__feedback', false, 'max-width')).toBe(
-      'min(65ch, calc(100% - var(--ui-story-atlas-inspector-inline-size) - 2 * var(--spacing-md) - 2px - 3 * var(--spacing-md)))')
+      'min(calc(65ch + 2 * var(--spacing-sm)), calc(100% - var(--ui-story-atlas-inspector-inline-size) - 2 * var(--spacing-md) - 2px - 3 * var(--spacing-md)))')
+    // 65ch measures the text line; border-box must not shrink it, so the cap adds the banner's inline padding.
+    expect(decl('.ui-story-atlas__feedback', false, 'padding')).toBe('var(--spacing-sm)')
     expect(decl('.ui-story-atlas__inspector', false, 'border')).toMatch(/^1px solid /)
     expect(decl('.ui-story-atlas__inspector', false, 'padding')).toBe('var(--spacing-md)')
   })

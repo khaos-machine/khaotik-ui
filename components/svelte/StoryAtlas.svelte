@@ -414,14 +414,15 @@
     position: absolute;
     /* On the inspector's top line below Shell's toolbar (#118, D-14). Its box, padding included,
        stops --spacing-md short of the inspector's box: the inspector's width, its padding and its
-       1px border, and its --spacing-md from the right edge. */
+       1px border, and its --spacing-md from the right edge. 65ch measures the text line, so that
+       term adds the banner's own inline padding. */
     top: calc(var(--ui-shell-toolbar-height, 0px) + var(--spacing-md));
     left: var(--spacing-md);
     z-index: 9;
     background: var(--surface-raised);
     padding: var(--spacing-sm);
     box-sizing: border-box;
-    max-width: min(65ch, calc(100% - var(--ui-story-atlas-inspector-inline-size) - 2 * var(--spacing-md) - 2px - 3 * var(--spacing-md)));
+    max-width: min(calc(65ch + 2 * var(--spacing-sm)), calc(100% - var(--ui-story-atlas-inspector-inline-size) - 2 * var(--spacing-md) - 2px - 3 * var(--spacing-md)));
   }
   .ui-story-atlas__empty {
     position: absolute;
