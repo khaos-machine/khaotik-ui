@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/svelte'
 import { createRawSnippet } from 'svelte'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import PropertyRow from '@khaos-machine/khaotik-ui/components/svelte/PropertyRow.svelte'
 import InspectorSection from '@khaos-machine/khaotik-ui/components/svelte/InspectorSection.svelte'
 
@@ -11,12 +13,46 @@ import InspectorSection from '@khaos-machine/khaotik-ui/components/svelte/Inspec
 const LONG = 'INT. DESMOND’S APARTMENT - NIGHT, the living room with the late movie still running'
 
 describe('PropertyRow', () => {
-  it('a long value truncates on one line and its full text is the accessible name', () => {
+  it('a long value\'s full text is its tooltip and the row\'s accessible description', () => {
     render(PropertyRow, { props: { label: 'Scene', value: LONG } })
     const value = screen.getByText(LONG)
     expect(value).toHaveClass('prop__value')
     expect(value).toHaveAttribute('title', LONG)
     expect(screen.getByRole('group', { name: 'Scene' })).toHaveAccessibleDescription(LONG)
+  })
+
+  it('a long label\'s full text is its tooltip and stays the row\'s accessible name (#130)', () => {
+    const name = 'stunning diamond engagement ring'
+    render(PropertyRow, { props: { label: name, value: 1 } })
+    const label = screen.getByText(name)
+    expect(label).toHaveClass('prop__label')
+    expect(label).toHaveAttribute('title', name)
+    expect(screen.getByRole('group', { name })).toBeInTheDocument()
+  })
+
+  // Source reads, not renders: jsdom resolves no stylesheets, so a rendered assertion
+  // passes whether these rules exist or not (RULES.md, "Testing and delivery").
+  // Comments are stripped first in case one names a property under test.
+  const rule = (selector) => {
+    const source = readFileSync(
+      join(import.meta.dirname, '../../../..', 'components/svelte/PropertyRow.svelte'),
+      'utf8',
+    )
+    const m = source.match(new RegExp(`\\.${selector}\\s*\\{([^}]*)\\}`))
+    return (m ? m[1] : '').replace(/\/\*[\s\S]*?\*\//g, '')
+  }
+
+  it.each(['prop__value', 'prop__label'])('.%s truncates on one line with an ellipsis (#130)', (selector) => {
+    const body = rule(selector)
+    expect(body).toMatch(/white-space:\s*nowrap/)
+    expect(body).toMatch(/overflow:\s*hidden/)
+    expect(body).toMatch(/text-overflow:\s*ellipsis/)
+  })
+
+  it('the label keeps its tooltip when a control takes the value\'s place (#130)', () => {
+    const control = createRawSnippet(() => ({ render: () => '<input aria-label="Co-appearance weight" value="2" />' }))
+    render(PropertyRow, { props: { label: 'Co-appearance weight', children: control } })
+    expect(screen.getByText('Co-appearance weight')).toHaveAttribute('title', 'Co-appearance weight')
   })
 
   it('renders its source column only when a source is given', () => {
