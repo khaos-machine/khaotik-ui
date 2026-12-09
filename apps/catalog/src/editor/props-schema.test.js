@@ -46,7 +46,6 @@ describe('the props schema, read out of the components', () => {
 
   it('classifies imported record arrays without guessing their contents', () => {
     expect(control('SceneShotPlanner', 'coverage')).toMatchObject({kind: 'collection', entity: 'CoverageItem'})
-    expect(control('ProjectCard', 'analyses')).toMatchObject({kind: 'collection', entity: 'ProjectAnalysis'})
   })
 
   it('parses a type whose braces nest', () => {
@@ -145,10 +144,8 @@ describe('the props schema, read out of the components', () => {
       'PlaceViewer.definition',
       // The composition item's character id → name map: a map, never typed in.
       'Player.characters',
-      // A job is a host's object — kind, phase, counts and clocks together —
-      // and a control for one prop of it would demo half a state. The catalog
-      // shows every job state as its own fixture instead.
-      'ProjectCard.job',
+      // Engine's story summary, `GET /v0/stories/{storyId}`: the engine's, never typed in.
+      'ProjectCard.summary',
       // A destructive history write waiting on the person's yes: the engine's preview, never typed in.
       'ProjectHistory.pending',
       // The data-layer window's status: StatusBar's own result and jobs, passed through.

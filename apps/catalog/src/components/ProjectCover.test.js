@@ -8,13 +8,10 @@ import {
   identityColor,
   identityHue,
 } from '@khaos-machine/khaotik-ui/components/svelte/lib/identity.js'
+import { storyEntry } from '../engine-capture.js'
 
-const PROJECT = {
-  id: 'story_01KJXTKAMJ84E5S7K9J21ZKQZ7',
-  title: 'BROKEN IN 4 PLACES',
-  path: '/Users/k/khaos/projects/broken in 4 places.kspd',
-  scene_count: 54,
-}
+// Khaos Engine's story-list entry, as captured (story-entry.json, Engine 0.11.2).
+const PROJECT = storyEntry
 
 const cover = (container) => container.querySelector('.project__art')
 const tint = (container) => container.querySelector('.project__tint')
@@ -58,12 +55,12 @@ describe('the cover image', () => {
 })
 
 describe('the identity tint', () => {
-  it('keys off the project id, not the title', () => {
+  it('keys off the storyId, not the title', () => {
     // #9's bug, on a different component: a colour derived from a label moves when the
     // label does. Same title, different project → different tint.
     const a = render(ProjectCard, { props: { project: PROJECT, cover: '/c.webp' } })
     const b = render(ProjectCard, {
-      props: { project: { ...PROJECT, id: 'story_other' }, cover: '/c.webp' },
+      props: { project: { ...PROJECT, storyId: 'story_other' }, cover: '/c.webp' },
     })
     expect(styleOf(a.container.querySelector('.project__cover'))).not.toBe(
       styleOf(b.container.querySelector('.project__cover')),
@@ -82,19 +79,19 @@ describe('the identity tint', () => {
   it('distinguishes two projects that share a title', () => {
     // Not hypothetical — the launcher lists two projects both called
     // "TURTLE ISLAND'S TOP CLASS CLOWN".
-    const shared = { title: "TURTLE ISLAND'S TOP CLASS CLOWN", scene_count: 2 }
-    const a = render(ProjectCard, { props: { project: { ...shared, id: 'story_a' }, cover: '/c.webp' } })
-    const b = render(ProjectCard, { props: { project: { ...shared, id: 'story_b' }, cover: '/c.webp' } })
+    const shared = { ...PROJECT, title: "TURTLE ISLAND'S TOP CLASS CLOWN" }
+    const a = render(ProjectCard, { props: { project: { ...shared, storyId: 'story_a' }, cover: '/c.webp' } })
+    const b = render(ProjectCard, { props: { project: { ...shared, storyId: 'story_b' }, cover: '/c.webp' } })
     expect(styleOf(a.container.querySelector('.project__cover'))).not.toBe(
       styleOf(b.container.querySelector('.project__cover')),
     )
   })
 
-  it('falls back to the path, then the title, when there is no id', () => {
+  it('falls back to the title when there is no storyId', () => {
     const { container } = render(ProjectCard, {
-      props: { project: { title: 'T', path: '/p.kspd' }, cover: '/c.webp' },
+      props: { project: { title: 'T' }, cover: '/c.webp' },
     })
-    expect(styleOf(container.querySelector('.project__cover'))).toContain(identityColor('/p.kspd'))
+    expect(styleOf(container.querySelector('.project__cover'))).toContain(identityColor('T'))
   })
 
   it('renders the tint element only with a cover', () => {
@@ -173,15 +170,15 @@ describe('WelcomeWindow forwards cover art', () => {
   // Without this the `cover` prop is unreachable: WelcomeWindow renders the cards, so a
   // ProjectCard prop no consumer can pass is exactly the defect #15 was about.
   const projects = [
-    { id: 'story_a', title: 'A', scene_count: 1 },
-    { id: 'story_b', title: 'B', scene_count: 2 },
+    { ...storyEntry, storyId: 'story_a', title: 'A' },
+    { ...storyEntry, storyId: 'story_b', title: 'B' },
   ]
 
   it('gives each card the art the host resolves for it', () => {
     const { container } = render(WelcomeWindow, {
       props: {
         projects,
-        coverFor: (p) => ({ src: `/${p.id}.webp`, srcset: `/${p.id}.webp 1x, /${p.id}@2x.webp 2x` }),
+        coverFor: (p) => ({ src: `/${p.storyId}.webp`, srcset: `/${p.storyId}.webp 1x, /${p.storyId}@2x.webp 2x` }),
       },
     })
     const art = [...container.querySelectorAll('.project__art')]
@@ -198,7 +195,7 @@ describe('WelcomeWindow forwards cover art', () => {
 
   it('tolerates a resolver that returns nothing for some projects', () => {
     const { container } = render(WelcomeWindow, {
-      props: { projects, coverFor: (p) => (p.id === 'story_a' ? { src: '/a.webp' } : null) },
+      props: { projects, coverFor: (p) => (p.storyId === 'story_a' ? { src: '/a.webp' } : null) },
     })
     expect(container.querySelectorAll('.project__art')).toHaveLength(1)
     expect(container.querySelectorAll('.project__monogram')).toHaveLength(1)

@@ -405,6 +405,13 @@ rail height and the 5px dot gap.
 
 ## Interface contract
 
+> **Superseded (D109, 2026-12-08).** `ProjectCard` reads Khaos Engine's story-list
+> entry, and its chip is the entry's `extraction.state`, one label per state, in
+> Alpine's words. The `job` prop, the `ProjectJob` typedef, `jobFor`, the timing
+> row and the rail described below are removed. The state table is in
+> `docs/decisions.md`, D109, and in `ProjectCard`'s `project` docblock. This
+> section is kept as the record of the khaosd design.
+
 ### ProjectCard: one `job` prop replaces three
 
 Today the card takes `extractionState`, `extractionProgress` and

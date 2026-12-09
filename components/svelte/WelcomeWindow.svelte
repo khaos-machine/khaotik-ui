@@ -7,8 +7,8 @@
   // "want to see these and not have them buried as they are the first indicator of the state
   // of the workspace"); the rail scrolls on its own when the window is too short for them. The
   // cards stay (operator, 2026-10-09: "bring back the cards but adjust to fit"), sized to the
-  // pane beside the rail, each with its own job, progress and actions,
-  // so an import shows from the moment it is confirmed. The card grid scrolls on its own.
+  // pane beside the rail, each with its own extraction state and actions. The card grid
+  // scrolls on its own.
   //
   // A missing rail handler renders the action disabled, saying why on hover; a missing
   // destructive handler hides it. The one exception is opt-in:
@@ -20,16 +20,13 @@
   import ProjectCard from './ProjectCard.svelte'
 
   /** @typedef {import('./lib/types.js').Project} Project */
-  /** @typedef {import('./lib/types.js').ProjectJob} ProjectJob */
 
   /**
    * @typedef {Object} Props
    * @property {{ state?: string, components?: readonly any[], appVersion?: string, daemonVersion?: string, wflAvailable?: boolean }} [engine] The engine's readings, as `EngineDetails` takes them.
    * @property {readonly any[]} [routes] The routed capabilities, as `EngineDetails` takes them.
    * @property {readonly any[]} [services] The on-device engines, as `EngineDetails` takes them. **Omit it and the "On-device engines" plate is absent**; an empty list keeps the plate with "No on-device engines" (a host on a path with no local engines omits it).
-   * @property {readonly Project[]} [projects] The stories, in the order to list them; an importing one first.
-   * @property {(project: Project) => (ProjectJob | undefined)} [jobFor] The job running on a story, if any.
-   * @property {(project: Project) => (readonly import('./lib/types.js').ProjectAnalysis[] | undefined)} [analysesFor] What the host knows of a story's three analyses, as ProjectCard `analyses` takes it.
+   * @property {readonly Project[]} [projects] The stories, Khaos Engine's `GET /v0/stories` entries, in the order to list them. Each card is keyed by its `storyId`.
    * @property {(project: Project) => ({ src?: string, srcset?: string } | undefined)} [coverFor] Cover art per story; nothing keeps the card's monogram.
    * @property {(event: MouseEvent) => void} [onImport] Rail action. Disabled when omitted.
    * @property {(event: MouseEvent) => void} [onOpen] Rail action, the browse-for-a-bundle verb. Disabled when omitted.
@@ -37,10 +34,7 @@
    * @property {boolean} [clone] Whether the Clone action is there at all. Default true; **false makes it absent**, not disabled.
    * @property {(event: MouseEvent) => void} [onSettings] Rail action that opens the host's Settings. **Absent when omitted**, not disabled: a host without a Settings window offers none.
    * @property {() => void} [onRefresh] Reloads the list. Hidden when omitted.
-   * @property {(project: Project) => void} [onOpenProject] A story card being activated.
-   * @property {(project: Project) => void} [onExtractProject] The card's extraction verb. Hidden when omitted.
-   * @property {(project: Project) => void} [onRetryProject] Retries a story's failed analysis job, as ProjectCard `onRetry`. No Retry when omitted.
-   * @property {(project: Project) => void} [onInitGit] The card's "initialise a repo" verb, for a story without one. Hidden when omitted.
+   * @property {(project: Project) => void} [onOpenProject] A story card being activated. Omit it and every card is disabled.
    * @property {(project: Project) => void} [onRemoveProject] The card's **Remove from Recents** verb. It never deletes a project, so it needs no confirmation (project portability plan, D1). Hidden when omitted.
    * @property {import('svelte').Snippet<[Project]>} [detail] Per-card host content, given that story's project and rendered as its ProjectCard `children`.
    * @property {string} [uiId] The `data-ui-id` prefix (audit §3.14).
@@ -52,8 +46,6 @@
     routes = [],
     services = undefined,
     projects = [],
-    jobFor = undefined,
-    analysesFor = undefined,
     coverFor = undefined,
     onImport = undefined,
     onOpen = undefined,
@@ -62,9 +54,6 @@
     onSettings = undefined,
     onRefresh = undefined,
     onOpenProject = undefined,
-    onExtractProject = undefined,
-    onRetryProject = undefined,
-    onInitGit = undefined,
     onRemoveProject = undefined,
     detail = undefined,
     uiId = 'welcome',
@@ -73,12 +62,12 @@
   /** A rail action the host cannot handle stays, dimmed, and says why on hover. @param {unknown} handler */
   const unavailable = (handler) => (handler ? undefined : 'Not available in this app')
 
-  // The card loop's keys: path first (an import keeps its path while
-  // its id changes), then id, then the position; a repeat takes an occurrence suffix.
+  // The card loop's keys: the story's `storyId`, else its position; a repeat takes an
+  // occurrence suffix.
   const keyed = $derived.by(() => {
     const seen = new Map()
     return projects.map((project, i) => {
-      const base = project.path || project.id || `\u0000${i}`
+      const base = project.storyId || `\u0000${i}`
       const n = seen.get(base) ?? 0
       seen.set(base, n + 1)
       return { project, key: n ? `${base}\u0000${n}` : base }
@@ -122,13 +111,8 @@
               {project}
               cover={art?.src ?? ''}
               coverSrcset={art?.srcset ?? ''}
-              onOpen={() => onOpenProject?.(project)}
+              {...(onOpenProject ? { onOpen: () => onOpenProject(project) } : {})}
               {...(onRemoveProject ? { onRemove: () => onRemoveProject(project) } : {})}
-              {...(onInitGit ? { onInitGit: () => onInitGit(project) } : {})}
-              job={jobFor?.(project)}
-              analyses={analysesFor?.(project)}
-              {...(onExtractProject ? { onExtract: () => onExtractProject(project) } : {})}
-              {...(onRetryProject ? { onRetry: () => onRetryProject(project) } : {})}
               {...(detail ? { children: cardDetail } : {})} />
           </li>
         {/each}

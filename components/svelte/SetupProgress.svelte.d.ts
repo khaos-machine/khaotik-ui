@@ -29,7 +29,7 @@ declare const SetupProgress: import("svelte").Component<{
          */
         name: string;
         /**
-         * Typed `string`, with the four `StepState` members named in this docblock and NOWHERE ELSE IN THE TYPE — `pending`, `passed`, `failed`, `skipped`. Absent, or unrecognised, renders NEUTRAL: neither a pass nor a failure has been reported. `string` and not a closed union because `StepState` is open at the producer — khaos-manager can add a member and this client receives it unfiltered — and not `(string & {})` because that intersection measures as `string` anyway through this package, so the named members never reach a consumer's editor. Pinned by `scripts/check-consumer.mjs`; see the `package_stage` measurement at `lib/types.js:127-143`.
+         * Typed `string`, with the four `StepState` members named in this docblock and NOWHERE ELSE IN THE TYPE — `pending`, `passed`, `failed`, `skipped`. Absent, or unrecognised, renders NEUTRAL: neither a pass nor a failure has been reported. `string` and not a closed union because `StepState` is open at the producer — khaos-manager can add a member and this client receives it unfiltered — and not `(string & {})` because that intersection measures as `string` anyway through this package, so the named members never reach a consumer's editor. Pinned by `scripts/check-consumer.mjs` (#63), which records the measurement: `lib/types.js`'s `package_stage` docblock carried it through lib-0.202.1, and it went with that field (D109).
          */
         state?: string;
         /**
@@ -92,7 +92,7 @@ type Props = {
          */
         name: string;
         /**
-         * Typed `string`, with the four `StepState` members named in this docblock and NOWHERE ELSE IN THE TYPE — `pending`, `passed`, `failed`, `skipped`. Absent, or unrecognised, renders NEUTRAL: neither a pass nor a failure has been reported. `string` and not a closed union because `StepState` is open at the producer — khaos-manager can add a member and this client receives it unfiltered — and not `(string & {})` because that intersection measures as `string` anyway through this package, so the named members never reach a consumer's editor. Pinned by `scripts/check-consumer.mjs`; see the `package_stage` measurement at `lib/types.js:127-143`.
+         * Typed `string`, with the four `StepState` members named in this docblock and NOWHERE ELSE IN THE TYPE — `pending`, `passed`, `failed`, `skipped`. Absent, or unrecognised, renders NEUTRAL: neither a pass nor a failure has been reported. `string` and not a closed union because `StepState` is open at the producer — khaos-manager can add a member and this client receives it unfiltered — and not `(string & {})` because that intersection measures as `string` anyway through this package, so the named members never reach a consumer's editor. Pinned by `scripts/check-consumer.mjs` (#63), which records the measurement: `lib/types.js`'s `package_stage` docblock carried it through lib-0.202.1, and it went with that field (D109).
          */
         state?: string;
         /**
