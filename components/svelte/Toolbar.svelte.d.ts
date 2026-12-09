@@ -82,7 +82,7 @@ declare const Toolbar: import("svelte").Component<{
      */
     uiId?: string;
     /**
-     * Where you are, first: the host's home cell, drawn before the title and outside the drag region. It keeps its width.
+     * Where you are, first: the host's home cell, drawn before the title and outside the drag region. It keeps its width. At phone width the title's floor gives up whatever a leading cell leaves the row short: a wider cell costs the story's name more.
      */
     leading?: import("svelte").Snippet;
     /**
@@ -185,7 +185,7 @@ type Props = {
      */
     uiId?: string;
     /**
-     * Where you are, first: the host's home cell, drawn before the title and outside the drag region. It keeps its width.
+     * Where you are, first: the host's home cell, drawn before the title and outside the drag region. It keeps its width. At phone width the title's floor gives up whatever a leading cell leaves the row short: a wider cell costs the story's name more.
      */
     leading?: import("svelte").Snippet;
     /**

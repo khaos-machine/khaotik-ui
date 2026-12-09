@@ -206,6 +206,50 @@ describe('the leading cell', () => {
     for (const region of regions) expect(region).not.toContainElement(link)
   })
 
+  // At phone width the row's reserve counts the leading cell and its gap, measured into
+  // `--toolbar-leading-reserve`, and the title's floor yields only by what the row is then short
+  // (product's phone-fit decision; K: "Title cut 9px sooner (Recommended)").
+  const row = (container) => container.querySelector('.toolbar__main')
+  const phoneRules = () => {
+    const source = fs.readFileSync(path.resolve(import.meta.dirname, '../../../../components/svelte/Toolbar.svelte'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    const start = source.indexOf('@container (max-width: 599px)')
+    let depth = 0
+    let at = source.indexOf('{', start)
+    const open = at
+    for (; at < source.length; at += 1) {
+      if (source[at] === '{') depth += 1
+      if (source[at] === '}' && --depth === 0) break
+    }
+    const block = source.slice(open + 1, at)
+    return [...block.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, selectors, body]) => ({ selectors: selectors.split(',').map((x) => x.trim()), body }))
+  }
+  const declaration = (selector, property) =>
+    phoneRules().filter((r) => r.selectors.includes(selector)).map((r) => r.body.match(new RegExp(`(?:^|;)\\s*${property}:\\s*([^;]+)`))?.[1]).filter(Boolean)
+
+  it('sets the leading reserve on the row while a leading snippet is drawn', () => {
+    const { container } = render(Toolbar, { props: { ...base, leading: homeLink } })
+    expect(row(container).style.getPropertyValue('--toolbar-leading-reserve')).not.toBe('')
+  })
+
+  it('sets no leading reserve without a leading snippet', () => {
+    const { container } = render(Toolbar, { props: base })
+    expect(row(container).style.getPropertyValue('--toolbar-leading-reserve')).toBe('')
+  })
+
+  it('counts the leading reserve in the phone row\'s flex basis', () => {
+    const flex = declaration('.toolbar__main', 'flex')
+    expect(flex).toHaveLength(1)
+    expect(flex[0]).toContain('var(--toolbar-leading-reserve, 0px)')
+    expect(flex[0]).toContain('2 * var(--spacing-2xl)')
+    expect(flex[0]).toContain('var(--spacing-lg)')
+  })
+
+  it('lets the phone title\'s floor yield only by what the leading reserve and the fade leave short', () => {
+    const floor = declaration('.toolbar__title', 'min-width')
+    expect(floor).toHaveLength(1)
+    expect(floor[0].replace(/\s+/g, ' ')).toMatch(/^min\(\s*calc\(2 \* var\(--spacing-2xl\)\),\s*calc\(100% - var\(--toolbar-leading-reserve, 0px\) - var\(--spacing-lg\)\)\s*\)$/)
+  })
+
   it('gives the leading wrapper a rule that keeps its width', () => {
     const source = fs.readFileSync(path.resolve(import.meta.dirname, '../../../../components/svelte/Toolbar.svelte'), 'utf8')
     const css = source.replace(/\/\*[\s\S]*?\*\//g, '')

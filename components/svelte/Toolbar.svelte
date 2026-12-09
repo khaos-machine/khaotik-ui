@@ -54,7 +54,7 @@
    * @property {number} [width] The toolbar's width in px. 0 measures it.
    * @property {number} [compactBelow] Below this width the switcher becomes a pop-up button.
    * @property {string} [uiId] The `data-ui-id` prefix (audit §3.14).
-   * @property {import('svelte').Snippet} [leading] Where you are, first: the host's home cell, drawn before the title and outside the drag region. It keeps its width.
+   * @property {import('svelte').Snippet} [leading] Where you are, first: the host's home cell, drawn before the title and outside the drag region. It keeps its width. At phone width the title's floor gives up whatever a leading cell leaves the row short: a wider cell costs the story's name more.
    * @property {import('svelte').Snippet} [lead] More of where you are, right after the switcher: a workspace switch.
    * @property {import('svelte').Snippet} [tools] More of what you can do, after the pane toggles.
    * @property {import('svelte').Snippet} [status] Status at the trailing edge, before the settings gear: a failure and its Retry, and any lasting cells a host keeps there (a budget, an account menu), as direct children. Mark the message `data-toolbar-message`: at phone width, short of room, it alone truncates with an ellipsis (its text, accessible name and role kept). Everything else, a wrapper included, stays whole. Unmarked, nothing in the status truncates: it stays whole, the title can fall below its floor, and focused controls in the row can sit under the fade. Mark your message to keep the title.
@@ -201,6 +201,28 @@
   // `data-toolbar-message`, so giving way truncates that message and never cuts a control.
   // Measured, not left to the browser: a flex container's own minimum counts a message at its
   // full text and lets a wrapper's text wrap, so it held a message whole or clipped a Retry.
+  // The phone row's reserve for the leading cell: the cell and the gap after it, set on the row as
+  // `--toolbar-leading-reserve`, which the phone basis and the title's floor read. Host content, so
+  // measured, not known to CSS: on attach, then on each resize of the cell or of the row, whose gap
+  // changes at the phone width.
+  /** @param {HTMLElement} wrapper */
+  function holdLeading(wrapper) {
+    const row = /** @type {HTMLElement} */ (wrapper.parentElement)
+    const measure = () => {
+      const gap = parseFloat(getComputedStyle(row).columnGap) || 0
+      const value = `${Math.ceil(wrapper.getBoundingClientRect().width + gap)}px`
+      if (row.style.getPropertyValue('--toolbar-leading-reserve') !== value) row.style.setProperty('--toolbar-leading-reserve', value)
+    }
+    const resized = new ResizeObserver(measure)
+    resized.observe(wrapper)
+    resized.observe(row)
+    measure()
+    return () => {
+      resized.disconnect()
+      row.style.removeProperty('--toolbar-leading-reserve')
+    }
+  }
+
   // Out of flow, such as an open popover in the top layer, takes no room in the row.
   /** @param {HTMLElement} group */
   function holdStatus(group) {
@@ -228,7 +250,7 @@
   <!-- Where you are and what you can do. It takes the overflow, moving commands into More and then scrolling; at
        phone width the status gives way first, its marked message truncating, its controls whole. -->
   <div class="toolbar__main" {@attach fit} {@attach scrollRow}>
-  {#if leading}<div class="toolbar__leading">{@render leading()}</div>{/if}
+  {#if leading}<div class="toolbar__leading" {@attach holdLeading}>{@render leading()}</div>{/if}
   <!-- No title, no cell: an empty one would hold a gap before the switcher. -->
   {#if title}
     <div class="toolbar__drag toolbar__title" data-tauri-drag-region><h1 class="toolbar__heading">{title}</h1></div>
@@ -495,17 +517,19 @@
         transparent
       );
     }
-    /* The title stays readable: it truncates to this floor and no further, and the rest of the
-       row scrolls instead. Its full text is still the toolbar's accessible name. */
+    /* The title stays readable: it truncates to this floor, or below it only by what a leading
+       cell leaves short (K: 'Title cut 9px sooner (Recommended)'), and the rest of the row scrolls.
+       Its full text is still the toolbar's accessible name. */
     .toolbar__title {
-      min-width: calc(2 * var(--spacing-2xl));
+      min-width: min(calc(2 * var(--spacing-2xl)), calc(100% - var(--toolbar-leading-reserve, 0px) - var(--spacing-lg)));
     }
     /* Short of room, the status gives way before the row: shrink is shared by weight, so the
        status's 100 to the row's 1 takes the status down to its floor (holdStatus: everything in
-       it but the marked message) before the row narrows below the title's floor and one fade
-       beyond it, the room that keeps the end fade off the title's ellipsis. */
+       it but the marked message) before the row narrows below the leading cell and its gap, the
+       title's floor and one fade beyond it, the room that keeps the end fade off the title's
+       ellipsis. */
     .toolbar__main {
-      flex: 1 1 calc(2 * var(--spacing-2xl) + var(--spacing-lg));
+      flex: 1 1 calc(var(--toolbar-leading-reserve, 0px) + 2 * var(--spacing-2xl) + var(--spacing-lg));
     }
     .toolbar__status {
       flex: 0 100 auto;

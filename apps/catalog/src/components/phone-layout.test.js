@@ -300,7 +300,7 @@ describe('One toolbar row at phone width', () => {
     }))
     const only = (selector) => rules.filter((r) => r.selectors.includes(selector)).map((r) => r.declarations)
     expect(only('.toolbar__status.S'), 'the status gives way before the row, down to its floor').toContainEqual({ flex: '0 100 auto', 'min-width': 'var(--toolbar-status-floor, auto)' })
-    expect(only('.toolbar__main.S'), 'the row yields only after the status').toContainEqual({ flex: '1 1 calc(2 * var(--spacing-2xl) + var(--spacing-lg))' })
+    expect(only('.toolbar__main.S'), 'the row yields only after the status').toContainEqual({ flex: '1 1 calc(var(--toolbar-leading-reserve, 0px) + 2 * var(--spacing-2xl) + var(--spacing-lg))' })
     expect(only('.toolbar__status.S > *'), 'a control or wrapper in the status shrinks').toEqual([{ 'flex-shrink': '0' }])
     expect(only('.toolbar__status.S > [data-toolbar-message]'), 'the marked message does not truncate, or the rule is scoped').toEqual([
       { 'flex-shrink': '1', 'min-width': '0', overflow: 'hidden', 'text-overflow': 'ellipsis', 'white-space': 'nowrap' },
@@ -350,7 +350,7 @@ describe('One toolbar row at phone width', () => {
     expect(container.querySelector('.toolbar').getAttribute('aria-label')).toBe(title)
     expect(container.querySelector('.toolbar__heading').textContent).toBe(title)
     const floor = toolbarRules().filter((r) => r.phone && r.selectors.includes('.toolbar__title')).flatMap((r) => r.declarations)
-    expect(floor, 'the title can truncate to nothing').toContainEqual(['min-width', 'calc(2 * var(--spacing-2xl))'])
+    expect(floor, 'the title can truncate to nothing').toContainEqual(['min-width', 'min(calc(2 * var(--spacing-2xl)), calc(100% - var(--toolbar-leading-reserve, 0px) - var(--spacing-lg)))'])
   })
 
   it('Toolbar with no title draws no title cell', () => {
