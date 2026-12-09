@@ -14,6 +14,7 @@ import engineData from './data/engine.json'
 import engineAnalysis from './data/engine-v0/analysis.json'
 import engineScenes from './data/engine-v0/scenes.json'
 import engineAtlas from './data/engine-v0/atlas.json'
+import engineCharacterItems from './data/engine-v0/character-items.json'
 import * as kit from '@khaos-machine/khaotik-ui/components/svelte'
 import { componentSources } from './editor/props-schema.js'
 
@@ -470,7 +471,16 @@ describe('a view that changes with the setup path shows each state', () => {
         const entry = entries.find((x) => x.analysis === analysis)
         if (!entry) continue
         if (e.label.includes('illustrative')) continue
-        // Only an Analysis example can be all Engine's: a Detail one carries khaosd's row. A
+        // B3: CharacterDetail's captured example is Engine's item and its analysis entry.
+        if (f.name === 'CharacterDetail') {
+          expect(Object.keys(e.props).sort(), `${f.name}: ${e.label}`).toEqual(['character', 'detail', 'onview'])
+          expect(engineCharacterItems, `${f.name}: ${e.label}`).toContain(e.props.character)
+          expect(e.props.character.id, `${f.name}: ${e.label}`).toBe(entry.id)
+          expect(e.props.detail.madeBy, `${f.name}: ${e.label}`).toBe(entry.madeBy)
+          checked += 1
+          continue
+        }
+        // Only an Analysis example can be all Engine's: a PlaceDetail one carries khaosd's row. A
         // place's example also names the other places, from the same body's `places` (A4).
         const isPlace = f.name === 'PlaceAnalysis'
         expect(Object.keys(e.props).sort(), `${f.name}: ${e.label}`).toEqual(isPlace ? ['analysis', 'madeBy', 'placeList'] : ['analysis', 'madeBy'])
@@ -479,8 +489,8 @@ describe('a view that changes with the setup path shows each state', () => {
         checked += 1
       }
     }
-    // PlaceAnalysis's and CharacterAnalysis's Engine capture examples.
-    expect(checked).toBe(2)
+    // PlaceAnalysis's, CharacterAnalysis's and CharacterDetail's Engine capture examples.
+    expect(checked).toBe(3)
   })
 
   // A1 review's lesson, applied to the Overview: an example labelled as captured shows only what

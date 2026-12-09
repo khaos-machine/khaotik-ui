@@ -321,8 +321,8 @@ describe('CharacterSide', () => {
   it("lists the Identity stats and reports Design a voice for the character", async () => {
     const onDesignVoice = vi.fn()
     render(CharacterSide, { props: { character: desmond, onDesignVoice } })
-    expect(screen.getByText('Named in')).toBeInTheDocument()
-    expect(screen.getByText('28.4%')).toBeInTheDocument()
+    expect(screen.getByText('In or named in')).toBeInTheDocument()
+    expect(screen.queryByText('Named in')).toBeNull()
     await fireEvent.click(screen.getByRole('button', { name: 'Design a voice for DESMOND…' }))
     expect(onDesignVoice).toHaveBeenCalledWith('chr_des', 'DESMOND')
   })
