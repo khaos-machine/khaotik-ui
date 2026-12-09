@@ -37,6 +37,7 @@ export namespace stateLabel {
 export function nodeSize(node: any): any;
 export function showsState(node: any): boolean;
 export function displayLabel(node: any): any;
+export function edgeTitle(edge: any, from: any, to: any): string;
 export namespace kindHues {
     let character_1: string;
     export { character_1 as character };

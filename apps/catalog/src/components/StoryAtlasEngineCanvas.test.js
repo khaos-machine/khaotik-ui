@@ -106,3 +106,26 @@ describe('a connection shows the evidence Engine sends (C1)', () => {
     expect(panel.getByText(edge.evidence)).toBeInTheDocument()
   })
 })
+
+// K's m6 ruling, "Yes, "Scene {n}" (Recommended)", wherever a scene's name shows. A D62 scene: the
+// first captured one, with its heading blank.
+describe('a scene with no heading reads "Scene {n}" in the chip and a connection (m6)', () => {
+  const scene = firstOf('scene')
+  const blank = withNode(scene.id, { label: '' })
+  it('the hover chip names it "Scene {number}"', async () => {
+    render(StoryAtlas, { props: { atlas: blank } })
+    await tick()
+    canvas.callbacks.onHover(scene.id)
+    await tick()
+    expect(screen.getByRole('status')).toHaveTextContent(`Scene ${scene.number}`)
+  })
+  it('a connection names its end "Scene {number}"', async () => {
+    const edge = atlas.lenses.scene.edges.find((e) => e.source === scene.id)
+    expect(edge).toBeTruthy()
+    render(StoryAtlas, { props: { atlas: blank, lens: 'scene' } })
+    await tick()
+    canvas.callbacks.onSelectEdge(edge)
+    await tick()
+    expect(within(inspector()).getByRole('button', { name: `Scene ${scene.number}` })).toBeInTheDocument()
+  })
+})

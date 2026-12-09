@@ -234,7 +234,7 @@
         <EmptyState title="Nothing to map yet" description="The atlas fills in once the script is extracted." icon="graph" />
       </div>{/if}
     {#if hovered && hovered.id !== selectedId}<div class="ui-story-atlas__hover" role="status">
-        <b>{hovered.label}</b>{#if showsState(hovered)}<span>{stateLabel[hovered.state]}</span>{/if}
+        <b>{displayLabel(hovered)}</b>{#if showsState(hovered)}<span>{stateLabel[hovered.state]}</span>{/if}
       </div>{/if}
   </main>
   {#if selected || selectedEdge}
@@ -275,8 +275,8 @@
             </div>
           {:else if selectedEdge && edgeSource && edgeTarget}
             <StoryAtlasRelationship
-              source={{ id: edgeSource.id, label: edgeSource.label, kind: edgeSource.kind }}
-              target={{ id: edgeTarget.id, label: edgeTarget.label, kind: edgeTarget.kind }}
+              source={{ id: edgeSource.id, label: displayLabel(edgeSource), kind: edgeSource.kind }}
+              target={{ id: edgeTarget.id, label: displayLabel(edgeTarget), kind: edgeTarget.kind }}
               label={selectedEdge.kind}
               evidence={sharesEvidence(selectedEdge) ? selectedEdge.evidence : undefined}
               onSelectEndpoint={select}

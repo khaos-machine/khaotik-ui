@@ -105,3 +105,21 @@ describe('a blank scene label reads "Scene {n}" (m6)', () => {
     expect(src).not.toMatch(/\bnode\.label\b/)
   })
 })
+
+describe("a connection's accessible title (m6)", () => {
+  const edge = atlas.lenses.all.edges.find((e) => e.source === scene.id)
+  const to = atlas.lenses.all.nodes.find((n) => n.id === edge?.target)
+  it('names both ends and the kind', () => {
+    expect(to).toBeTruthy()
+    expect(appearance.edgeTitle(edge, scene, to)).toBe(`Connection: ${scene.label} to ${to.label}, ${edge.kind}`)
+  })
+  it('names a D62 scene with no heading "Scene {number}"', () => {
+    expect(appearance.edgeTitle(edge, { ...scene, label: '' }, to)).toBe(`Connection: Scene ${scene.number} to ${to.label}, ${edge.kind}`)
+  })
+  it('the canvas titles every connection through edgeTitle', () => {
+    const src = readFileSync(join(import.meta.dirname, '../../..', 'components/svelte/lib/atlas/edges.js'), 'utf8')
+    const sites = [...src.matchAll(/accessibleTitle\s*=\s*([^\n]+)/g)].map((m) => m[1])
+    expect(sites).toHaveLength(1)
+    expect(sites[0]).toMatch(/^edgeTitle\(/)
+  })
+})

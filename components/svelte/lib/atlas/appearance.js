@@ -37,6 +37,9 @@ export function sceneCountCaption(node) {
 /** A node's name as shown. A scene with no heading reads "Scene {number}" (m6). */
 export const displayLabel = (node) => (node.kind === 'scene' && !node.label ? `Scene ${node.number}` : node.label)
 
+/** A connection's accessible title on the canvas: its two ends, named as shown, and its kind. */
+export const edgeTitle = (edge, from, to) => `Connection: ${displayLabel(from)} to ${displayLabel(to)}, ${edge.kind}`
+
 /** A node's accessible title on the canvas: what it is, its count or number, and its state when shown. */
 export function nodeTitle(node) {
   const measure = node.kind === 'scene' ? `Scene ${node.number}` : sceneCountCaption(node)
