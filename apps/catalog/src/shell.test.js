@@ -376,3 +376,74 @@ describe('the host\'s toolbar cells (#87)', () => {
     expect(statusGroup(container)).toBeNull()
   })
 })
+
+// #89 (D-16): a Runs button wherever a status bar shows. Shell forwards StatusBar's details props
+// to its own status bar and, through ProjectStatusHUD, to the canvas status; the canvases gain no
+// status of their own.
+describe('Runs from the status bars (#89)', () => {
+  const job = { id: 'render', label: 'Rendering scene 3' }
+  const runs = () => ({ ondetails: vi.fn(), detailsLabel: 'Runs', detailsIcon: 'list-checks' })
+  const details = (container, bar) => container.querySelector(`${bar} [data-ui-id="status.details"]`)
+
+  it('shows a Runs button with its icon in the status bar under Overview and Data, and a click calls ondetails once', async () => {
+    for (const presentation of ['overview', 'data']) {
+      const props = runs()
+      const { container, unmount } = shell({ presentation, overview: mark('overview'), ...props })
+      const button = details(container, '.ui-shell__status')
+      expect(button, presentation).not.toBeNull()
+      expect(button).toHaveAccessibleName('Runs')
+      expect(button.querySelector('i.ph-list-checks')).not.toBeNull()
+      await fireEvent.click(button)
+      expect(props.ondetails, presentation).toHaveBeenCalledOnce()
+      unmount()
+    }
+  })
+
+  it('shows the same button in the canvas status over Atlas and Screenplay with a job and Player with a result, and a click calls ondetails once', async () => {
+    const cases = [
+      { presentation: 'atlas', jobs: [job] },
+      { presentation: 'screenplay', jobs: [job] },
+      { presentation: 'player', result: { text: 'Exported scene 3' } },
+    ]
+    for (const each of cases) {
+      const props = runs()
+      const { container, unmount } = shell({ screenplay: mark('screenplay'), ...each, ...props })
+      const button = details(container, '.ui-shell__canvas-status')
+      expect(button, each.presentation).not.toBeNull()
+      expect(button).toHaveAccessibleName('Runs')
+      expect(button.querySelector('i.ph-list-checks')).not.toBeNull()
+      await fireEvent.click(button)
+      expect(props.ondetails, each.presentation).toHaveBeenCalledOnce()
+      unmount()
+    }
+  })
+
+  it('draws no canvas status over Atlas or Player with no job or result, even with ondetails', () => {
+    for (const presentation of ['atlas', 'player']) {
+      const { container, unmount } = shell({ presentation, ...runs() })
+      expect(container.querySelector('.ui-shell__canvas-status footer'), presentation).toBeNull()
+      unmount()
+    }
+  })
+
+  it('draws no details button in either bar without ondetails', () => {
+    for (const each of [{ presentation: 'data' }, { presentation: 'atlas', jobs: [job] }]) {
+      const { container, unmount } = shell({ ...each, detailsLabel: 'Runs', detailsIcon: 'list-checks' })
+      expect(container.querySelector('footer'), each.presentation).not.toBeNull()
+      expect(container.querySelector('[data-ui-id="status.details"]'), each.presentation).toBeNull()
+      expect(container.querySelector('footer.status--opens'), each.presentation).toBeNull()
+      unmount()
+    }
+  })
+
+  it('falls back to StatusBar\'s own name and glyph when only ondetails is passed', () => {
+    for (const [each, bar] of [[{ presentation: 'data' }, '.ui-shell__status'], [{ presentation: 'atlas', jobs: [job] }, '.ui-shell__canvas-status']]) {
+      const { container, unmount } = shell({ ...each, ondetails: vi.fn() })
+      const button = details(container, bar)
+      expect(button, bar).not.toBeNull()
+      expect(button).toHaveAccessibleName('Details')
+      expect(button.querySelector('i.ph-info')).not.toBeNull()
+      unmount()
+    }
+  })
+})

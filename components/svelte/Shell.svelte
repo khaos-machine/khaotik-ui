@@ -77,6 +77,9 @@
    * @property {StatusBarProps['result']} [result] The last action's result.
    * @property {StatusBarProps['budget']} [budget] The story budget in the status bar.
    * @property {StatusBarProps['onchangebudget']} [onchangebudget] Opens the story's budget.
+   * @property {StatusBarProps['ondetails']} [ondetails] Adds the details button (the host's Runs) to the status bar and the canvas status.
+   * @property {StatusBarProps['detailsLabel']} [detailsLabel] The details button's accessible name and tooltip.
+   * @property {StatusBarProps['detailsIcon']} [detailsIcon] The details button's Phosphor glyph.
    * @property {boolean} [paletteOpen] The command palette is open.
    * @property {import('svelte').ComponentProps<typeof CommandPalette>['commands']} [paletteCommands] What the palette offers.
    * @property {(id: string) => void} [onPaletteRun] A palette command was chosen.
@@ -133,6 +136,9 @@
     result = null,
     budget = null,
     onchangebudget = undefined,
+    ondetails = undefined,
+    detailsLabel = undefined,
+    detailsIcon = undefined,
     paletteOpen = false,
     paletteCommands = [],
     onPaletteRun = undefined,
@@ -397,7 +403,7 @@
   </div>
   <!-- One status bar, under whichever of the overview and the data is shown. -->
   <div class="ui-shell__status" hidden={!statusShown} bind:clientHeight={statusHeight}>
-    <StatusBar {engine} {jobs} {result} {budget} {onchangebudget} />
+    <StatusBar {engine} {jobs} {result} {budget} {onchangebudget} {ondetails} {detailsLabel} {detailsIcon} />
   </div>
 
   {#if atlas}
@@ -426,7 +432,7 @@
     <div class="ui-shell__builders" hidden={!builderOpen}>{@render builders()}</div>
   {/if}
   <div class="ui-shell__canvas-status" hidden={builderOpen || statusShown}>
-    <ProjectStatusHUD active={!builderOpen && !statusShown} {result} {jobs} />
+    <ProjectStatusHUD active={!builderOpen && !statusShown} {result} {jobs} {ondetails} {detailsLabel} {detailsIcon} />
   </div>
   {#if notice}
     <!-- Above the builders and every presentation; it clears the status bar or the canvas status when either shows. -->

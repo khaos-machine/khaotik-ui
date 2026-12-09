@@ -194,6 +194,18 @@ declare const Shell: import("svelte").Component<{
      */
     onchangebudget?: (() => void) | undefined;
     /**
+     * Adds the details button (the host's Runs) to the status bar and the canvas status.
+     */
+    ondetails?: (() => void) | undefined;
+    /**
+     * The details button's accessible name and tooltip.
+     */
+    detailsLabel?: string | undefined;
+    /**
+     * The details button's Phosphor glyph.
+     */
+    detailsIcon?: string | undefined;
+    /**
      * The command palette is open.
      */
     paletteOpen?: boolean;
@@ -444,6 +456,18 @@ type Props = {
      * Opens the story's budget.
      */
     onchangebudget?: (() => void) | undefined;
+    /**
+     * Adds the details button (the host's Runs) to the status bar and the canvas status.
+     */
+    ondetails?: (() => void) | undefined;
+    /**
+     * The details button's accessible name and tooltip.
+     */
+    detailsLabel?: string | undefined;
+    /**
+     * The details button's Phosphor glyph.
+     */
+    detailsIcon?: string | undefined;
     /**
      * The command palette is open.
      */

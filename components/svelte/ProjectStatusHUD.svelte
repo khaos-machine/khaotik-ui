@@ -9,12 +9,15 @@
    * @property {boolean} [active] The window is in front; a window behind shows no status.
    * @property {import('svelte').ComponentProps<typeof StatusBar>['result']} [result] The last action's result.
    * @property {import('svelte').ComponentProps<typeof StatusBar>['jobs']} [jobs] Running jobs.
+   * @property {import('svelte').ComponentProps<typeof StatusBar>['ondetails']} [ondetails] Adds the details icon button, and a click anywhere on the bar outside its controls asks for the same.
+   * @property {import('svelte').ComponentProps<typeof StatusBar>['detailsLabel']} [detailsLabel] The details button's accessible name and tooltip.
+   * @property {import('svelte').ComponentProps<typeof StatusBar>['detailsIcon']} [detailsIcon] The details button's Phosphor glyph.
    */
 
   /** @type {Props} */
-  let { active = false, result = null, jobs = [] } = $props()
+  let { active = false, result = null, jobs = [], ondetails = undefined, detailsLabel = undefined, detailsIcon = undefined } = $props()
 </script>
 
 {#if active && (result || (jobs?.length ?? 0) > 0)}
-  <StatusBar {jobs} {result} />
+  <StatusBar {jobs} {result} {ondetails} {detailsLabel} {detailsIcon} />
 {/if}
