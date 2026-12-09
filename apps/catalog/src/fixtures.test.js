@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/svelte'
 import {
   fixtures,
   resolveFlowSteps,
@@ -10,8 +11,8 @@ import {
   SECTION_ORDER,
 } from './fixtures.js'
 import engineData from './data/engine.json'
-import scenesDestination from './data/scenes-destination.json'
 import engineAnalysis from './data/engine-v0/analysis.json'
+import engineScenes from './data/engine-v0/scenes.json'
 import engineAtlas from './data/engine-v0/atlas.json'
 import * as kit from '@khaos-machine/khaotik-ui/components/svelte'
 import { componentSources } from './editor/props-schema.js'
@@ -411,19 +412,33 @@ describe('a view that changes with the setup path shows each state', () => {
     expect(panes('Advanced')).toEqual(['providers', 'routing', 'engines', 'models', 'engine', 'general'])
   })
 
-  // #77: the capture cannot show a scene with no counts, so these examples are illustrative
-  // (D62, D74). Each is the captured row with only `word_count` and `line_count` removed.
-  it('shows a scene with no word or line count in SceneTable and SceneSide, from the captured row', () => {
-    const focus = scenesDestination.scenes.find((s) => s.id === scenesDestination.focus.id)
-    expect(scenesDestination.scenes.every((s) => 'word_count' in s && 'line_count' in s)).toBe(true)
-    const { word_count: _w, line_count: _l, ...stripped } = focus
-    const example = (name, label) => fixtures.find((f) => f.name === name).examples.find((e) => e.label === label).props
-    const table = example('SceneTable', 'A scene with no word or line count (illustrative)').scenes
-    expect(table).toHaveLength(scenesDestination.scenes.length)
-    expect(table.find((s) => s.id === focus.id)).toEqual(stripped)
-    expect(table.filter((s) => s.id !== focus.id)).toEqual(scenesDestination.scenes.filter((s) => s.id !== focus.id))
-    expect(example('SceneSide', 'No word or line count (illustrative)').scene).toEqual(stripped)
-    expect('word_count' in focus && 'line_count' in focus).toBe(true)
+  // B1 (#78): the scene table's examples are Khaos Engine's scene Rows. Every Row carries
+  // `textLines`, so no example needs a row with a count removed (the #77 illustrative example is
+  // gone): each captured row renders its `textLines` under Lines, and a blank Words cell (D96).
+  it("renders every Engine scene row's textLines under Lines, and a blank Words cell, in the captured SceneTable example", () => {
+    const rows = engineScenes.scenes
+    expect(rows.length).toBeGreaterThan(0)
+    expect(rows.every((r) => typeof r.textLines === 'number')).toBe(true)
+    const table = fixtures.find((f) => f.name === 'SceneTable')
+    expect(table.examples.map((e) => e.label).filter((l) => l.includes('illustrative') && /word|line/i.test(l))).toEqual([])
+    const { props } = table.examples.find((e) => e.label === 'Scenes and standings (captured)')
+    expect(props.scenes).toBe(rows)
+    // jsdom lays nothing out; give the body room for every row, so none is windowed away.
+    const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(rows.length * 40)
+    try {
+      render(table.component, { props })
+    } finally {
+      height.mockRestore()
+    }
+    const headers = screen.getAllByRole('columnheader').map((h) => h.textContent?.trim() ?? '')
+    const at = (label) => headers.findIndex((h) => h.startsWith(label))
+    const body = screen.getAllByRole('row').map((r) => within(r).queryAllByRole('gridcell').map((c) => c.textContent?.trim() ?? '')).filter((c) => c.length)
+    expect(body).toHaveLength(rows.length)
+    for (const cells of body) {
+      const row = rows[Number(cells[at('#')]) - 1]
+      expect(cells[at('Lines')], row?.id).toBe(String(row?.textLines))
+      expect(cells[at('Words')], row?.id).toBe('')
+    }
   })
 
   // A1 review, B-1: Engine's analysis drawn under khaosd's stale standing claimed a state Engine's

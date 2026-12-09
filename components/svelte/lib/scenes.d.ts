@@ -1,17 +1,17 @@
 /**
- * The fields of khaosd's scene row (`/api/v1/dashboard/scenes`) the destination reads.
+ * A scene's row. The table reads Khaos Engine's `GET /v0/stories/{id}/scenes` Row (Engine
+ * 0.11.1): `id`, `index`, `heading`, `locationId` and `textLines`. The scene's other surfaces
+ * still read the khaosd fields below the Row's until they take Engine's scene item.
  * @typedef {Object} SceneRecord
  * @property {string} id
  * @property {number} [index] 0-based place in the story.
- * @property {string} [slugline]
- * @property {string} [analysis_title] The title the scene's analysis gave it; '' when it has none.
- * @property {string} [type] INT, EXT…
- * @property {string} [timeOfDay]
- * @property {number} [word_count]
- * @property {number} [line_count]
- * @property {number} [scene_take_count] Reads of the whole scene.
- * @property {number} [line_take_count]
- * @property {string} [locationId]
+ * @property {string} [heading] The scene heading, as written.
+ * @property {string | null} [locationId] Null when the heading names no known location.
+ * @property {number} [characters] Engine's count of the scene's speakers. Not shown.
+ * @property {number} [lines] Engine's count of the scene's dialogue lines. Not shown: Lines means text lines.
+ * @property {number} [textLines] The scene's source text lines, its heading included: the Lines column.
+ * @property {unknown} [extraction]
+ * @property {string} [slugline] khaosd's heading, read by SceneDetail.
  * @property {Readonly<Record<string, number>>} [dialogue_counts] Lines spoken, by character id.
  * @property {readonly string[]} [nonSpeaking] Characters present, with no lines.
  * @property {readonly string[]} [mentioned] Characters named, not present.
@@ -29,13 +29,25 @@
  * @property {string} setting
  * @property {string} time
  * @property {number | null} words The scene's word count; null when the engine sent none. Never invented.
- * @property {number | null} lines The scene's line count; null when the engine sent none. Never invented.
+ * @property {number | null} lines The scene's text-line count; null when the engine sent none. Never invented.
  * @property {'ready' | null} read The Read column's mark: ready once the scene has a read; absent, never "missing", before.
  * @property {number} reads
  * @property {number} takes
  */
-/** @param {readonly SceneRecord[]} scenes @returns {SceneRow[]} */
-export function sceneRows(scenes: readonly SceneRecord[]): SceneRow[];
+/**
+ * One row of the `/analysis` body's `scenes` (`GET /v0/stories/{id}/analysis`, Engine 0.11.1), as sent.
+ * @typedef {Object} SceneAnalysisRow
+ * @property {string} sceneId
+ * @property {{ title?: string } | null} [analysis] Null until the scene is analysed.
+ */
+/**
+ * The table's rows from Engine's scene Rows. A scene's title is the analysis title of the
+ * `/analysis` row whose `sceneId` is its id: a lookup by key, which computes nothing.
+ * @param {readonly SceneRecord[]} scenes
+ * @param {readonly SceneAnalysisRow[]} [analyses]
+ * @returns {SceneRow[]}
+ */
+export function sceneRows(scenes: readonly SceneRecord[], analyses?: readonly SceneAnalysisRow[]): SceneRow[];
 /**
  * One event of a composition segment, as khaosd serves it.
  * @typedef {Object} CompositionEvent
@@ -107,7 +119,9 @@ export function sceneDialogueBars(scene: SceneRecord, characters: readonly Named
     id: string;
 }[];
 /**
- * The fields of khaosd's scene row (`/api/v1/dashboard/scenes`) the destination reads.
+ * A scene's row. The table reads Khaos Engine's `GET /v0/stories/{id}/scenes` Row (Engine
+ * 0.11.1): `id`, `index`, `heading`, `locationId` and `textLines`. The scene's other surfaces
+ * still read the khaosd fields below the Row's until they take Engine's scene item.
  */
 export type SceneRecord = {
     id: string;
@@ -115,24 +129,31 @@ export type SceneRecord = {
      * 0-based place in the story.
      */
     index?: number;
+    /**
+     * The scene heading, as written.
+     */
+    heading?: string;
+    /**
+     * Null when the heading names no known location.
+     */
+    locationId?: string | null;
+    /**
+     * Engine's count of the scene's speakers. Not shown.
+     */
+    characters?: number;
+    /**
+     * Engine's count of the scene's dialogue lines. Not shown: Lines means text lines.
+     */
+    lines?: number;
+    /**
+     * The scene's source text lines, its heading included: the Lines column.
+     */
+    textLines?: number;
+    extraction?: unknown;
+    /**
+     * khaosd's heading, read by SceneDetail.
+     */
     slugline?: string;
-    /**
-     * The title the scene's analysis gave it; '' when it has none.
-     */
-    analysis_title?: string;
-    /**
-     * INT, EXT…
-     */
-    type?: string;
-    timeOfDay?: string;
-    word_count?: number;
-    line_count?: number;
-    /**
-     * Reads of the whole scene.
-     */
-    scene_take_count?: number;
-    line_take_count?: number;
-    locationId?: string;
     /**
      * Lines spoken, by character id.
      */
@@ -173,7 +194,7 @@ export type SceneRow = {
      */
     words: number | null;
     /**
-     * The scene's line count; null when the engine sent none. Never invented.
+     * The scene's text-line count; null when the engine sent none. Never invented.
      */
     lines: number | null;
     /**
@@ -182,6 +203,18 @@ export type SceneRow = {
     read: "ready" | null;
     reads: number;
     takes: number;
+};
+/**
+ * One row of the `/analysis` body's `scenes` (`GET /v0/stories/{id}/analysis`, Engine 0.11.1), as sent.
+ */
+export type SceneAnalysisRow = {
+    sceneId: string;
+    /**
+     * Null until the scene is analysed.
+     */
+    analysis?: {
+        title?: string;
+    } | null;
 };
 /**
  * One event of a composition segment, as khaosd serves it.

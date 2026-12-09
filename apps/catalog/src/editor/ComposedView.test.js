@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { render } from '@testing-library/svelte'
 import ComposedView from './ComposedView.svelte'
 import { createDocument, layoutNode, componentNode } from './document.js'
-import scenesDestination from '../data/scenes-destination.json'
+import engineScenes from '../data/engine-v0/scenes.json'
 
 /** A document whose root holds the given children. */
 const doc = (children, extra = {}) => ({
@@ -54,7 +54,7 @@ describe('rendering a composed document', () => {
     ]))
     // Every captured row reaches the table: its grid counts them with its header, whether or
     // not the rows are drawn (DataTable draws only the visible window).
-    expect(container.querySelector('[role="grid"]')).toHaveAttribute('aria-rowcount', String(scenesDestination.scenes.length + 1))
+    expect(container.querySelector('[role="grid"]')).toHaveAttribute('aria-rowcount', String(engineScenes.scenes.length + 1))
   })
 
   it('takes a slice of a capture, which is a real subset rather than an invention', () => {

@@ -33,7 +33,7 @@ const sceneCard = {
     type: 'layout', id: 'n0', layout: 'stack', direction: 'row', gap: 'sm', align: 'center',
     children: [
       // Both readouts come from the bound scene, not from a value typed here.
-      { type: 'component', id: 'n1', component: '@MetricCard', props: { value: { $prop: 'scene.analysis_title' }, label: 'Scene', icon: 'film-slate' } },
+      { type: 'component', id: 'n1', component: '@MetricCard', props: { value: { $prop: 'scene.heading' }, label: 'Scene', icon: 'film-slate' } },
       { type: 'component', id: 'n2', component: '@StatusPill', props: { text: { $prop: 'state' }, tone: { $prop: 'tone' }, icon: 'check-circle' } },
     ],
   },
@@ -85,7 +85,7 @@ const host = { components: kit, documents, data: dataMap }
 
 export const composedExamples = [
   { label: 'Page', props: { document: scenePage, ...host } },
-  { label: 'Component', props: { document: sceneCard, ...host, props: { scene: { analysis_title: 'Eviction Notice' } } } },
+  { label: 'Component', props: { document: sceneCard, ...host, props: { scene: dataMap.scenes[0] } } },
   // A gap is RENDERED as a gap. A renamed component that drew nothing would read
   // as a layout bug and send someone looking in the wrong place.
   { label: 'Unresolved', props: { document: brokenPage, ...host } },
