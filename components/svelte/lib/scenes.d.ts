@@ -35,7 +35,7 @@
  * @property {number} takes
  */
 /**
- * One row of the `/analysis` body's `scenes` (`GET /v0/stories/{id}/analysis`), as sent.
+ * One row of the `/analysis` body's `scenes` (`GET /v0/stories/{id}/analysis`, Engine 0.11.1), as sent.
  * @typedef {Object} SceneAnalysisRow
  * @property {string} sceneId
  * @property {{ title?: string } | null} [analysis] Null until the scene is analysed.
@@ -205,7 +205,7 @@ export type SceneRow = {
     takes: number;
 };
 /**
- * One row of the `/analysis` body's `scenes` (`GET /v0/stories/{id}/analysis`), as sent.
+ * One row of the `/analysis` body's `scenes` (`GET /v0/stories/{id}/analysis`, Engine 0.11.1), as sent.
  */
 export type SceneAnalysisRow = {
     sceneId: string;

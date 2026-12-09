@@ -15,8 +15,8 @@
 
   /**
    * @typedef {Object} Props
-   * @property {readonly SceneRecord[]} [scenes] Khaos Engine's scene Rows (`GET /v0/stories/{id}/scenes`, `scenes`), as sent.
-   * @property {readonly import('./lib/scenes.js').SceneAnalysisRow[]} [analysisScenes] The `scenes` of Engine's `GET /v0/stories/{id}/analysis`, as sent: a scene is titled from the row whose `sceneId` is its id. Without one, the Scene column shows the heading alone.
+   * @property {readonly SceneRecord[]} [scenes] Khaos Engine's scene Rows (`GET /v0/stories/{id}/scenes`, `scenes`, Engine 0.11.1), as sent.
+   * @property {readonly import('./lib/scenes.js').SceneAnalysisRow[]} [analysisScenes] The `scenes` of Engine's `GET /v0/stories/{id}/analysis` (Engine 0.11.1), as sent: a scene is titled from the row whose `sceneId` is its id. Without one, the Scene column shows the heading alone.
    * @property {Readonly<Record<string, { state: string }>>} [standings] Each scene's analysis standing by id.
    * @property {Readonly<Record<string, number>>} [reads] Read counts the host holds newer than the rows, by scene id: a read just made shows at once.
    * @property {string} [selected] The selected row's id.

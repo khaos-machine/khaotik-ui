@@ -115,6 +115,27 @@ describe('SceneTable', () => {
     }
   })
 
+  // Engine sends no read count, so the host's `reads` is the only way a Read mark appears: a
+  // listed count above 0 marks the row ready, a listed 0 and an unlisted row stay absent.
+  it("marks a row Read only from the host's reads, and leaves the others absent", () => {
+    const [read, zero, unlisted] = engineRows
+    const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(engineRows.length * 40)
+    try {
+      render(SceneTable, { props: { scenes: engineRows, reads: { [String(read?.id)]: 2, [String(zero?.id)]: 0 } } })
+    } finally {
+      height.mockRestore()
+    }
+    const headers = screen.getAllByRole('columnheader').map((h) => h.textContent?.trim() ?? '')
+    const readAt = headers.findIndex((h) => h.startsWith('Read'))
+    const numberAt = headers.findIndex((h) => h.startsWith('#'))
+    const rowOf = (/** @type {number} */ n) =>
+      /** @type {HTMLElement} */ (screen.getAllByRole('row').find((r) => within(r).queryAllByRole('gridcell')[numberAt]?.textContent?.trim() === String(n)))
+    const readCell = (/** @type {number} */ n) => within(rowOf(n)).getAllByRole('gridcell')[readAt]
+    expect(readCell(Number(read?.index) + 1)?.querySelector('[data-state="ready"]')?.textContent?.trim()).toBe('2 reads')
+    expect(readCell(Number(zero?.index) + 1)?.querySelector('[data-state]')).toBeNull()
+    expect(readCell(Number(unlisted?.index) + 1)?.querySelector('[data-state]')).toBeNull()
+  })
+
   // #77, D75: an absent count draws a blank cell, never "0"; a real 0 draws "0". Engine sends
   // no word count, so Words is blank for both.
   it('draws a blank Lines cell for a scene with no text-line count, and 0 for a real zero', () => {
