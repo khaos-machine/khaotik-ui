@@ -5,10 +5,14 @@ type StoryOverviewStrip = {
 };
 declare const StoryOverviewStrip: import("svelte").Component<{
     /**
-     * Coverage's verdict; null before coverage is made.
+     * Coverage's verdict once it is read. `{ kind: 'reading' }` while the host reads it and `{ kind: 'failed' }` when the read failed, each drawn as that state (#101); null when there is no coverage, drawn as "Not made".
      */
     coverage?: {
         verdict: "recommend" | "consider" | "pass";
+    } | {
+        kind: "reading";
+    } | {
+        kind: "failed";
     } | null;
     /**
      * The story budget, as the status bar takes it.
@@ -44,10 +48,14 @@ declare const StoryOverviewStrip: import("svelte").Component<{
 }, {}, "">;
 type Props = {
     /**
-     * Coverage's verdict; null before coverage is made.
+     * Coverage's verdict once it is read. `{ kind: 'reading' }` while the host reads it and `{ kind: 'failed' }` when the read failed, each drawn as that state (#101); null when there is no coverage, drawn as "Not made".
      */
     coverage?: {
         verdict: "recommend" | "consider" | "pass";
+    } | {
+        kind: "reading";
+    } | {
+        kind: "failed";
     } | null;
     /**
      * The story budget, as the status bar takes it.

@@ -15,7 +15,7 @@
 
   /**
    * @typedef {Object} Props
-   * @property {{ verdict: 'recommend' | 'consider' | 'pass' } | null} [coverage] Coverage's verdict; null before coverage is made.
+   * @property {{ verdict: 'recommend' | 'consider' | 'pass' } | { kind: 'reading' } | { kind: 'failed' } | null} [coverage] Coverage's verdict once it is read. `{ kind: 'reading' }` while the host reads it and `{ kind: 'failed' }` when the read failed, each drawn as that state (#101); null when there is no coverage, drawn as "Not made".
    * @property {StatusBudget | null} [budget] The story budget, as the status bar takes it.
    * @property {number} [review] How many things need review; 0 draws no review figure.
    * @property {{ label: string, icon?: string } | null} [next] The next step, drawn first as the primary action; null draws none.
@@ -45,7 +45,8 @@
     failed: { shows: "Couldn't read", named: "Couldn't read" },
   }
 
-  const verdict = $derived(coverage ? VERDICTS[coverage.verdict] : null)
+  const verdict = $derived(coverage && 'verdict' in coverage ? VERDICTS[coverage.verdict] : null)
+  const coverageUnread = $derived(coverage && 'kind' in coverage ? UNREAD[coverage.kind] : null)
   const budgetUnread = $derived(budget?.kind === 'reading' || budget?.kind === 'failed' ? UNREAD[budget.kind] : null)
   const budgetValue = $derived(budgetUnread?.shows ?? budgetText(budget))
   const budgetLabel = $derived(budget?.kind === 'none' ? 'Set budget…' : 'Budget')
@@ -71,10 +72,10 @@
 <div class="ui-strip__host"><div class="ui-strip" data-ui-id="overview.strip">
   <div class="ui-strip__figures">
     {@render figure(
-      `Coverage: ${verdict?.text ?? 'Not made'}`,
+      `Coverage: ${verdict?.text ?? coverageUnread?.named ?? 'Not made'}`,
       oncoverage,
       !verdict,
-      { value: verdict?.text ?? 'Not made', label: 'Coverage', icon: verdict ? 'circle' : 'circle-dashed', tone: /** @type {any} */ (verdict?.tone ?? 'neutral') },
+      { value: verdict?.text ?? coverageUnread?.shows ?? 'Not made', label: 'Coverage', icon: verdict ? 'circle' : 'circle-dashed', tone: /** @type {any} */ (verdict?.tone ?? 'neutral') },
     )}
     {#if budget}
       {@render figure(

@@ -155,3 +155,55 @@ describe('StoryOverviewStrip: a budget not read', () => {
     }
   })
 })
+
+// #101: a host can say coverage is being read, or that the read failed, instead of every null
+// reading "Not made". Same rule as the budget (#100): a state word, dimmed and neutral.
+describe('StoryOverviewStrip: coverage not read', () => {
+  it.each([
+    [{ kind: 'reading' }, 'Coverage: Reading', 'Reading…'],
+    [{ kind: 'failed' }, "Coverage: Couldn't read", "Couldn't read"],
+  ])('draws %o as one figure named %s, showing %s, dimmed and neutral (S1, S2, S4)', (coverage, name, shows) => {
+    const { container } = render(StoryOverviewStrip, { props: { coverage } })
+    expect(container.querySelectorAll('.ui-strip__figure')).toHaveLength(1)
+    const figure = screen.getByRole('group', { name })
+    expect(figure.querySelector('.metric__value')?.textContent?.trim()).toBe(shows)
+    expect(figure.querySelector('.metric__label')?.textContent?.trim()).toBe('Coverage')
+    expect(figure.classList.contains('ui-strip__figure--none')).toBe(true)
+    expect(figure.querySelector('.metric')?.getAttribute('data-tone')).toBe('neutral')
+    expect(container.textContent).not.toContain('Not made')
+  })
+
+  it.each([
+    [{ kind: 'reading' }, 'Coverage: Reading'],
+    [{ kind: 'failed' }, "Coverage: Couldn't read"],
+  ])('is a button by its handler alone, not its state (S9): %o', async (coverage, name) => {
+    const oncoverage = vi.fn()
+    const { unmount } = render(StoryOverviewStrip, { props: { coverage, oncoverage } })
+    await fireEvent.click(screen.getByRole('button', { name }))
+    expect(oncoverage).toHaveBeenCalledTimes(1)
+    unmount()
+    render(StoryOverviewStrip, { props: { coverage } })
+    expect(screen.queryByRole('button', { name })).toBeNull()
+    expect(screen.getByRole('group', { name }).tabIndex).toBe(-1)
+  })
+
+  it('keeps null as Not made, dimmed, and a known verdict undimmed in its tone (S5)', () => {
+    const { unmount } = render(StoryOverviewStrip, { props: { coverage: null } })
+    expect(screen.getByRole('group', { name: 'Coverage: Not made' }).classList.contains('ui-strip__figure--none')).toBe(true)
+    unmount()
+    render(StoryOverviewStrip, { props: { coverage: { verdict: 'pass' } } })
+    const figure = screen.getByRole('group', { name: 'Coverage: Pass' })
+    expect(figure.classList.contains('ui-strip__figure--none')).toBe(false)
+    expect(figure.querySelector('.metric')?.getAttribute('data-tone')).toBe('danger')
+  })
+
+  it('names no figure with a trailing ellipsis (S10)', () => {
+    for (const coverage of [{ kind: 'reading' }, { kind: 'failed' }]) {
+      const { container, unmount } = render(StoryOverviewStrip, { props: { coverage, budget: { kind: 'reading' } } })
+      const names = [...container.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label'))
+      expect(names.filter((n) => n?.startsWith('Coverage:'))).toHaveLength(1)
+      expect(names.filter((n) => n?.endsWith('…'))).toEqual([])
+      unmount()
+    }
+  })
+})

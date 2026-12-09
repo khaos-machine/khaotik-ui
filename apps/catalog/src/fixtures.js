@@ -1568,6 +1568,8 @@ const placePanes = [
       { label: 'One thing to review (illustrative)', props: { ...overviewStrip, review: 1 } },
       { label: 'No budget set (illustrative)', props: { ...overviewStrip, budget: { kind: 'none' } } },
       { label: 'Budget spent (illustrative)', props: { ...overviewStrip, budget: { kind: 'loaded', usd: '10.00', spentUsd: '10.00', remainingUsd: '0' } } },
+      { label: 'Coverage reading', props: { ...overviewStrip, coverage: { kind: 'reading' } } },
+      { label: "Coverage couldn't read (illustrative)", props: { ...overviewStrip, coverage: { kind: 'failed' } } },
       { label: 'Budget reading', props: { ...overviewStrip, budget: { kind: 'reading' } } },
       { label: "Budget couldn't read (illustrative)", props: { ...overviewStrip, budget: { kind: 'failed', message: 'The budget could not be read.' } } },
       // khaos-alpine#18: while the analysis read is pending, the host has nowhere to open coverage.

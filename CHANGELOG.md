@@ -20,15 +20,22 @@ current pin.
 
 ## [Unreleased]
 
-## [0.196.1] — 2026-12-08
+## [0.198.0] — 2026-12-08
+
+### Added
+
+- **`StoryOverviewStrip`'s `coverage` takes `{ kind: 'reading' }` and `{ kind: 'failed' }`** (#101, D103). Coverage being read
+  shows "Reading…" and is named "Coverage: Reading"; a failed read shows "Couldn't read" and is named "Coverage: Couldn't
+  read". Both are dimmed and neutral. `null` still reads "Not made", and a known verdict is unchanged. The catalog adds
+  "Coverage reading" and "Coverage couldn't read" examples.
 
 ### Fixed
 
-- **A `StoryOverviewStrip` figure is a button only when it has a handler** (#99, D102). Without `oncoverage`, `onbudget` or
+- **A `StoryOverviewStrip` figure is a button only when it has a handler** (#99, D103). Without `oncoverage`, `onbudget` or
   `onreview`, that figure draws as a `role="group"` with the same name, out of the tab order, with no pointer, hover or focus
   mark, where it used to be a button that did nothing. With a handler it is unchanged. A host test that finds a handler-less
   figure by the `button` role now finds it by `group`. The catalog adds an example with Coverage not made and no `oncoverage`.
-- **A budget the strip has not read is named for its state** (#100, D102). While reading, the Budget figure shows "Reading…"
+- **A budget the strip has not read is named for its state** (#100, D103). While reading, the Budget figure shows "Reading…"
   and is named "Budget: Reading", where it showed no value and was named "Budget: Budget". A failed read shows "Couldn't read"
   and is named "Budget: Couldn't read", where it showed "Budget unavailable". Both are dimmed and neutral. `StatusBar`'s budget
   words are unchanged. The catalog adds "Budget reading" and "Budget couldn't read" examples.
