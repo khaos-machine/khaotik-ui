@@ -202,7 +202,9 @@
   // Measured, not left to the browser: a flex container's own minimum counts a message at its
   // full text and lets a wrapper's text wrap, so it held a message whole or clipped a Retry.
   // Re-measured when the group resizes, when its children change, and on any child's resize (a
-  // late font, a host cell's image), since a group held at its floor does not resize itself.
+  // late font, a host cell's image), since a group held at its floor does not resize itself. A
+  // resize re-measures on the next frame, so writing the floor never re-enters the observer's own
+  // delivery; the floor may trail a child's resize by one frame.
   // The phone row's reserve for the leading cell: the cell and the gap after it, set on the row as
   // `--toolbar-leading-reserve`, which the phone basis and the title's floor read. Host content, so
   // measured, not known to CSS: on attach, then on each resize of the cell or of the row, whose gap
@@ -241,12 +243,20 @@
       const value = `${Math.ceil(floor)}px`
       if (group.style.getPropertyValue('--toolbar-status-floor') !== value) group.style.setProperty('--toolbar-status-floor', value)
     }
-    const resized = new ResizeObserver(measure)
+    let frame = 0
+    const later = () => {
+      frame ||= requestAnimationFrame(() => {
+        frame = 0
+        measure()
+      })
+    }
+    const resized = new ResizeObserver(later)
     const changed = new MutationObserver(measure)
     resized.observe(group)
     changed.observe(group, { childList: true, subtree: true, characterData: true })
     measure()
     return () => {
+      cancelAnimationFrame(frame)
       resized.disconnect()
       changed.disconnect()
     }
