@@ -20,6 +20,28 @@ current pin.
 
 ## [Unreleased]
 
+## [0.204.0] — 2026-12-08
+
+### Changed
+
+- **Breaking: `SceneTable`'s Lines is the scene's spoken lines** (#122, D110). It reads the Row's `lines`, Engine's count of
+  spoken lines, the same measure as `CharacterTable`'s Lines and `SceneSide`'s "Who speaks", where it read `textLines`.
+  `SceneRow.lines` is the spoken-line count. A count the Row leaves out is still a blank cell, never 0.
+- **`SceneSide`'s "Lines" row is now "Text lines"** (#122). Its value is unchanged: the item's `textLines`.
+- **Breaking: `SceneTable` draws its Read column only when the host passes `reads`** (D110). Engine sends no read count, so
+  without a host's counts the column could never hold a value. `reads` now defaults to undefined; a host that passes a map,
+  even an empty one, keeps the column.
+
+### Removed
+
+- **Breaking: columns Engine never sends** (#121, D110). `SceneTable` loses its Words column, and `PlaceTable` its Pages and
+  Named columns. `SceneRow.words`, `PlaceRow.pages` and `PlaceRow.named` are removed from the helpers' rows and their types.
+
+### Added
+
+- **`SceneTable`'s Speakers column** (#123, D110), after Scene and before Lines: the Row's `characters`, Engine's count of the
+  scene's speakers, 80px and end-aligned. A missing count is a blank cell. `SceneRow.speakers` carries it.
+
 ## [0.203.0] — 2026-12-08
 
 ### Changed

@@ -28,12 +28,11 @@ import { frequencyBars } from './characters.js'
  */
 
 /**
+ * One Places table row, from Khaos Engine's `GET /v0/stories/{id}/locations` Row (Engine 0.11.2).
  * @typedef {Object} PlaceRow
  * @property {string} id
  * @property {string} name
  * @property {number | null} scenes The scenes set there; null when Engine sent no count. Never invented.
- * @property {number | null} pages Null: Engine measures no page count, so the cell is blank (D96).
- * @property {number | null} named Null: Engine sends no count of the scenes that only name the place, so the cell is blank (D96).
  * @property {string} origin '': Engine's Row carries no origin.
  */
 
@@ -43,9 +42,6 @@ export function placeRows(places) {
     id: p.id,
     name: p.name,
     scenes: p.scenes ?? null,
-    // Engine measures no pages and sends no named-only count: blank cells, never 0 (D96).
-    pages: null,
-    named: null,
     origin: '',
   }))
 }

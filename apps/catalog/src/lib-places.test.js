@@ -46,8 +46,16 @@ describe("placeRows reads Engine's location rows", () => {
     expect(missingPaths(rows, read.paths, 'locations.locations[]', ENGINE_OPTIONAL)).toEqual([])
   })
 
-  it("carries each row's id, name and Engine's scenes count; pages and named are blank (D96)", () => {
-    expect(placeRows(rows)).toEqual(rows.map((r) => ({ id: r.id, name: r.name, scenes: r.scenes, pages: null, named: null, origin: '' })))
+  it("carries each row's id, name and Engine's scenes count", () => {
+    expect(placeRows(rows)).toEqual(rows.map((r) => ({ id: r.id, name: r.name, scenes: r.scenes, origin: '' })))
+  })
+
+  // #121, Q1 "Drop never-sent columns": Engine sends no page count and no named-only count.
+  it('carries no pages or named key on any captured row', () => {
+    for (const r of placeRows(rows)) {
+      expect(r, r.id).not.toHaveProperty('pages')
+      expect(r, r.id).not.toHaveProperty('named')
+    }
   })
 
   // D75: a count Engine did not send is unknown, not zero. A real 0 stays 0.
@@ -59,19 +67,19 @@ describe("placeRows reads Engine's location rows", () => {
 
   it("never reads khaosd's scene_count, page_count, mentionedSceneIds or origin", () => {
     const [row] = placeRows([{ id: 'l1', name: 'THE BRONX', scenes: 3, scene_count: 9, page_count: 2.5, mentionedSceneIds: ['s1'], origin: 'parsed' }])
-    expect(row).toEqual({ id: 'l1', name: 'THE BRONX', scenes: 3, pages: null, named: null, origin: '' })
+    expect(row).toEqual({ id: 'l1', name: 'THE BRONX', scenes: 3, origin: '' })
   })
 })
 
 describe("PlaceTable draws Engine's location rows", () => {
-  it("shows Engine's scenes under Sc for every captured row, and blank Pages and Named cells", () => {
+  it("shows Engine's scenes under Sc for every captured row, and no Pages or Named column", () => {
     renderTable(rows)
     const shown = tableCells(rows.length)
     for (const r of rows) {
       const cells = shown.find((c) => c.Name === r.name)
       expect(cells?.Sc, r.id).toBe(String(r.scenes))
-      expect(cells?.Pages, r.id).toBe('')
-      expect(cells?.Named, r.id).toBe('')
+      expect(cells, r.id).not.toHaveProperty('Pages')
+      expect(cells, r.id).not.toHaveProperty('Named')
     }
   })
 

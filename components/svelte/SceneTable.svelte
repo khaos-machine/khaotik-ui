@@ -1,10 +1,11 @@
 <script>
-  // Scenes, as a table: #, Scene, Words, Lines, Read as a RenderMark (ready once a read exists,
+  // Scenes, as a table: #, Scene, Speakers, Lines, Read as a RenderMark (ready once a read exists,
   // absent before, never "missing") and Analysis, the engine's standing: current, stale, or
   // nothing when there is none. The rows are Khaos Engine's scene Rows. An analysed scene leads
-  // with its analysis title and keeps its heading as a subtitle. Lines is the Row's `textLines`;
-  // Words stays blank, because Engine measures no word count (D96). Moved from Khaos App (catalog
-  // app-coverage plan, T3).
+  // with its analysis title and keeps its heading as a subtitle. Speakers is the Row's
+  // `characters` and Lines its `lines`, the spoken lines; a count the Row leaves out is a blank
+  // cell (D96). Read is drawn only for a host that passes `reads`, because Engine sends no read
+  // count. Moved from Khaos App (catalog app-coverage plan, T3).
   import DataTable from './DataTable.svelte'
   import RenderMark from './RenderMark.svelte'
   import { analysisMark } from './lib/characters.js'
@@ -18,7 +19,7 @@
    * @property {readonly SceneRecord[]} [scenes] Khaos Engine's scene Rows (`GET /v0/stories/{id}/scenes`, `scenes`, Engine 0.11.1), as sent.
    * @property {readonly import('./lib/scenes.js').SceneAnalysisRow[]} [analysisScenes] The `scenes` of Engine's `GET /v0/stories/{id}/analysis` (Engine 0.11.1), as sent: a scene is titled from the row whose `sceneId` is its id. Without one, the Scene column shows the heading alone.
    * @property {Readonly<Record<string, { state: string }>>} [standings] Each scene's analysis standing by id.
-   * @property {Readonly<Record<string, number>>} [reads] Read counts the host holds newer than the rows, by scene id: a read just made shows at once.
+   * @property {Readonly<Record<string, number>>} [reads] Read counts the host holds, by scene id: a read just made shows at once. Without it no Read column is drawn; an empty map keeps the column.
    * @property {string} [selected] The selected row's id.
    * @property {string} [filter] Narrows the rows by text.
    * @property {(id: string) => void} [onselect] Reports a selected row.
@@ -27,18 +28,18 @@
    */
 
   /** @type {Props} */
-  let { scenes = [], analysisScenes = [], standings = {}, reads = {}, selected = '', filter = '', onselect = undefined, status = { kind: 'loaded' }, onretry = undefined } = $props()
+  let { scenes = [], analysisScenes = [], standings = {}, reads = undefined, selected = '', filter = '', onselect = undefined, status = { kind: 'loaded' }, onretry = undefined } = $props()
 
   const rows = $derived(
     sceneRows(scenes, analysisScenes).map((r) => {
-      const listed = reads[r.id]
+      const listed = reads?.[r.id]
       return listed === undefined ? r : { ...r, reads: listed, read: listed > 0 ? /** @type {const} */ ('ready') : null }
     }),
   )
   /** @param {string} id */
   const mark = (id) => analysisMark(standings[id])
 
-  const columns = [
+  const columns = $derived([
     { key: 'n', label: '#', width: '40px', align: /** @type {const} */ ('end'), value: (/** @type {SceneRow} */ r) => r.n },
     {
       key: 'slugline',
@@ -47,11 +48,11 @@
       value: (/** @type {SceneRow} */ r) => r.title || r.slugline,
       subtitle: (/** @type {SceneRow} */ r) => (r.title ? r.slugline : null),
     },
-    { key: 'words', label: 'Words', width: '56px', align: /** @type {const} */ ('end'), value: (/** @type {SceneRow} */ r) => r.words },
+    { key: 'speakers', label: 'Speakers', width: '80px', align: /** @type {const} */ ('end'), value: (/** @type {SceneRow} */ r) => r.speakers },
     { key: 'lines', label: 'Lines', width: '48px', align: /** @type {const} */ ('end'), value: (/** @type {SceneRow} */ r) => r.lines },
-    { key: 'read', label: 'Read', width: '72px', value: (/** @type {SceneRow} */ r) => r.reads, cell: readCell },
+    ...(reads ? [{ key: 'read', label: 'Read', width: '72px', value: (/** @type {SceneRow} */ r) => r.reads, cell: readCell }] : []),
     { key: 'analysis', label: 'An', width: '36px', value: (/** @type {SceneRow} */ r) => mark(r.id) ?? '', cell: analysisCell },
-  ]
+  ])
 </script>
 
 {#snippet readCell(/** @type {SceneRow} */ row)}

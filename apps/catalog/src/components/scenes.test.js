@@ -77,12 +77,21 @@ describe('SceneAnalysis', () => {
   })
 })
 
+/** The header cells' text, in order. */
+const headerCells = () => screen.getAllByRole('columnheader').map((h) => h.textContent?.trim() ?? '')
+
 describe('SceneTable', () => {
-  it('has a Read and an Analysis column, and a row for every captured scene', () => {
+  // D-6: Read is drawn only when the host passes `reads`, as CharacterTable draws Voice only
+  // with `readiness`. #121 and D-1: no Words column, and Speakers sits before Lines.
+  it('draws #, Scene, Speakers, Lines and An, and no Read column, without reads', () => {
     render(SceneTable, { props: { scenes: destination.scenes } })
     expect(screen.getByRole('grid', { name: 'Scenes' })).toBeInTheDocument()
-    expect(screen.getByRole('columnheader', { name: 'Read' })).toBeInTheDocument()
-    expect(screen.getByRole('columnheader', { name: 'An' })).toBeInTheDocument()
+    expect(headerCells()).toEqual(['#', 'Scene', 'Speakers', 'Lines', 'An'])
+  })
+
+  it('draws the Read column before An when the host passes reads, even an empty map', () => {
+    render(SceneTable, { props: { scenes: destination.scenes, reads: {} } })
+    expect(headerCells()).toEqual(['#', 'Scene', 'Speakers', 'Lines', 'Read', 'An'])
   })
 
   it('is a table that says so for a story with no scenes', () => {
@@ -92,7 +101,7 @@ describe('SceneTable', () => {
 
   // B1 (#78): Khaos Engine's scene Rows (engine-v0/scenes.json) and the `/analysis` scene rows.
   // Each row is found by its # cell, because headings repeat in the capture.
-  it("shows Engine's textLines under Lines, a blank Words cell, and the heading under the title, for every captured row", () => {
+  it("shows Engine's lines under Lines, its characters under Speakers, and the heading under the title, for every captured row", () => {
     // jsdom lays nothing out; give the body room for every row, so none is windowed away.
     const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(engineRows.length * 40)
     try {
@@ -102,14 +111,15 @@ describe('SceneTable', () => {
     }
     const headers = screen.getAllByRole('columnheader').map((h) => h.textContent?.trim() ?? '')
     const at = (/** @type {string} */ label) => headers.findIndex((h) => h.startsWith(label))
-    const [numberAt, sceneAt, wordsAt, linesAt] = [at('#'), at('Scene'), at('Words'), at('Lines')]
+    const [numberAt, sceneAt, speakersAt, linesAt] = [at('#'), at('Scene'), at('Speakers'), at('Lines')]
+    expect(headers).not.toContain('Words')
     const body = screen.getAllByRole('row').map((r) => within(r).queryAllByRole('gridcell').map((c) => c.textContent?.trim() ?? '')).filter((c) => c.length)
     expect(body).toHaveLength(engineRows.length)
     for (const cells of body) {
       const row = engineRows[Number(cells[numberAt]) - 1]
       const title = engineAnalysis.scenes.find((a) => a.sceneId === row?.id)?.analysis?.title
-      expect(cells[linesAt], row?.id).toBe(String(row?.textLines))
-      expect(cells[wordsAt], row?.id).toBe('')
+      expect(cells[linesAt], row?.id).toBe(String(row?.lines))
+      expect(cells[speakersAt], row?.id).toBe(String(row?.characters))
       expect(cells[sceneAt], row?.id).toContain(String(title))
       expect(cells[sceneAt], row?.id).toContain(String(row?.heading))
     }
@@ -136,12 +146,11 @@ describe('SceneTable', () => {
     expect(readCell(Number(unlisted?.index) + 1)?.querySelector('[data-state]')).toBeNull()
   })
 
-  // #77, D75: an absent count draws a blank cell, never "0"; a real 0 draws "0". Engine sends
-  // no word count, so Words is blank for both.
-  it('draws a blank Lines cell for a scene with no text-line count, and 0 for a real zero', () => {
+  // #77, D75: an absent count draws a blank cell, never "0"; a real 0 draws "0".
+  it('draws blank Speakers and Lines cells for a scene with no counts, and 0 for a real zero', () => {
     const scenes = [
-      { id: 'scn_a', index: 0, heading: 'INT. UNCOUNTED - DAY' },
-      { id: 'scn_b', index: 1, heading: 'INT. EMPTY - DAY', textLines: 0 },
+      { id: 'scn_a', index: 0, heading: 'INT. UNCOUNTED - DAY', textLines: 7 },
+      { id: 'scn_b', index: 1, heading: 'INT. EMPTY - DAY', characters: 0, lines: 0, textLines: 7 },
     ]
     // jsdom lays nothing out, so the table measures a 0px body and renders no rows; give it one.
     const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(480)
@@ -151,17 +160,17 @@ describe('SceneTable', () => {
       height.mockRestore()
     }
     const headers = screen.getAllByRole('columnheader').map((h) => h.textContent?.trim() ?? '')
-    const wordsAt = headers.findIndex((h) => h.startsWith('Words'))
+    const speakersAt = headers.findIndex((h) => h.startsWith('Speakers'))
     const linesAt = headers.findIndex((h) => h.startsWith('Lines'))
-    expect(wordsAt).toBeGreaterThan(-1)
+    expect(speakersAt).toBeGreaterThan(-1)
     expect(linesAt).toBeGreaterThan(-1)
     /** @param {string} slugline */
     const cellsOf = (slugline) =>
       within(/** @type {HTMLElement} */ (screen.getByText(slugline).closest('[role="row"]'))).getAllByRole('gridcell').map((c) => c.textContent?.trim())
     const uncounted = cellsOf('INT. UNCOUNTED - DAY')
-    expect([uncounted[wordsAt], uncounted[linesAt]]).toEqual(['', ''])
+    expect([uncounted[speakersAt], uncounted[linesAt]]).toEqual(['', ''])
     const zero = cellsOf('INT. EMPTY - DAY')
-    expect([zero[wordsAt], zero[linesAt]]).toEqual(['', '0'])
+    expect([zero[speakersAt], zero[linesAt]]).toEqual(['0', '0'])
   })
 })
 
@@ -229,7 +238,9 @@ describe('SceneSide', () => {
     expect(valueOf('Number')).toBe(String(scene.index + 1))
     expect(valueOf('Location')).toBe(scene.location?.name)
     expect(valueOf('Setting')).toBe(`${scene.type} · ${scene.timeOfDay}`)
-    expect(valueOf('Lines')).toBe(String(scene.textLines))
+    // #122, Q2: the inspector keeps the scene's text lines as their own row, "Text lines".
+    expect(valueOf('Text lines')).toBe(String(scene.textLines))
+    expect(screen.queryByRole('group', { name: 'Lines' })).toBeNull()
     const speakers = within(/** @type {HTMLElement} */ (document.querySelector('[data-ui-id^="story.inspector.speakers"]')))
     for (const c of scene.characters) expect(speakers.getByText(c.name)).toBeInTheDocument()
   })
@@ -297,7 +308,15 @@ describe('SceneSide', () => {
 
   it('shows a real zero text-line count', () => {
     render(SceneSide, { props: { scene: { ...scene, textLines: 0 } } })
-    expect(valueOf('Lines')).toBe('0')
+    expect(valueOf('Text lines')).toBe('0')
+  })
+
+  // #122: a text-line count the item does not carry is never shown as 0.
+  it('shows no 0 for Text lines when the item carries no textLines', () => {
+    const { textLines: _l, ...uncounted } = scene
+    render(SceneSide, { props: { scene: /** @type {typeof scene} */ (/** @type {unknown} */ (uncounted)) } })
+    const row = screen.queryByRole('group', { name: 'Text lines' })
+    expect(row === null || row.querySelector('.prop__value')?.textContent?.trim() === '').toBe(true)
   })
 
   it('is empty with nothing selected', () => {
