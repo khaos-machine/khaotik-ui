@@ -5,6 +5,7 @@
   // own state: whether it is open, what is being typed, and which attempt is current, so a slow
   // answer for a closed sheet changes nothing. Moved from Khaos App (catalog app-coverage plan, T9).
   import { DialogBackdrop, DialogCloseTrigger, DialogContent, Positioner as DialogPositioner, Root as DialogRoot, Title as DialogTitle } from '@ark-ui/svelte/dialog'
+  import { Portal } from '@ark-ui/svelte/portal'
   import Button from './Button.svelte'
   import EmptyState from './EmptyState.svelte'
   import Icon from './Icon.svelte'
@@ -373,247 +374,249 @@
     onOpenChange={(details) => {
       if (!details.open && sheetOpen) closeSheet()
     }}>
-    <DialogBackdrop class="ui-provider-setup__provider-dialog-backdrop" />
-    <DialogPositioner class="ui-provider-setup__provider-dialog-positioner">
-      <!-- Operator, 2026-10-16: content length varies per provider and buried the fields
-           below the fold. Three regions: the header (mark, title, how it connects) and the
-           footer (the fields the writer fills, what happened, and the actions) are pinned;
-           only the body between them scrolls. Window-attached, like the kit's Sheet
-           (desktop audit 1.14), so the sheet has the window's full height to give. -->
-      <DialogContent class="ui-provider-setup__provider-dialog">
-        <header class="ui-provider-setup__provider-dialog-header">
-          <ProviderMark providerId={selectedProvider.id} local={selectedProvider.local ?? false} />
-          <div class="ui-provider-setup__provider-dialog-heading">
-            <DialogTitle class="ui-provider-setup__provider-dialog-title">{selectedProvider.title}</DialogTitle>
-            <dl class="ui-provider-setup__connection-method">
-              <dt>Connection</dt>
-              <dd>{connectionMethod}</dd>
-              {#if selectedProvider.local && selectedProvider.baseUrl}
-                <!-- ADR-0017 rule 3: the served address, shown and never edited. -->
-                <dt>Address</dt>
-                <dd>{selectedProvider.baseUrl}</dd>
-              {/if}
-            </dl>
-          </div>
-        </header>
-
-        <div class="ui-provider-setup__provider-dialog-body">
-          {#if pendingDisclosure}
-            <!-- CR-A5: khaosd's disclosure, verbatim, inside the sheet the sign-in started from,
-                 so it cannot open behind it. Cancel starts no login. -->
-            <div class="ui-provider-setup__provider-dialog-disclosure" role="alert" aria-label="Before you sign in">
-              <p>{pendingDisclosure.text}</p>
+    <Portal>
+      <DialogBackdrop class="ui-provider-setup__provider-dialog-backdrop" />
+      <DialogPositioner class="ui-provider-setup__provider-dialog-positioner">
+        <!-- Operator, 2026-10-16: content length varies per provider and buried the fields
+             below the fold. Three regions: the header (mark, title, how it connects) and the
+             footer (the fields the writer fills, what happened, and the actions) are pinned;
+             only the body between them scrolls. Window-attached, like the kit's Sheet
+             (desktop audit 1.14), so the sheet has the window's full height to give. -->
+        <DialogContent class="ui-provider-setup__provider-dialog">
+          <header class="ui-provider-setup__provider-dialog-header">
+            <ProviderMark providerId={selectedProvider.id} local={selectedProvider.local ?? false} />
+            <div class="ui-provider-setup__provider-dialog-heading">
+              <DialogTitle class="ui-provider-setup__provider-dialog-title">{selectedProvider.title}</DialogTitle>
+              <dl class="ui-provider-setup__connection-method">
+                <dt>Connection</dt>
+                <dd>{connectionMethod}</dd>
+                {#if selectedProvider.local && selectedProvider.baseUrl}
+                  <!-- ADR-0017 rule 3: the served address, shown and never edited. -->
+                  <dt>Address</dt>
+                  <dd>{selectedProvider.baseUrl}</dd>
+                {/if}
+              </dl>
             </div>
-          {/if}
-          {#if selectedProvider.local}
-            <p class="ui-provider-setup__provider-summary">Runs on this computer. No API key or account.</p>
-          {/if}
-          {#if selectedProvider.description && selectedProvider.description !== connectionMethod}
-            <p class="ui-provider-setup__provider-summary">{selectedProvider.description}</p>
-          {/if}
+          </header>
 
-          <!-- D7: the engine's setup words, verbatim; an absent field renders nothing. They are
-               writer text by the catalog's own rule (khaos-tools remediation_audience_test).
-               Developer notes — tips and the documentation link — are never shown (operator
-               ruling 2026-10-16, "Remove them"). The link opens through the model, which opens
-               only the URL the engine served for this provider. -->
-          {#if selectedProvider.setupInstructions}
-            <p>{selectedProvider.setupInstructions}</p>
-          {/if}
-          {#if selectedProvider.setupUrl}
-            <!-- R-3: the inline-action style of khaotik-ui#237, which publishes no inline link. -->
-            <div class="ui-provider-setup__guidance-links">
-              <a
-                href={selectedProvider.setupUrl}
-                onclick={(event) => {
-                  event.preventDefault()
-                  void onOpenGuidance?.(selectedProvider.id, 'setup')
-                }}>Setup page <Icon name="arrow-square-out" /></a>
-            </div>
-          {/if}
-
-          {#if installedModels}
-            <!-- Design D1: read-only, and "Not used here" in words, not only a tint. -->
-            <SectionHeader title="Installed models" />
-            {#if installedModels.length === 0}
-              <EmptyState title={`${selectedProvider.title} reports no installed models.`} />
-            {:else}
-              {#each installedModels as installed (installed.id)}
-                <LabeledField
-                  label={installed.title === installed.id
-                    ? installed.id
-                    : `${installed.title} · ${installed.id}`}>
-                  {#if installed.uses.length}
-                    {installed.uses.join(' · ')}
-                  {:else}
-                    <StatusPill text="Not used here" tone="neutral" />
-                  {/if}
-                </LabeledField>
-              {/each}
-            {/if}
-          {/if}
-        </div>
-
-        <footer class="ui-provider-setup__provider-dialog-footer">
-          {#if !loadingSelection && apiKeyStep?.state === 'ready' && !replacingKey && !selectedProviderConfigured}
-            <button
-              type="button"
-              class="ui-provider-setup__secondary-action ui-provider-setup__replace-action"
-              disabled={busyKind !== null}
-              onclick={() => {
-                apiInputs = {}
-                replacingKey = true
-              }}>Replace key</button>
-          {/if}
-          {#if loadingSelection}
-            <p class="ui-provider-setup__surface-status" role="status">Loading…</p>
-          {:else if activeSetupStep?.kind === 'authenticate.oauth'}
-            {#if activeSetupStep.cause === 'client_not_registered'}
-              <!-- The engine's own sentence: no sign-in clears this, so none is offered. -->
-              <p class="ui-provider-setup__surface-status" role="status">{activeSetupStep.reason}</p>
-            {:else if oauthFlow === 'device' && userCode}
-              <!-- E7: the code the writer enters on the provider's page. Words approved by the
-                   operator, 2026-10-16. -->
-              <p class="ui-provider-setup__device-code-label" id="device-code-label">Your code</p>
-              <p class="ui-provider-setup__device-code" aria-labelledby="device-code-label">{userCode}</p>
-              <button type="button" class="ui-provider-setup__secondary-action" onclick={() => void onCopyUserCode?.()}
-                >{copyCodeLabel}</button>
-            {:else if oauthFlow === 'code-paste'}
-              <label for="oauth-code">Authorization code</label>
-              <input
-                id="oauth-code"
-                {@attach focusOnMount}
-                type="password"
-                autocomplete="off"
-                value={oauthCode}
-                oninput={(event) => {
-                  oauthCode = event.currentTarget.value
-                }} />
-            {/if}
-          {:else if activeSetupStep?.kind === 'authenticate.apiKey'}
-            <!-- R-6: the replace wording is keyed on the engine's own step state. Being on the
-                 list means added, not that custody holds a key. -->
-            {@const keyHeld = activeSetupStep.state === 'ready'}
-            <p class="ui-provider-setup__credential-note" id="credential-note">
-              {keyHeld
-                ? 'Enter a new key to replace the one you saved. Your saved key is never shown.'
-                : 'Your key is stored safely and never shown again.'}
-            </p>
-            {#if keyHeld && sharedCredentialProviders.length}
-              <p class="ui-provider-setup__credential-note">Replacing this key also affects {sharedCredentialProviders.map((provider) => provider.title).join(', ')}.</p>
-            {/if}
-            {#each activeSetupStep.inputs as input, index (input.id)}
-              <label for={`provider-input-${input.id}`}>
-                {keyHeld ? 'New API key' : input.label}
-              </label>
-              <input
-                id={`provider-input-${input.id}`}
-                {@attach index === 0 && focusOnMount}
-                aria-describedby={keyHeld ? 'credential-note' : undefined}
-                type={input.sensitive ? 'password' : 'text'}
-                autocomplete="off"
-                required={input.required}
-                value={apiInputs[input.id] ?? ''}
-                oninput={(event) => {
-                  apiInputs = { ...apiInputs, [input.id]: event.currentTarget.value }
-                }} />
-            {/each}
-          {/if}
-
-          {#if notice}
-            <p class="ui-provider-setup__surface-status" role="status">{notice}</p>
-          {/if}
-          {#if error}
-            <p class="ui-provider-setup__surface-error" role="alert">{error}</p>
-          {/if}
-
-          <div class="ui-provider-setup__provider-dialog-actions">
+          <div class="ui-provider-setup__provider-dialog-body">
             {#if pendingDisclosure}
-              <button class="ui-provider-setup__cancel-action" type="button" onclick={() => onCancelDisclosure?.()}>Cancel</button>
-              <button class="ui-provider-setup__primary-action" type="button" onclick={() => void onContinueDisclosure?.()}>Continue</button>
-            {:else}
-            <DialogCloseTrigger class="ui-provider-setup__cancel-action">Cancel</DialogCloseTrigger>
-            {#if signedIn}
-              <!-- CR-A6: khaosd removes the held credential; the sheet says what Khaos cannot remove. -->
-              <button type="button" class="ui-provider-setup__secondary-action" disabled={busyKind !== null || signingOut} onclick={() => void signOut()}>Sign out</button>
+              <!-- CR-A5: khaosd's disclosure, verbatim, inside the sheet the sign-in started from,
+                   so it cannot open behind it. Cancel starts no login. -->
+              <div class="ui-provider-setup__provider-dialog-disclosure" role="alert" aria-label="Before you sign in">
+                <p>{pendingDisclosure.text}</p>
+              </div>
             {/if}
-            {#if busyKind === 'service.verify'}
-              <button class="ui-provider-setup__primary-action" type="button" disabled>Verifying…</button>
+            {#if selectedProvider.local}
+              <p class="ui-provider-setup__provider-summary">Runs on this computer. No API key or account.</p>
+            {/if}
+            {#if selectedProvider.description && selectedProvider.description !== connectionMethod}
+              <p class="ui-provider-setup__provider-summary">{selectedProvider.description}</p>
+            {/if}
+
+            <!-- D7: the engine's setup words, verbatim; an absent field renders nothing. They are
+                 writer text by the catalog's own rule (khaos-tools remediation_audience_test).
+                 Developer notes — tips and the documentation link — are never shown (operator
+                 ruling 2026-10-16, "Remove them"). The link opens through the model, which opens
+                 only the URL the engine served for this provider. -->
+            {#if selectedProvider.setupInstructions}
+              <p>{selectedProvider.setupInstructions}</p>
+            {/if}
+            {#if selectedProvider.setupUrl}
+              <!-- R-3: the inline-action style of khaotik-ui#237, which publishes no inline link. -->
+              <div class="ui-provider-setup__guidance-links">
+                <a
+                  href={selectedProvider.setupUrl}
+                  onclick={(event) => {
+                    event.preventDefault()
+                    void onOpenGuidance?.(selectedProvider.id, 'setup')
+                  }}>Setup page <Icon name="arrow-square-out" /></a>
+              </div>
+            {/if}
+
+            {#if installedModels}
+              <!-- Design D1: read-only, and "Not used here" in words, not only a tint. -->
+              <SectionHeader title="Installed models" />
+              {#if installedModels.length === 0}
+                <EmptyState title={`${selectedProvider.title} reports no installed models.`} />
+              {:else}
+                {#each installedModels as installed (installed.id)}
+                  <LabeledField
+                    label={installed.title === installed.id
+                      ? installed.id
+                      : `${installed.title} · ${installed.id}`}>
+                    {#if installed.uses.length}
+                      {installed.uses.join(' · ')}
+                    {:else}
+                      <StatusPill text="Not used here" tone="neutral" />
+                    {/if}
+                  </LabeledField>
+                {/each}
+              {/if}
+            {/if}
+          </div>
+
+          <footer class="ui-provider-setup__provider-dialog-footer">
+            {#if !loadingSelection && apiKeyStep?.state === 'ready' && !replacingKey && !selectedProviderConfigured}
+              <button
+                type="button"
+                class="ui-provider-setup__secondary-action ui-provider-setup__replace-action"
+                disabled={busyKind !== null}
+                onclick={() => {
+                  apiInputs = {}
+                  replacingKey = true
+                }}>Replace key</button>
+            {/if}
+            {#if loadingSelection}
+              <p class="ui-provider-setup__surface-status" role="status">Loading…</p>
             {:else if activeSetupStep?.kind === 'authenticate.oauth'}
               {#if activeSetupStep.cause === 'client_not_registered'}
-                <!-- No action: a sign-in here could only fail. -->
+                <!-- The engine's own sentence: no sign-in clears this, so none is offered. -->
+                <p class="ui-provider-setup__surface-status" role="status">{activeSetupStep.reason}</p>
+              {:else if oauthFlow === 'device' && userCode}
+                <!-- E7: the code the writer enters on the provider's page. Words approved by the
+                     operator, 2026-10-16. -->
+                <p class="ui-provider-setup__device-code-label" id="device-code-label">Your code</p>
+                <p class="ui-provider-setup__device-code" aria-labelledby="device-code-label">{userCode}</p>
+                <button type="button" class="ui-provider-setup__secondary-action" onclick={() => void onCopyUserCode?.()}
+                  >{copyCodeLabel}</button>
               {:else if oauthFlow === 'code-paste'}
-                <button
-                  class="ui-provider-setup__primary-action"
-                  type="button"
-                  disabled={busyKind !== null || oauthCode.trim() === ''}
-                  onclick={() => void completeOAuth()}>
-                  {busyKind ? 'Connecting…' : 'Connect'}
-                </button>
+                <label for="oauth-code">Authorization code</label>
+                <input
+                  id="oauth-code"
+                  {@attach focusOnMount}
+                  type="password"
+                  autocomplete="off"
+                  value={oauthCode}
+                  oninput={(event) => {
+                    oauthCode = event.currentTarget.value
+                  }} />
+              {/if}
+            {:else if activeSetupStep?.kind === 'authenticate.apiKey'}
+              <!-- R-6: the replace wording is keyed on the engine's own step state. Being on the
+                   list means added, not that custody holds a key. -->
+              {@const keyHeld = activeSetupStep.state === 'ready'}
+              <p class="ui-provider-setup__credential-note" id="credential-note">
+                {keyHeld
+                  ? 'Enter a new key to replace the one you saved. Your saved key is never shown.'
+                  : 'Your key is stored safely and never shown again.'}
+              </p>
+              {#if keyHeld && sharedCredentialProviders.length}
+                <p class="ui-provider-setup__credential-note">Replacing this key also affects {sharedCredentialProviders.map((provider) => provider.title).join(', ')}.</p>
+              {/if}
+              {#each activeSetupStep.inputs as input, index (input.id)}
+                <label for={`provider-input-${input.id}`}>
+                  {keyHeld ? 'New API key' : input.label}
+                </label>
+                <input
+                  id={`provider-input-${input.id}`}
+                  {@attach index === 0 && focusOnMount}
+                  aria-describedby={keyHeld ? 'credential-note' : undefined}
+                  type={input.sensitive ? 'password' : 'text'}
+                  autocomplete="off"
+                  required={input.required}
+                  value={apiInputs[input.id] ?? ''}
+                  oninput={(event) => {
+                    apiInputs = { ...apiInputs, [input.id]: event.currentTarget.value }
+                  }} />
+              {/each}
+            {/if}
+
+            {#if notice}
+              <p class="ui-provider-setup__surface-status" role="status">{notice}</p>
+            {/if}
+            {#if error}
+              <p class="ui-provider-setup__surface-error" role="alert">{error}</p>
+            {/if}
+
+            <div class="ui-provider-setup__provider-dialog-actions">
+              {#if pendingDisclosure}
+                <button class="ui-provider-setup__cancel-action" type="button" onclick={() => onCancelDisclosure?.()}>Cancel</button>
+                <button class="ui-provider-setup__primary-action" type="button" onclick={() => void onContinueDisclosure?.()}>Continue</button>
               {:else}
-                {#if canReopenSignIn}
-                  <!-- A6: the browser tab was closed too soon. The label is the operator's, 2026-10-16. -->
-                  <button type="button" class="ui-provider-setup__secondary-action" onclick={() => void onReopenSignIn?.()}
-                    >Open the sign-in page again</button>
+              <DialogCloseTrigger class="ui-provider-setup__cancel-action">Cancel</DialogCloseTrigger>
+              {#if signedIn}
+                <!-- CR-A6: khaosd removes the held credential; the sheet says what Khaos cannot remove. -->
+                <button type="button" class="ui-provider-setup__secondary-action" disabled={busyKind !== null || signingOut} onclick={() => void signOut()}>Sign out</button>
+              {/if}
+              {#if busyKind === 'service.verify'}
+                <button class="ui-provider-setup__primary-action" type="button" disabled>Verifying…</button>
+              {:else if activeSetupStep?.kind === 'authenticate.oauth'}
+                {#if activeSetupStep.cause === 'client_not_registered'}
+                  <!-- No action: a sign-in here could only fail. -->
+                {:else if oauthFlow === 'code-paste'}
+                  <button
+                    class="ui-provider-setup__primary-action"
+                    type="button"
+                    disabled={busyKind !== null || oauthCode.trim() === ''}
+                    onclick={() => void completeOAuth()}>
+                    {busyKind ? 'Connecting…' : 'Connect'}
+                  </button>
+                {:else}
+                  {#if canReopenSignIn}
+                    <!-- A6: the browser tab was closed too soon. The label is the operator's, 2026-10-16. -->
+                    <button type="button" class="ui-provider-setup__secondary-action" onclick={() => void onReopenSignIn?.()}
+                      >Open the sign-in page again</button>
+                  {/if}
+                  <button
+                    class="ui-provider-setup__primary-action"
+                    type="button"
+                    disabled={busyKind !== null || oauthFlow === 'callback' || oauthFlow === 'device' || !isActionable(activeSetupStep)}
+                    onclick={() => void startOAuth(activeSetupStep)}>
+                    {oauthFlow === 'callback' || oauthFlow === 'device'
+                      ? 'Waiting…'
+                      : busyKind === activeSetupStep.kind
+                      ? 'Connecting…'
+                      : selectedProvider.connection === 'needs-update'
+                        ? 'Sign in again'
+                        : selectedCredentialHeld
+                          ? 'Reconnect'
+                          : 'Sign in'}
+                  </button>
+                {/if}
+              {:else if activeSetupStep?.kind === 'authenticate.apiKey'}
+                {#if activeSetupStep.state === 'ready' && verificationStep && isActionable(verificationStep)}
+                  <button
+                    type="button"
+                    class="ui-provider-setup__secondary-action"
+                    disabled={busyKind !== null}
+                    onclick={() => {
+                      const providerId = selectedProviderId
+                      if (providerId) void verifyConnection(providerId, setupAttempt)
+                    }}>Verify</button>
                 {/if}
                 <button
                   class="ui-provider-setup__primary-action"
                   type="button"
-                  disabled={busyKind !== null || oauthFlow === 'callback' || oauthFlow === 'device' || !isActionable(activeSetupStep)}
-                  onclick={() => void startOAuth(activeSetupStep)}>
-                  {oauthFlow === 'callback' || oauthFlow === 'device'
-                    ? 'Waiting…'
-                    : busyKind === activeSetupStep.kind
+                  disabled={busyKind !== null || !isActionable(activeSetupStep) || inputValue(activeSetupStep).trim() === ''}
+                  onclick={() => void connectApiKey(activeSetupStep)}>
+                  {busyKind === activeSetupStep.kind
                     ? 'Connecting…'
-                    : selectedProvider.connection === 'needs-update'
-                      ? 'Sign in again'
-                      : selectedCredentialHeld
-                        ? 'Reconnect'
-                        : 'Sign in'}
+                    : activeSetupStep.state === 'ready'
+                      ? 'Replace key'
+                      : 'Connect'}
                 </button>
-              {/if}
-            {:else if activeSetupStep?.kind === 'authenticate.apiKey'}
-              {#if activeSetupStep.state === 'ready' && verificationStep && isActionable(verificationStep)}
+              {:else if activeSetupStep?.kind === 'service.verify'}
+                <!-- With no input, Verify is the dialog's single action and takes first focus
+                     (design, "Accessibility"); on mount too, for a plan that arrives late. -->
                 <button
+                  class="ui-provider-setup__primary-action ui-provider-setup__verify-action"
+                  {@attach focusOnMount}
                   type="button"
-                  class="ui-provider-setup__secondary-action"
                   disabled={busyKind !== null}
                   onclick={() => {
                     const providerId = selectedProviderId
                     if (providerId) void verifyConnection(providerId, setupAttempt)
-                  }}>Verify</button>
+                  }}>
+                  Verify
+                </button>
               {/if}
-              <button
-                class="ui-provider-setup__primary-action"
-                type="button"
-                disabled={busyKind !== null || !isActionable(activeSetupStep) || inputValue(activeSetupStep).trim() === ''}
-                onclick={() => void connectApiKey(activeSetupStep)}>
-                {busyKind === activeSetupStep.kind
-                  ? 'Connecting…'
-                  : activeSetupStep.state === 'ready'
-                    ? 'Replace key'
-                    : 'Connect'}
-              </button>
-            {:else if activeSetupStep?.kind === 'service.verify'}
-              <!-- With no input, Verify is the dialog's single action and takes first focus
-                   (design, "Accessibility"); on mount too, for a plan that arrives late. -->
-              <button
-                class="ui-provider-setup__primary-action ui-provider-setup__verify-action"
-                {@attach focusOnMount}
-                type="button"
-                disabled={busyKind !== null}
-                onclick={() => {
-                  const providerId = selectedProviderId
-                  if (providerId) void verifyConnection(providerId, setupAttempt)
-                }}>
-                Verify
-              </button>
-            {/if}
-            {/if}
-          </div>
-        </footer>
-      </DialogContent>
-    </DialogPositioner>
+              {/if}
+            </div>
+          </footer>
+        </DialogContent>
+      </DialogPositioner>
+    </Portal>
   </DialogRoot>
 {/if}
 
