@@ -250,6 +250,13 @@ describe("CharacterSide draws Engine's item", () => {
     expect(aliasCount()).toBe('3')
   })
 
+  it('shows no Aliases count for an item with no aliases list, never 0', () => {
+    const { aliases: _aliases, ...listless } = madison
+    render(CharacterSide, { props: { character: listless } })
+    expect(document.querySelector('[data-ui-id="story.inspector.aliases"]')).not.toBeNull()
+    expect(document.querySelector('[data-ui-id="story.inspector.aliases"] .section__count')).toBeNull()
+  })
+
   // M-3: the headshot already renders nothing without its prop.
   it('draws no headshot without a portrait', () => {
     const { container } = render(CharacterSide, { props: { character: madison } })
