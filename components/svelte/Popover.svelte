@@ -8,6 +8,7 @@
   // Esc, a pick or a click outside closes it, and the focus returns to the trigger.
   // Picking ASKS the host through `onpick`; the trigger shows whatever `value` the host
   // passes back.
+  import { Portal } from '@ark-ui/svelte/portal'
   import { tick } from 'svelte'
   import { pickerOrder } from './lib/picker.js'
 
@@ -126,51 +127,53 @@
   <span class="pop__value">{value}</span><span class="pop__chevron" aria-hidden="true">▾</span>
 </button>
 
-{#if open}
-  <div
-    class="pop__panel"
-    id="{id}-panel"
-    role="dialog"
-    aria-label={label}
-    style:position="fixed"
-    style:top="{at.top}px"
-    style:left="{at.left}px"
-    style:max-height="{at.maxHeight}px"
-    data-ui-id="{uiId}.panel">
-    <input
-      bind:this={search}
-      class="pop__search"
-      type="search"
-      aria-label="Search {label.toLowerCase()}"
-      aria-controls="{id}-list"
-      aria-activedescendant={shown[active] ? `${id}-opt-${active}` : undefined}
-      placeholder="Search"
-      value={query}
-      oninput={(e) => {
-        query = e.currentTarget.value
-        active = 0
-      }}
-      onkeydown={key} />
-    <ul class="pop__list" role="listbox" id="{id}-list" aria-label={label}>
-      {#each shown as item, i (item.id)}
-        <!-- svelte-ignore a11y_click_events_have_key_events -- the search field handles the keys for every option -->
-        <li
-          class="pop__option"
-          class:pop__option--active={i === active}
-          role="option"
-          id="{id}-opt-{i}"
-          aria-selected={i === active}
-          data-ui-id="{uiId}.option.{item.id}"
-          onclick={() => pick(item)}>
-          <span class="pop__label">{item.label}</span>
-          {#if item.id === suggested}<span class="pop__tag">Suggested</span>{/if}
-          {#if item.detail}<span class="pop__detail">{item.detail}</span>{/if}
-        </li>
-      {/each}
-    </ul>
-    {#if shown.length === 0}<p class="pop__empty">Nothing matches.</p>{/if}
-  </div>
-{/if}
+<Portal>
+  {#if open}
+    <div
+      class="pop__panel"
+      id="{id}-panel"
+      role="dialog"
+      aria-label={label}
+      style:position="fixed"
+      style:top="{at.top}px"
+      style:left="{at.left}px"
+      style:max-height="{at.maxHeight}px"
+      data-ui-id="{uiId}.panel">
+      <input
+        bind:this={search}
+        class="pop__search"
+        type="search"
+        aria-label="Search {label.toLowerCase()}"
+        aria-controls="{id}-list"
+        aria-activedescendant={shown[active] ? `${id}-opt-${active}` : undefined}
+        placeholder="Search"
+        value={query}
+        oninput={(e) => {
+          query = e.currentTarget.value
+          active = 0
+        }}
+        onkeydown={key} />
+      <ul class="pop__list" role="listbox" id="{id}-list" aria-label={label}>
+        {#each shown as item, i (item.id)}
+          <!-- svelte-ignore a11y_click_events_have_key_events -- the search field handles the keys for every option -->
+          <li
+            class="pop__option"
+            class:pop__option--active={i === active}
+            role="option"
+            id="{id}-opt-{i}"
+            aria-selected={i === active}
+            data-ui-id="{uiId}.option.{item.id}"
+            onclick={() => pick(item)}>
+            <span class="pop__label">{item.label}</span>
+            {#if item.id === suggested}<span class="pop__tag">Suggested</span>{/if}
+            {#if item.detail}<span class="pop__detail">{item.detail}</span>{/if}
+          </li>
+        {/each}
+      </ul>
+      {#if shown.length === 0}<p class="pop__empty">Nothing matches.</p>{/if}
+    </div>
+  {/if}
+</Portal>
 
 <style>
   .pop__trigger {

@@ -301,17 +301,12 @@ describe('the window\'s height', () => {
 // the toolbar. `.ui-shell` is positioned with no z-index, so it made no stacking context and every
 // z-indexed layer inside it competed with the host's dialogs, which render after it. Isolating the
 // shell paints all of its layers as one, at z 0 in the host's context, so `dialogs` sit above them.
-// jsdom computes no stacking (RULES.md, "Testing and delivery", class 1), so these read the source.
+// The isolation assertion now lives in layering.test.js, in its Shell entry (#116), with every
+// other z-indexed component's. This case keeps the other half: dialogs render after the shell.
+// jsdom computes no stacking (RULES.md, "Testing and delivery", class 1), so it reads the source.
 describe('the host\'s dialogs paint above every shell layer (#115)', () => {
   const source = fs.readFileSync(path.resolve(import.meta.dirname, '../../../components/svelte/Shell.svelte'), 'utf8')
-  const style = source.slice(source.indexOf('<style>') + '<style>'.length, source.indexOf('</style>')).replace(/\/\*[\s\S]*?\*\//g, '')
   const markup = source.slice(source.indexOf('</script>'), source.indexOf('<style>')).replace(/<!--[\s\S]*?-->/g, '')
-
-  it('isolates the shell, once', () => {
-    const shellRules = [...style.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-      .filter((m) => m[1].split(',').map((s) => s.trim()).includes('.ui-shell'))
-    expect(shellRules.flatMap((m) => [...m[2].matchAll(/isolation\s*:\s*([\w-]+)/g)].map((d) => d[1]))).toEqual(['isolate'])
-  })
 
   it('renders dialogs after the shell closes, as its sibling', () => {
     const open = markup.search(/<div\s+class="ui-shell"[\s>]/)

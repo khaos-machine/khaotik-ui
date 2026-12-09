@@ -98,6 +98,7 @@
 
   :global(.ui-segmented) {
     position: relative;
+    isolation: isolate;
     display: inline-flex;
     /* Never wider than its container: a row with no room scrolls, so every item stays reachable. */
     box-sizing: border-box;

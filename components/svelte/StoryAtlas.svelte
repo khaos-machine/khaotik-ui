@@ -334,6 +334,7 @@
     --ui-story-atlas-inspector-inline-size: 290px;
     height: 100dvh;
     position: relative;
+    isolation: isolate;
     container-type: inline-size;
     overflow: hidden;
     background: var(--surface-base);

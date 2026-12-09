@@ -466,6 +466,7 @@
        narrower or wider than the window (operator, 2026-11-10: "Fix the rule first"). */
     container: ui-player / inline-size;
     position: relative;
+    isolation: isolate;
     display: flex;
     flex-direction: column;
     gap: var(--spacing-sm, 0.75rem);

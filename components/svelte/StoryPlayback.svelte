@@ -200,7 +200,7 @@
 {/if}
 
 <style>
-  .ui-story-playback.ui-story-playback--composing { --timeline-height: 300px; isolation: isolate; }
+  .ui-story-playback.ui-story-playback--composing { --timeline-height: 300px; }
   .ui-story-playback__atmosphere { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
   .ui-story-playback__atmosphere img { position: absolute; inset: -8%; width: 116%; height: 116%; object-fit: cover; filter: blur(42px); opacity: 0.3; }
   .ui-story-playback__atmosphere::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, color-mix(in srgb, var(--surface-base) 15%, transparent), color-mix(in srgb, var(--surface-base) 32%, transparent)); }
@@ -217,7 +217,7 @@
   @media (prefers-reduced-transparency: reduce) { .ui-story-playback--composing .ui-story-playback__hud { background: var(--surface-base); backdrop-filter: none; } }
   .ui-story-playback--composing .ui-story-playback__monitor--frame { padding: 0; }
   .ui-story-playback.ui-story-playback--embedded { height: 100%; }
-  .ui-story-playback { --sidebar-space: 231px; --inspector-width: 340px; --inspector-space: var(--inspector-width); --timeline-height: 276px; display: block; height: 100vh; overflow: hidden; position: relative; background: var(--surface-base); color: var(--text-primary); }
+  .ui-story-playback { --sidebar-space: 231px; --inspector-width: 340px; --inspector-space: var(--inspector-width); --timeline-height: 276px; display: block; height: 100vh; overflow: hidden; position: relative; isolation: isolate; background: var(--surface-base); color: var(--text-primary); }
   .ui-story-playback.ui-story-playback--sidebar-hidden { --sidebar-space: 0px; }
   .ui-story-playback.ui-story-playback--inspector-hidden { --inspector-space: 0px; }
   .ui-story-playback--sidebar-hidden .ui-story-playback__stage { left: 12px; }

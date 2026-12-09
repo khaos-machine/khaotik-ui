@@ -24,6 +24,7 @@
     Root as DialogRoot,
     Title as DialogTitle,
   } from '@ark-ui/svelte/dialog'
+  import { Portal } from '@ark-ui/svelte/portal'
 
   /**
    * @typedef {'danger'|'default'} ConfirmTone
@@ -100,33 +101,35 @@
     if (!details.open) onCancel?.()
   }}
 >
-  <DialogBackdrop class="ui-confirm__backdrop" />
-  <DialogPositioner class="ui-confirm__positioner">
-    <DialogContent class="ui-confirm" data-tone={tone}>
-      <DialogTitle class="ui-confirm__title">{heading}</DialogTitle>
-      {#if description}
-        <DialogDescription class="ui-confirm__description">{description}</DialogDescription>
-      {/if}
-      {#if children}
-        <div class="ui-confirm__choice">{@render children()}</div>
-      {/if}
-      <div class="ui-confirm__actions">
-        <!-- Cancel first in the DOM so it takes initial focus: the safe choice
-             should be the one an Enter press lands on. Visual order is reversed
-             in CSS to keep the confirm button where a pointer expects it.
-             A CloseTrigger rather than a plain button, so cancelling goes through
-             the same path as Escape and the backdrop — one close pipeline, with
-             the primitive's focus restore — instead of a second one that only
-             our own button knows about. -->
-        <DialogCloseTrigger class="ui-confirm__cancel">
-          {cancelLabel}
-        </DialogCloseTrigger>
-        <button type="button" class="ui-confirm__confirm" onclick={() => onConfirm?.()}>
-          {confirm}
-        </button>
-      </div>
-    </DialogContent>
-  </DialogPositioner>
+  <Portal>
+    <DialogBackdrop class="ui-confirm__backdrop" />
+    <DialogPositioner class="ui-confirm__positioner">
+      <DialogContent class="ui-confirm" data-tone={tone}>
+        <DialogTitle class="ui-confirm__title">{heading}</DialogTitle>
+        {#if description}
+          <DialogDescription class="ui-confirm__description">{description}</DialogDescription>
+        {/if}
+        {#if children}
+          <div class="ui-confirm__choice">{@render children()}</div>
+        {/if}
+        <div class="ui-confirm__actions">
+          <!-- Cancel first in the DOM so it takes initial focus: the safe choice
+               should be the one an Enter press lands on. Visual order is reversed
+               in CSS to keep the confirm button where a pointer expects it.
+               A CloseTrigger rather than a plain button, so cancelling goes through
+               the same path as Escape and the backdrop — one close pipeline, with
+               the primitive's focus restore — instead of a second one that only
+               our own button knows about. -->
+          <DialogCloseTrigger class="ui-confirm__cancel">
+            {cancelLabel}
+          </DialogCloseTrigger>
+          <button type="button" class="ui-confirm__confirm" onclick={() => onConfirm?.()}>
+            {confirm}
+          </button>
+        </div>
+      </DialogContent>
+    </DialogPositioner>
+  </Portal>
 </DialogRoot>
 
 <style>

@@ -10,6 +10,7 @@
   //
   // A text-input sheet (`input`) is the Clone repository URL sheet (khaotik-ui#46). Its
   // confirm stays disabled until the field holds text, and Return in the field confirms.
+  import { Portal } from '@ark-ui/svelte/portal'
   import { onMount } from 'svelte'
 
   /**
@@ -65,9 +66,18 @@
   onMount(() => {
     text = input?.value ?? ''
     const before = /** @type {HTMLElement | null} */ (document.activeElement)
-    // Bindings are set before onMount runs, so the focus moves in the same frame the sheet opens.
-    ;(field ?? cancel)?.focus()
     return () => before?.focus?.()
+  })
+
+  // The sheet renders through a Portal (#116), which mounts a flush after this component,
+  // so `field` and `cancel` are not bound yet in onMount. Both are $state: this runs again
+  // when bind:this sets them, and moves the focus once, the first time either is there.
+  let focused = false
+  $effect(() => {
+    const target = field ?? cancel
+    if (focused || !target) return
+    focused = true
+    target.focus()
   })
 
   function confirm() {
@@ -92,51 +102,53 @@
   }
 </script>
 
-<div class="sheet__scrim">
-  <div
-    bind:this={sheet}
-    class="sheet"
-    role="alertdialog"
-    aria-modal="true"
-    aria-labelledby="{id}-title {id}-target"
-    aria-describedby={message ? `${id}-message` : undefined}
-    tabindex="-1"
-    data-ui-id={uiId}
-    onkeydown={key}>
-    <h2 class="sheet__title" id="{id}-title">{title}</h2>
-    {#if target}<p class="sheet__target" id="{id}-target">{target}</p>{/if}
-    {#if message}<p class="sheet__message" id="{id}-message">{message}</p>{/if}
-    {#if input}
-      <input
-        bind:this={field}
-        bind:value={text}
-        class="sheet__field"
-        type="text"
-        aria-label={input.label}
-        placeholder={input.placeholder ?? ''}
-        data-ui-id="{uiId}.field"
-        onkeydown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault()
-            confirm()
-          }
-        }} />
-    {/if}
-    <div class="sheet__actions">
-      <button bind:this={cancel} type="button" class="sheet__button" data-ui-id="{uiId}.cancel" onclick={() => oncancel?.()}>{cancelLabel}</button>
-      {#if secondaryLabel}
-        <button type="button" class="sheet__button" data-ui-id="{uiId}.secondary" onclick={() => onsecondary?.()}>{secondaryLabel}</button>
+<Portal>
+  <div class="sheet__scrim">
+    <div
+      bind:this={sheet}
+      class="sheet"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="{id}-title {id}-target"
+      aria-describedby={message ? `${id}-message` : undefined}
+      tabindex="-1"
+      data-ui-id={uiId}
+      onkeydown={key}>
+      <h2 class="sheet__title" id="{id}-title">{title}</h2>
+      {#if target}<p class="sheet__target" id="{id}-target">{target}</p>{/if}
+      {#if message}<p class="sheet__message" id="{id}-message">{message}</p>{/if}
+      {#if input}
+        <input
+          bind:this={field}
+          bind:value={text}
+          class="sheet__field"
+          type="text"
+          aria-label={input.label}
+          placeholder={input.placeholder ?? ''}
+          data-ui-id="{uiId}.field"
+          onkeydown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              confirm()
+            }
+          }} />
       {/if}
-      <button
-        type="button"
-        class="sheet__button sheet__button--confirm"
-        class:sheet__button--danger={tone === 'danger'}
-        disabled={blocked}
-        data-ui-id="{uiId}.confirm"
-        onclick={confirm}>{confirmLabel}</button>
+      <div class="sheet__actions">
+        <button bind:this={cancel} type="button" class="sheet__button" data-ui-id="{uiId}.cancel" onclick={() => oncancel?.()}>{cancelLabel}</button>
+        {#if secondaryLabel}
+          <button type="button" class="sheet__button" data-ui-id="{uiId}.secondary" onclick={() => onsecondary?.()}>{secondaryLabel}</button>
+        {/if}
+        <button
+          type="button"
+          class="sheet__button sheet__button--confirm"
+          class:sheet__button--danger={tone === 'danger'}
+          disabled={blocked}
+          data-ui-id="{uiId}.confirm"
+          onclick={confirm}>{confirmLabel}</button>
+      </div>
     </div>
   </div>
-</div>
+</Portal>
 
 <style>
   /* Window-attached: the sheet hangs from the top edge of the window it belongs to. */

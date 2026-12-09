@@ -95,8 +95,8 @@ describe('the project history', () => {
     expect(onRestoreFiles).toHaveBeenCalledWith(checkpoints[1])
   })
 
-  it('names the project in a pending write’s confirmation', () => {
+  it('names the project in a pending write’s confirmation', async () => {
     render(ProjectHistory, { props: { view: { kind: 'tracked', repository: { changedFiles: 1 }, checkpoints }, projectTitle: 'B4P', pending: { kind: 'discard' } } })
-    expect(screen.getByRole('alertdialog').textContent).toContain('B4P')
+    expect((await screen.findByRole('alertdialog')).textContent).toContain('B4P')
   })
 })

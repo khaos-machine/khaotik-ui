@@ -688,6 +688,7 @@
     min-width: 0;
     height: 100%;
     container-type: inline-size;
+    isolation: isolate;
   }
 
   .player__transport {
