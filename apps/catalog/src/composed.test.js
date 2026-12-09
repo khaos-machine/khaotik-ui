@@ -6,7 +6,8 @@ import {
   resolveValue, resolveProps, withDefaults, layoutStyle, alignFor,
   isSlug, bareSlug, isLibrarySlug, slugsIn, resolveComponent,
 } from '@khaos-machine/khaotik-ui/components/svelte/lib/compose.js'
-import scenesDestination from './data/scenes-destination.json'
+import engineScenes from './data/engine-v0/scenes.json'
+import { composedExamples } from './editor/demo-document.js'
 
 // OVER THE LIBRARY, from the catalog — the only test surface this repo has.
 //
@@ -36,7 +37,7 @@ const page = {
   ] },
 }
 
-const host = { components: kit, documents: { 'scene-card': card }, data: { scenes: scenesDestination.scenes.slice(0, 3) } }
+const host = { components: kit, documents: { 'scene-card': card }, data: { scenes: engineScenes.scenes.slice(0, 3) } }
 const show = (document, props = {}, extra = {}) =>
   render(Composed, { props: { document, props, ...host, ...extra } })
 
@@ -158,5 +159,19 @@ describe('Composed, as a consuming app mounts it', () => {
       props: { document: card, props: { title: 'Solo' }, components: kit },
     })
     expect(getByText('Solo')).toBeInTheDocument()
+  })
+})
+
+// B1 (H-5): the catalog's demo documents bind the `scenes` dataset, now Khaos Engine's scene
+// Rows. The scene cards read each bound Row's `heading`, so a card is never blank.
+describe("the demo documents over Engine's scenes", () => {
+  it("show each bound scene's heading on its card, and the scene table's rows", () => {
+    const example = (/** @type {string} */ label) => /** @type {any} */ (composedExamples.find((e) => e.label === label)).props
+    const { getAllByText, getByRole, unmount } = render(Composed, { props: example('Page') })
+    for (const scene of engineScenes.scenes.slice(0, 2)) expect(getAllByText(scene.heading).length).toBeGreaterThan(0)
+    expect(getByRole('grid', { name: 'Scenes' })).toBeInTheDocument()
+    unmount()
+    const { getByText } = render(Composed, { props: example('Component') })
+    expect(getByText(String(engineScenes.scenes[0]?.heading))).toBeInTheDocument()
   })
 })

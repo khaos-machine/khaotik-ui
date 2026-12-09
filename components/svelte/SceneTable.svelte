@@ -1,8 +1,10 @@
 <script>
   // Scenes, as a table: #, Scene, Words, Lines, Read as a RenderMark (ready once a read exists,
   // absent before, never "missing") and Analysis, the engine's standing: current, stale, or
-  // nothing when there is none. An analysed scene leads with its analysis title and keeps its
-  // heading as a subtitle. Moved from Khaos App (catalog app-coverage plan, T3).
+  // nothing when there is none. The rows are Khaos Engine's scene Rows. An analysed scene leads
+  // with its analysis title and keeps its heading as a subtitle. Lines is the Row's `textLines`;
+  // Words stays blank, because Engine measures no word count (D96). Moved from Khaos App (catalog
+  // app-coverage plan, T3).
   import DataTable from './DataTable.svelte'
   import RenderMark from './RenderMark.svelte'
   import { analysisMark } from './lib/characters.js'
@@ -13,7 +15,8 @@
 
   /**
    * @typedef {Object} Props
-   * @property {readonly SceneRecord[]} [scenes] khaosd's scene rows.
+   * @property {readonly SceneRecord[]} [scenes] Khaos Engine's scene Rows (`GET /v0/stories/{id}/scenes`, `scenes`, Engine 0.11.1), as sent.
+   * @property {readonly import('./lib/scenes.js').SceneAnalysisRow[]} [analysisScenes] The `scenes` of Engine's `GET /v0/stories/{id}/analysis` (Engine 0.11.1), as sent: a scene is titled from the row whose `sceneId` is its id. Without one, the Scene column shows the heading alone.
    * @property {Readonly<Record<string, { state: string }>>} [standings] Each scene's analysis standing by id.
    * @property {Readonly<Record<string, number>>} [reads] Read counts the host holds newer than the rows, by scene id: a read just made shows at once.
    * @property {string} [selected] The selected row's id.
@@ -24,10 +27,10 @@
    */
 
   /** @type {Props} */
-  let { scenes = [], standings = {}, reads = {}, selected = '', filter = '', onselect = undefined, status = { kind: 'loaded' }, onretry = undefined } = $props()
+  let { scenes = [], analysisScenes = [], standings = {}, reads = {}, selected = '', filter = '', onselect = undefined, status = { kind: 'loaded' }, onretry = undefined } = $props()
 
   const rows = $derived(
-    sceneRows(scenes).map((r) => {
+    sceneRows(scenes, analysisScenes).map((r) => {
       const listed = reads[r.id]
       return listed === undefined ? r : { ...r, reads: listed, read: listed > 0 ? /** @type {const} */ ('ready') : null }
     }),

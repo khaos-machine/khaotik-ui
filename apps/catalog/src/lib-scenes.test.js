@@ -1,25 +1,76 @@
 import { describe, expect, it } from 'vitest'
 import { sceneAccount, sceneRows, screenplayElements } from '@khaos-machine/khaotik-ui/components/svelte/lib/scenes.js'
+import { analysis, missingPaths, recorder, scenes as engineScenes } from './engine-capture.js'
+import { ENGINE_OPTIONAL } from './engine-optional.js'
+
+// Khaos Engine's `GET /v0/stories/{id}/scenes` Rows (engine-v0/scenes.json) and, for each
+// scene's title, the `/analysis` body's `scenes` rows (engine-v0/analysis.json).
+const rows = engineScenes.scenes
+const titled = analysis.scenes
+
+describe("sceneRows reads Engine's scene rows", () => {
+  it('reads only keys the captured scene rows and analysis rows hold', () => {
+    const scenesRead = recorder()
+    const analysisRead = recorder()
+    sceneRows(rows.map((r) => scenesRead.wrap(r)), titled.map((a) => analysisRead.wrap(a)))
+    // The empty-input guard: a run over nothing records nothing and would pass vacuously.
+    expect(rows.length).toBeGreaterThan(0)
+    expect(titled.length).toBeGreaterThan(0)
+    expect(scenesRead.paths.size).toBeGreaterThan(0)
+    expect([...analysisRead.paths]).toContain('sceneId')
+    expect(missingPaths(rows, scenesRead.paths, 'scenes.scenes[]', ENGINE_OPTIONAL)).toEqual([])
+    expect(missingPaths(titled, analysisRead.paths, 'analysis.scenes[]', ENGINE_OPTIONAL)).toEqual([])
+  })
+
+  it('Lines shows textLines for every captured row', () => {
+    const shown = sceneRows(rows, titled)
+    expect(shown.map((r) => r.lines)).toEqual(rows.map((r) => r.textLines))
+    expect(shown.every((r) => typeof r.lines === 'number')).toBe(true)
+  })
+
+  it('Words is blank for every captured row', () => {
+    expect(sceneRows(rows, titled).every((r) => r.words === null)).toBe(true)
+  })
+
+  // OQ-B: Engine's `lines` sums the scene's dialogue lines; Lines means text lines.
+  it("never shows Engine's dialogue lines under Lines", () => {
+    const [row] = sceneRows([{ id: 'scene_x', index: 0, heading: 'INT. ROOM - DAY', locationId: null, characters: 2, lines: 12, textLines: 30, extraction: 'partial' }])
+    expect(row?.lines).not.toBe(12)
+    expect(row?.lines).toBe(30)
+  })
+
+  it("carries the heading, and the analysis title of the row whose sceneId is the scene's id", () => {
+    const shown = sceneRows(rows, titled)
+    expect(shown.map((r) => r.slugline)).toEqual(rows.map((r) => r.heading))
+    expect(shown[0]).toMatchObject({ id: rows[0]?.id, n: 1, slugline: 'INT. INDUSTRIAL ARTIST SPACE - DAY', title: 'Eviction and a Call for Help' })
+    for (const r of shown) expect(r.title, r.id).toBe(titled.find((a) => a.sceneId === r.id)?.analysis?.title)
+  })
+
+  it('has no title for a scene no analysis row names, or with no analysis rows', () => {
+    const others = titled.filter((a) => a.sceneId !== rows[0]?.id)
+    expect(sceneRows(rows, others)[0]?.title).toBe('')
+    expect(sceneRows(rows)[0]?.title).toBe('')
+  })
+
+  it('has no title for a scene whose analysis row carries no analysis yet', () => {
+    expect(sceneRows(rows.slice(0, 1), [{ sceneId: String(rows[0]?.id), analysis: null }])[0]?.title).toBe('')
+  })
+})
 
 // The data layer's Scenes section (data-layer plan A4; audit §1.6, §3.13). Moved from Khaos App
 // with its assertions intact (catalog app-coverage plan, T3).
 
-/** @param {number} i @param {Record<string, unknown>} [extra] */
+/** An Engine scene Row (`GET /v0/stories/{id}/scenes`). @param {number} i @param {Record<string, unknown>} [extra] */
 const scene = (i, extra = {}) =>
   ({
     id: `scn_${i}`,
     index: i,
-    slugline: `INT. ROOM ${i} - DAY`,
-    type: 'INT',
-    timeOfDay: 'DAY',
-    word_count: 10 * i,
-    line_count: i,
-    durationMs: 1000,
-    dialogue_counts: {},
-    dialogue_word_counts: {},
-    scene_take_count: 0,
-    line_take_count: 0,
-    analysis_title: '',
+    heading: `INT. ROOM ${i} - DAY`,
+    locationId: null,
+    characters: 0,
+    lines: 0,
+    textLines: i,
+    extraction: 'partial',
     ...extra,
   })
 
@@ -27,20 +78,14 @@ describe('the scene rows', () => {
   it('numbers every scene from 1 and keeps all 57 of B4P addressable', () => {
     const rows = sceneRows(Array.from({ length: 57 }, (_, i) => scene(i)))
     expect(rows).toHaveLength(57)
-    expect(rows[0]).toMatchObject({ id: 'scn_0', n: 1, slugline: 'INT. ROOM 0 - DAY', setting: 'INT', time: 'DAY', words: 0, lines: 0 })
+    expect(rows[0]).toMatchObject({ id: 'scn_0', n: 1, slugline: 'INT. ROOM 0 - DAY', words: null, lines: 0 })
     expect(rows[56]?.n).toBe(57)
   })
 
-  it('marks a scene with a read as ready, and leaves one with none absent, never "missing"', () => {
-    const [read, none] = sceneRows([scene(1, { scene_take_count: 2, line_take_count: 6 }), scene(2)])
-    expect(read).toMatchObject({ read: 'ready', reads: 2, takes: 6 })
-    expect(none?.read).toBeNull()
-  })
-
-  it('carries the title the scene\'s analysis gave it, and none for an unanalysed scene', () => {
-    const [analysed, unanalysed] = sceneRows([scene(1, { analysis_title: 'Locked Out' }), scene(2)])
-    expect(analysed).toMatchObject({ title: 'Locked Out', slugline: 'INT. ROOM 1 - DAY' })
-    expect(unanalysed?.title).toBe('')
+  // Engine sends no read count, so no row claims a read; the host's newer counts reach the
+  // table through SceneTable's `reads`.
+  it('leaves the Read mark absent, never "missing", with no read count to read', () => {
+    expect(sceneRows([scene(1), scene(2)]).map((r) => [r.read, r.reads, r.takes])).toEqual([[null, 0, 0], [null, 0, 0]])
   })
 
   it('keeps a scene with no index unnumbered rather than inventing one', () => {
@@ -49,13 +94,13 @@ describe('the scene rows', () => {
   })
 
   // #77, D75: a count the engine did not send is unknown, not zero. A real 0 stays 0.
-  it('keeps an absent word or line count null rather than inventing 0', () => {
-    const { word_count: _w, line_count: _l, ...uncounted } = scene(3)
+  it('keeps an absent text-line count null rather than inventing 0', () => {
+    const { textLines: _l, ...uncounted } = scene(3)
     expect(sceneRows([uncounted])[0]).toMatchObject({ words: null, lines: null })
   })
 
-  it('keeps a real zero word or line count as 0', () => {
-    expect(sceneRows([scene(4, { word_count: 0, line_count: 0 })])[0]).toMatchObject({ words: 0, lines: 0 })
+  it('keeps a real zero text-line count as 0', () => {
+    expect(sceneRows([scene(4, { textLines: 0 })])[0]).toMatchObject({ words: null, lines: 0 })
   })
 })
 

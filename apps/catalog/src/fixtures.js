@@ -178,6 +178,7 @@ import SceneSide from '@khaos-machine/khaotik-ui/components/svelte/SceneSide.sve
 import SceneTable from '@khaos-machine/khaotik-ui/components/svelte/SceneTable.svelte'
 import scenesDestination from './data/scenes-destination.json'
 import engineAnalysis from './data/engine-v0/analysis.json'
+import engineScenes from './data/engine-v0/scenes.json'
 import engineCharacters from './data/engine-v0/characters.json'
 import engineLocations from './data/engine-v0/locations.json'
 import LocationHeadings from '@khaos-machine/khaotik-ui/components/svelte/LocationHeadings.svelte'
@@ -1233,21 +1234,14 @@ const characterPanes = [
 // The one captured read (scene-read.json) is of another scene, so the examples that show it say so.
 const sceneRecords = scenesDestination.scenes
 const evictionRecord = sceneRecords.find((s) => s.id === scenesDestination.focus.id) ?? null
-// A scene the engine sent no word or line count for (#77). ILLUSTRATIVE (D62, as D74 widened
-// it): every scene in the capture carries both counts, so the capture cannot show a blank one.
-// This is a copy of the captured Eviction Notice row with `word_count` and `line_count` removed;
-// every remaining value is khaosd's, no value is invented, and scenes-destination.json is
-// untouched.
-/** @param {Record<string, unknown> | null} s */
-const withoutCounts = (s) => {
-  if (!s) return null
-  const { word_count: _words, line_count: _lines, ...rest } = s
-  return rest
-}
-const uncountedEviction = withoutCounts(evictionRecord)
-const scenesOneUncounted = sceneRecords.map((s) => (s.id === evictionRecord?.id ? withoutCounts(s) : s))
+// The scene table is Khaos Engine's (B1, #78): the `GET /v0/stories/{id}/scenes` Rows
+// (engine-v0/scenes.json), titled from the `/analysis` body's `scenes`, each standing that row's
+// own `state`. Every Row carries `textLines`, and Engine measures no word count, so Words is
+// blank in every row (D96).
+const engineSceneRows = engineScenes.scenes
+const engineSceneStandings = Object.fromEntries(engineAnalysis.scenes.map((s) => [s.sceneId, s.state]))
+const engineStaleSceneId = engineAnalysis.scenes.find((s) => s.state.state === 'stale')?.sceneId ?? ''
 const sceneStandings = Object.fromEntries(stalenessData.scenes.map((s) => [s.scene_id, { state: s.state, reasons: s.reasons, details: s.details }]))
-const staleSceneId = stalenessData.scenes.find((s) => s.state === 'stale')?.scene_id ?? ''
 // The scene analysis is Khaos Engine's (engine-v0/analysis.json, `GET /v0/stories/{id}/analysis`):
 // its first scene, INT. INDUSTRIAL ARTIST SPACE - DAY, the scene khaosd's capture calls Eviction
 // Notice and Engine titles Eviction and a Call for Help, with the `madeBy` beside it. A suggestion
@@ -1270,9 +1264,8 @@ const scenePanes = [
   {
     id: 'scene-table', name: 'SceneTable', kind: 'component', section: 'screens', group: 'scenes', component: SceneTable,
     examples: [
-      { label: 'Scenes and standings (captured)', props: { scenes: sceneRecords, standings: sceneStandings, onselect: () => {} } },
-      { label: 'Selected, a read just made', props: { scenes: sceneRecords, standings: sceneStandings, selected: staleSceneId, reads: { [staleSceneId]: 1 }, onselect: () => {} } },
-      { label: 'A scene with no word or line count (illustrative)', props: { scenes: scenesOneUncounted, standings: sceneStandings, selected: evictionRecord?.id ?? '', onselect: () => {} } },
+      { label: 'Scenes and standings (captured)', props: { scenes: engineSceneRows, analysisScenes: engineAnalysis.scenes, standings: engineSceneStandings, onselect: () => {} } },
+      { label: 'Selected, a read just made', props: { scenes: engineSceneRows, analysisScenes: engineAnalysis.scenes, standings: engineSceneStandings, selected: engineStaleSceneId, reads: { [engineStaleSceneId]: 1 }, onselect: () => {} } },
       { label: 'Empty', props: { scenes: [] } },
       { label: 'Reading', props: { scenes: [], status: { kind: 'loading' } } },
       // khaos-app: a failed story read (ATLAS_READ_FAILED on Brick & Steel) once read as an empty story. The message is illustrative.
@@ -1313,7 +1306,6 @@ const scenePanes = [
       { label: "With reads (another scene's captured read)", props: { scene: evictionRecord, ...sceneLists },
         snippets: { reads: [{ component: SceneReads, props: { sceneHeading: sceneReadData.sceneHeading, takes: sceneReadTakes, chosenId: sceneReadTakes[0]?.id ?? '', canDownload: true, narrator: { status: 'usable' }, skipped: [] } }] } },
       { label: 'Eviction Notice (captured)', props: { scene: evictionRecord, ...sceneLists } },
-      { label: 'No word or line count (illustrative)', props: { scene: uncountedEviction, ...sceneLists } },
       { label: 'A line selected', props: { scene: evictionRecord, ...sceneLists },
         snippets: { line: [{ component: LineInspector, props: { event: evictionAction ? { elementType: 'action', text: evictionAction.text } : null, backLabel: 'Back to the scene' } }] } },
       { label: 'Empty', props: { scene: null } },

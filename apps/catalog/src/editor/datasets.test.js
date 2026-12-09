@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DATASETS, datasetIds, datasetsFor, resolveDataRef } from './datasets.js'
-import scenesDestination from '../data/scenes-destination.json'
+import engineScenes from '../data/engine-v0/scenes.json'
 
 const SOURCE = readFileSync(join(import.meta.dirname, 'datasets.js'), 'utf8')
 /** Just the DATASETS literal — the only region where a fabricated row could hide. */
@@ -66,7 +66,7 @@ describe('the vendored datasets', () => {
   })
 
   it('resolves a data ref to the captured rows', () => {
-    expect(resolveDataRef({ $data: 'scenes' }).value.length).toBe(scenesDestination.scenes.length)
+    expect(resolveDataRef({ $data: 'scenes' }).value.length).toBe(engineScenes.scenes.length)
     expect(resolveDataRef({ $data: 'scenes', slice: [0, 6] }).value.length).toBe(6)
   })
 
