@@ -13,7 +13,7 @@ import InspectorSection from '@khaos-machine/khaotik-ui/components/svelte/Inspec
 const LONG = 'INT. DESMOND’S APARTMENT - NIGHT, the living room with the late movie still running'
 
 describe('PropertyRow', () => {
-  it('a long value truncates on one line and its full text is the accessible name', () => {
+  it('a long value\'s full text is its tooltip and the row\'s accessible description', () => {
     render(PropertyRow, { props: { label: 'Scene', value: LONG } })
     const value = screen.getByText(LONG)
     expect(value).toHaveClass('prop__value')
@@ -30,17 +30,20 @@ describe('PropertyRow', () => {
     expect(screen.getByRole('group', { name })).toBeInTheDocument()
   })
 
-  it('the label truncates on one line with an ellipsis (#130)', () => {
-    // A source read, not a render: jsdom resolves no stylesheets, so a rendered
-    // assertion passes whether these rules exist or not (RULES.md, "Testing and
-    // delivery"). Comments are stripped first in case one names a property under test.
+  // Source reads, not renders: jsdom resolves no stylesheets, so a rendered assertion
+  // passes whether these rules exist or not (RULES.md, "Testing and delivery").
+  // Comments are stripped first in case one names a property under test.
+  const rule = (selector) => {
     const source = readFileSync(
       join(import.meta.dirname, '../../../..', 'components/svelte/PropertyRow.svelte'),
       'utf8',
     )
-    const m = source.match(/\.prop__label\s*\{([^}]*)\}/)
-    const body = (m ? m[1] : '').replace(/\/\*[\s\S]*?\*\//g, '')
+    const m = source.match(new RegExp(`\\.${selector}\\s*\\{([^}]*)\\}`))
+    return (m ? m[1] : '').replace(/\/\*[\s\S]*?\*\//g, '')
+  }
 
+  it.each(['prop__value', 'prop__label'])('.%s truncates on one line with an ellipsis (#130)', (selector) => {
+    const body = rule(selector)
     expect(body).toMatch(/white-space:\s*nowrap/)
     expect(body).toMatch(/overflow:\s*hidden/)
     expect(body).toMatch(/text-overflow:\s*ellipsis/)
