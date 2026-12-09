@@ -427,40 +427,48 @@
       </div>
     </div>
   {/if}
-  <div class="player__transport" role="group" aria-label="Playback controls">
-    {#if panes.some((p) => p.at === 'start')}{@render paneToggles(panes.filter((p) => p.at === 'start'))}{/if}
-    <button type="button" class="player__edge" aria-label="Go to beginning" title="Go to beginning (Home)" disabled={!total} onclick={() => onSeek?.(0)}><Icon name="caret-line-left" /></button>
-    {#if onPreviousScene}<button type="button" aria-label="Previous scene" title="Previous scene" disabled={!total} onclick={onPreviousScene}><Icon name="skip-back" /></button>{/if}
-    {#if onPreviousBeat}<button type="button" aria-label="Previous beat" title="Previous beat" disabled={!total} onclick={onPreviousBeat}><Icon name="rewind" /></button>{/if}
-    <button
-      class="player__play"
-      type="button"
-      aria-label={playing ? 'Pause' : 'Play'}
-      onclick={() => onTogglePlay?.()}>
-      <Icon name={playing ? 'pause' : 'play'} weight="fill" />
-    </button>
+  <!-- Drawn only with something in it: playback, a pane toggle or the host's tools (#110, D-11 amended).
+       The scene label names what is playing, so it goes when nothing can play. -->
+  {#if playable || panes.length || tools}
+    <div class="player__transport" role="group" aria-label="Playback controls">
+      {#if panes.some((p) => p.at === 'start')}{@render paneToggles(panes.filter((p) => p.at === 'start'))}{/if}
+      <!-- Nothing to play: no playback controls, timecode or zoom; the row keeps the host's pane
+           toggles and tools (#110, D-11). -->
+      {#if playable}
+        <button type="button" class="player__edge" aria-label="Go to beginning" title="Go to beginning (Home)" disabled={!total} onclick={() => onSeek?.(0)}><Icon name="caret-line-left" /></button>
+        {#if onPreviousScene}<button type="button" aria-label="Previous scene" title="Previous scene" disabled={!total} onclick={onPreviousScene}><Icon name="skip-back" /></button>{/if}
+        {#if onPreviousBeat}<button type="button" aria-label="Previous beat" title="Previous beat" disabled={!total} onclick={onPreviousBeat}><Icon name="rewind" /></button>{/if}
+        <button
+          class="player__play"
+          type="button"
+          aria-label={playing ? 'Pause' : 'Play'}
+          onclick={() => onTogglePlay?.()}>
+          <Icon name={playing ? 'pause' : 'play'} weight="fill" />
+        </button>
 
-    {#if onStop}<button type="button" class="player__edge" aria-label="Stop" title="Stop" onclick={onStop}><Icon name="stop" /></button>{/if}
-    {#if onNextBeat}<button type="button" aria-label="Next beat" title="Next beat" disabled={!total} onclick={onNextBeat}><Icon name="fast-forward" /></button>{/if}
-    {#if onNextScene}<button type="button" aria-label="Next scene" title="Next scene" disabled={!total} onclick={onNextScene}><Icon name="skip-forward" /></button>{/if}
-    <button type="button" class="player__edge" aria-label="Go to end" title="Go to end (End)" disabled={!total} onclick={() => onSeek?.(total)}><Icon name="caret-line-right" /></button>
-    <span class="player__timecode">{formatTimecode(clamped)}{#if totalPrinted !== null}{` / ${formatTimecode(totalPrinted)}`}{/if}</span>
+        {#if onStop}<button type="button" class="player__edge" aria-label="Stop" title="Stop" onclick={onStop}><Icon name="stop" /></button>{/if}
+        {#if onNextBeat}<button type="button" aria-label="Next beat" title="Next beat" disabled={!total} onclick={onNextBeat}><Icon name="fast-forward" /></button>{/if}
+        {#if onNextScene}<button type="button" aria-label="Next scene" title="Next scene" disabled={!total} onclick={onNextScene}><Icon name="skip-forward" /></button>{/if}
+        <button type="button" class="player__edge" aria-label="Go to end" title="Go to end (End)" disabled={!total} onclick={() => onSeek?.(total)}><Icon name="caret-line-right" /></button>
+        <span class="player__timecode">{formatTimecode(clamped)}{#if totalPrinted !== null}{` / ${formatTimecode(totalPrinted)}`}{/if}</span>
 
-    <label class="player__zoom">
-      <span class="player__zoom-label">Zoom</span>
-      <input
-        type="range"
-        min={minScale}
-        max={maxScale}
-        step="1"
-        value={scale}
-        aria-label="Timeline zoom, pixels per second"
-        oninput={(e) => onScaleChange?.(Number(e.currentTarget.value))} />
-    </label>
+        <label class="player__zoom">
+          <span class="player__zoom-label">Zoom</span>
+          <input
+            type="range"
+            min={minScale}
+            max={maxScale}
+            step="1"
+            value={scale}
+            aria-label="Timeline zoom, pixels per second"
+            oninput={(e) => onScaleChange?.(Number(e.currentTarget.value))} />
+        </label>
+      {/if}
 
-    {#if tools}<div class="player__tools" role="toolbar" aria-label="Selected item tools">{@render tools()}</div>{:else if showContext}<span class="player__context">{shownSegment?.label ?? ''}</span>{/if}
-    {#if panes.some((p) => p.at !== 'start')}{@render paneToggles(panes.filter((p) => p.at !== 'start'), true)}{/if}
-  </div>
+      {#if tools}<div class="player__tools" role="toolbar" aria-label="Selected item tools">{@render tools()}</div>{:else if showContext && playable}<span class="player__context">{shownSegment?.label ?? ''}</span>{/if}
+      {#if panes.some((p) => p.at !== 'start')}{@render paneToggles(panes.filter((p) => p.at !== 'start'), true)}{/if}
+    </div>
+  {/if}
 
   <!-- THE LOUD CHANNEL, and it is ordered FIRST deliberately. In the unreadable state
        `total` is 0, so a `{#if total === 0}` branch placed above this would tell the
@@ -1101,6 +1109,15 @@
   .player__panel-text--muted,
   .player__empty {
     color: var(--text-secondary);
+  }
+
+  /* With nothing to play, either line is the player's only text (#110, D-11 as amended). Both take
+     the inset at which the playable row's first control, Go to beginning, draws its icon: its 1px
+     border plus its 5px padding (`.player__transport > button:not(.player__play)`). Neither is a
+     token, so the sum is written here. */
+  .player__empty,
+  .player__unreadable {
+    padding-inline: 6px;
   }
 
   /* The loud channel. Danger, because a composition this build cannot decode is a

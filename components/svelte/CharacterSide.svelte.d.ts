@@ -97,7 +97,7 @@ declare const CharacterSide: import("svelte").Component<{
      */
     aliasBusy?: boolean;
     /**
-     * Reports an alias to add.
+     * Reports an alias to add. Without it no add field is drawn: Engine serves no alias write.
      */
     onAddAlias?: (alias: string) => void;
     /**
@@ -247,7 +247,7 @@ type Props = {
      */
     aliasBusy?: boolean;
     /**
-     * Reports an alias to add.
+     * Reports an alias to add. Without it no add field is drawn: Engine serves no alias write.
      */
     onAddAlias?: (alias: string) => void;
     /**

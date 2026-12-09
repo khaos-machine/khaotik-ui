@@ -51,7 +51,7 @@
    * @property {readonly { id: string, name: string }[]} [characters] The story's characters: where stranded mentions can be moved.
    * @property {Stranded | null} [stranded] Mentions left bound through a removed alias.
    * @property {boolean} [aliasBusy] An alias change is being written.
-   * @property {(alias: string) => void} [onAddAlias] Reports an alias to add.
+   * @property {(alias: string) => void} [onAddAlias] Reports an alias to add. Without it no add field is drawn: Engine serves no alias write.
    * @property {(alias: string, origin: 'authored' | 'introduced') => boolean | void | Promise<boolean | void>} [onRemoveAlias] Reports an alias to remove or reject.
    * @property {(mentionIds: string[], to: BindTarget, destinationName: string) => void | Promise<void>} [onMoveMentions] Reports a move of stranded mentions.
    * @property {() => void} [onLeaveMentions] Reports leaving stranded mentions.
@@ -190,14 +190,20 @@
   {#if groups && named}
     <!-- The count is the length of Engine's own aliases list, unfiltered (frame decision 5). -->
     <InspectorSection title="Aliases" count={aliasCount} uiId="story.inspector.aliases">
-      <TokenField
-        tokens={[...groups.introduced, ...groups.authored]}
-        label="Aliases"
-        placeholder="Add an alias"
-        onadd={onAddAlias}
-        onremove={removeAlias}
-        uiId="story.inspector.alias" />
-      {#if groups.other.length}<TokenField tokens={groups.other} label="Also matched" readonly />{/if}
+      <!-- Engine serves no alias write, so the add field is the host's: drawn only with `onAddAlias` (#112, D-12).
+           Its own tokens, `aliasGroups`' authored and introduced, are always empty for `named`, so without
+           the handler there is nothing for a read-only field to show (D-12 as amended). -->
+      {#if onAddAlias}
+        <TokenField
+          tokens={[...groups.introduced, ...groups.authored]}
+          label="Aliases"
+          placeholder="Add an alias"
+          onadd={onAddAlias}
+          onremove={removeAlias}
+          uiId="story.inspector.alias" />
+      {/if}
+      <!-- Engine's aliases as sent, in its order, the character's own name included, so the tokens agree with the count (#112, D-12). -->
+      {#if named.aliases.length}<TokenField tokens={named.aliases} label="Also matched" readonly />{/if}
       {#if stranded?.characterId === character.id}
         <!-- Mentions left bound through a removed alias: the move flow. -->
         <CharacterAliases

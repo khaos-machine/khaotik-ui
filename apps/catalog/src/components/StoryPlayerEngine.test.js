@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
+import { createRawSnippet } from 'svelte'
 import { render, cleanup, screen, within, fireEvent } from '@testing-library/svelte'
 import StoryPlayer from '@khaos-machine/khaotik-ui/components/svelte/StoryPlayer.svelte'
 import Player from '@khaos-machine/khaotik-ui/components/svelte/Player.svelte'
@@ -353,6 +354,88 @@ describe('nothing to play (step 5, P4)', () => {
   it('a host that passes no composition gets nothing drawn', () => {
     const { container } = render(StoryPlayer, { props: {} })
     expect(container.textContent.trim()).toBe('')
+  })
+
+  // #110, D-11: with nothing to play, the playback controls are not drawn; the row stays, because
+  // it also holds the host's pane toggles and tools. The panes and tools are a host's, illustrative.
+  describe('the transport row with nothing to play (#110, D-11)', () => {
+    const panes = [
+      { id: 'scenes', label: 'Scenes', icon: 'list-numbers', shown: true, at: /** @type {const} */ ('start') },
+      { id: 'inspector', label: 'Inspector', icon: 'sidebar-simple', shown: false },
+    ]
+    const tools = createRawSnippet(() => ({ render: () => '<button type="button">Split selected shot</button>' }))
+    const handlers = {
+      onTogglePlay: () => {}, onSeek: () => {}, onStop: () => {}, onScaleChange: () => {},
+      onPreviousScene: () => {}, onNextScene: () => {}, onPreviousBeat: () => {}, onNextBeat: () => {},
+    }
+    const PLAYBACK = ['Go to beginning', 'Previous scene', 'Previous beat', 'Play', 'Pause', 'Stop', 'Next beat', 'Next scene', 'Go to end', 'Timeline zoom, pixels per second']
+    /** The playback controls drawn, by accessible name. */
+    const playback = () => PLAYBACK.filter((name) => screen.queryByRole(name.startsWith('Timeline') ? 'slider' : 'button', { name }))
+
+    it('the captured, untimed composition draws no playback control, timecode or zoom, and keeps the toggles and tools', () => {
+      const { container } = render(StoryPlayer, {
+        props: { segments: item.segments, characters: item.characters, sceneEvents, durationMs: row.durationMs, currentTime: 0, panes, tools, ...handlers },
+      })
+      expect(screen.getByText(NOTHING)).toBeInTheDocument()
+      expect(playback()).toEqual([])
+      expect(container.querySelector('.player__timecode')).toBeNull()
+      expect(container.querySelector('.player__zoom')).toBeNull()
+      expect(container.textContent).not.toContain('0:00 / 0:00')
+      expect(container.textContent).not.toContain('Zoom')
+      const transport = screen.getByRole('group', { name: 'Playback controls' })
+      for (const p of panes) expect(within(transport).getByRole('button', { name: p.label })).toHaveAttribute('aria-pressed', String(p.shown))
+      expect(within(transport).getByRole('toolbar', { name: 'Selected item tools' })).toContainElement(screen.getByRole('button', { name: 'Split selected shot' }))
+    })
+
+    it('an unreadable composition draws no playback control either, and keeps the toggles', () => {
+      const { container } = render(StoryPlayer, {
+        props: { segments: [{ kind: 'scene', sceneId: 'scn_1', index: 0, heading: 'EXT. STREET', duration: 32, events: [] }], panes, ...handlers },
+      })
+      expect(container.textContent).toMatch(/could not be read/i)
+      expect(playback()).toEqual([])
+      expect(container.querySelector('.player__timecode')).toBeNull()
+      for (const p of panes) expect(screen.getByRole('button', { name: p.label })).toBeInTheDocument()
+    })
+
+    it('a playable composition draws every control as before', () => {
+      const { container } = render(StoryPlayer, { props: { segments: timedComposition.segments, durationMs: timedCompositionDurationMs, currentTime: 0, panes, tools, ...handlers } })
+      expect(screen.queryByText(NOTHING)).toBeNull()
+      expect(playback()).toEqual(PLAYBACK.filter((n) => n !== 'Pause'))
+      expect(container.querySelector('.player__timecode')?.textContent).toBe(`0:00 / ${at(timedCompositionDurationMs / 1000)}`)
+      expect(screen.getByText('Zoom')).toBeInTheDocument()
+      for (const p of panes) expect(screen.getByRole('button', { name: p.label })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Split selected shot' })).toBeInTheDocument()
+    })
+
+    // D-11 amended: the row is drawn only when it has something in it; the scene label only names
+    // what is playing, so it goes when nothing can play.
+    it('draws no Playback controls group with nothing to play, no panes and no tools', () => {
+      const { container } = render(StoryPlayer, { props: { segments: item.segments, characters: item.characters, sceneEvents, ...handlers } })
+      expect(screen.getByText(NOTHING)).toBeInTheDocument()
+      expect(screen.queryByRole('group', { name: 'Playback controls' })).toBeNull()
+      expect(container.querySelector('.player__transport')).toBeNull()
+      expect(container.querySelector('.player__context')).toBeNull()
+    })
+
+    it('holds only the pane toggle with nothing to play and one pane', () => {
+      const { container } = render(StoryPlayer, { props: { segments: item.segments, panes: [panes[1]], ...handlers } })
+      const transport = screen.getByRole('group', { name: 'Playback controls' })
+      expect(within(transport).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([panes[1]?.label])
+      expect(transport.textContent?.trim()).toBe('')
+      expect(container.querySelector('.player__context')).toBeNull()
+    })
+
+    it("holds only the host's tools with nothing to play and no panes", () => {
+      render(StoryPlayer, { props: { segments: item.segments, tools, ...handlers } })
+      const transport = screen.getByRole('group', { name: 'Playback controls' })
+      expect(within(transport).getAllByRole('button').map((b) => b.textContent)).toEqual(['Split selected shot'])
+    })
+
+    it('draws the row and the scene label for a playable composition with no panes and no tools', () => {
+      const { container } = render(StoryPlayer, { props: { segments: timedComposition.segments, currentTime: 0, ...handlers } })
+      expect(screen.getByRole('group', { name: 'Playback controls' })).toBeInTheDocument()
+      expect(container.querySelector('.player__context')).not.toBeNull()
+    })
   })
 })
 

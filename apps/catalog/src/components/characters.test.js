@@ -632,4 +632,80 @@ describe('CharacterSide', () => {
       expect(screen.getByLabelText('Host count')).toHaveTextContent('0')
     })
   })
+
+  // #112, D-12 as amended: Engine serves no alias write, so the add field is drawn only for a host that
+  // passes `onAddAlias`. Remove stays as it was: every Engine alias is a read-only matched name (D107),
+  // and `onRemoveAlias` alone changes nothing visible. The tokens are Engine's `aliases` exactly as
+  // sent, in its order, so they always agree with the count.
+  describe('the aliases', () => {
+    const engineMadison = /** @type {(typeof characterItems)[number]} */ (characterItems.find((c) => c.name === 'MADISON'))
+    const engineJason = /** @type {(typeof characterItems)[number]} */ (characterItems.find((c) => c.name === 'JASON'))
+    const section = () => /** @type {HTMLElement} */ (document.querySelector('[data-ui-id="story.inspector.aliases"]'))
+    /** Every alias token drawn in the Aliases section, in order. */
+    const tokens = () => [...section().querySelectorAll('.tokens__token')].map((t) => t.textContent?.replace('×', ''))
+    const count = () => section().querySelector('.section__count')?.textContent
+
+    /** The token fields drawn in the Aliases section, by label. */
+    const fields = () => [...section().querySelectorAll('.tokens')].map((g) => g.getAttribute('aria-label'))
+
+    // D-12 as amended: an Engine-only host sees no empty, labelled field. The add field's own
+    // tokens are always empty here (the item is read as `{id, name, aliases}`, D107), so without
+    // `onAddAlias` the section holds "Also matched" alone.
+    it("draws no add field without onAddAlias: the section holds Engine's aliases under Also matched alone", () => {
+      expect(engineMadison.aliases.length).toBeGreaterThan(0)
+      render(CharacterSide, { props: { character: engineMadison } })
+      expect(screen.queryByRole('textbox', { name: 'Add to aliases' })).toBeNull()
+      expect(screen.queryByPlaceholderText('Add an alias')).toBeNull()
+      expect(fields()).toEqual(['Also matched'])
+      expect(tokens()).toEqual(engineMadison.aliases)
+    })
+
+    it('draws the add field for a host that passes onAddAlias, and reports an added alias', async () => {
+      const onAddAlias = vi.fn()
+      render(CharacterSide, { props: { character: engineMadison, onAddAlias } })
+      expect(fields()).toEqual(['Aliases', 'Also matched'])
+      const input = screen.getByRole('textbox', { name: 'Add to aliases' })
+      expect(input).toHaveAttribute('placeholder', 'Add an alias')
+      await fireEvent.input(input, { target: { value: 'Mads' } })
+      await fireEvent.keyDown(input, { key: 'Enter' })
+      expect(onAddAlias).toHaveBeenCalledWith('Mads')
+      expect(tokens()).toEqual(engineMadison.aliases)
+    })
+
+    // D-12 as amended, AC3: `onRemoveAlias` alone changes nothing visible, and with `onAddAlias` the
+    // add field is unchanged by it. Remove stays as it was: every Engine alias is a matched name.
+    it('draws the same with onRemoveAlias as without it, with or without onAddAlias', () => {
+      const html = (/** @type {Record<string, unknown>} */ props) => {
+        const { container, unmount } = render(CharacterSide, { props: { character: engineMadison, ...props } })
+        // Each InspectorSection mints its own `c<n>` id per render; the ids are not what is compared.
+        const out = container.innerHTML.replace(/\bc\d+-/g, 'c-')
+        unmount()
+        return out
+      }
+      const onAddAlias = () => {}
+      expect(html({ onRemoveAlias: () => true })).toBe(html({}))
+      expect(html({ onAddAlias, onRemoveAlias: () => true })).toBe(html({ onAddAlias }))
+    })
+
+    // ILLUSTRATIVE (D62, as D74 widened it): none of the 27 captured items lists its own name, so
+    // Madison's captured item with its name put first among its aliases. It is a token like any other.
+    it("shows the aliases as sent, the character's own name included, as many tokens as the count", () => {
+      const aliases = [engineMadison.name, ...engineMadison.aliases]
+      render(CharacterSide, { props: { character: { ...engineMadison, aliases } } })
+      expect(tokens()).toEqual(aliases)
+      expect(count()).toBe(String(aliases.length))
+      expect(tokens()).toHaveLength(Number(count()))
+    })
+
+    // D-12 as amended, no empty field: with no `onAddAlias` and no aliases, neither field is drawn.
+    it('draws no field and no tokens for a character Engine lists no aliases for, without onAddAlias', () => {
+      expect(engineJason.aliases).toEqual([])
+      render(CharacterSide, { props: { character: engineJason } })
+      expect(fields()).toEqual([])
+      expect(screen.queryByRole('group', { name: 'Also matched' })).toBeNull()
+      expect(screen.queryByRole('group', { name: 'Aliases' })).toBeNull()
+      expect(tokens()).toEqual([])
+      expect(count()).toBe('0')
+    })
+  })
 })
