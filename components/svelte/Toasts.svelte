@@ -8,6 +8,7 @@
   // A pointer over the stack, or the focus inside it, holds every timer, so a
   // toast cannot vanish while someone is reading or reaching for it.
 
+  import { Portal } from '@ark-ui/svelte/portal'
   import OutcomeBanner from './OutcomeBanner.svelte'
 
   /**
@@ -43,20 +44,22 @@
   }
 </script>
 
-<section
-  class="ui-toasts"
-  aria-label={label}
-  onpointerenter={() => (hovered = true)}
-  onpointerleave={() => (hovered = false)}
-  onfocusin={() => (focused = true)}
-  onfocusout={(e) => (focused = e.currentTarget.contains(/** @type {Node | null} */ (e.relatedTarget)))}
->
-  {#each toasts as toast (toast.id)}
-    <div class="ui-toasts__toast" {@attach expires(toast)}>
-      <OutcomeBanner tone={toast.tone} title={toast.title} detail={toast.detail} onDismiss={() => ondismiss?.(toast.id)} />
-    </div>
-  {/each}
-</section>
+<Portal>
+  <section
+    class="ui-toasts"
+    aria-label={label}
+    onpointerenter={() => (hovered = true)}
+    onpointerleave={() => (hovered = false)}
+    onfocusin={() => (focused = true)}
+    onfocusout={(e) => (focused = e.currentTarget.contains(/** @type {Node | null} */ (e.relatedTarget)))}
+  >
+    {#each toasts as toast (toast.id)}
+      <div class="ui-toasts__toast" {@attach expires(toast)}>
+        <OutcomeBanner tone={toast.tone} title={toast.title} detail={toast.detail} onDismiss={() => ondismiss?.(toast.id)} />
+      </div>
+    {/each}
+  </section>
+</Portal>
 
 <style>
   /* Out of the flow, so nothing under it moves. Only the toasts take the pointer. */
