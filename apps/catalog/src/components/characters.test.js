@@ -356,12 +356,12 @@ describe('CharacterTable', () => {
       expect(found(container, secondRow?.id ?? '')).toBe('From the script')
     })
 
-    it('reads "Added in review" for a person Row, and is blank for a Row with no origin', () => {
+    it('reads "Added" for a person Row, and is blank for a Row with no origin', () => {
       // ILLUSTRATIVE (D62, as D74 widened it): captured Rows, one with `origin: 'person'` and one
       // with its `origin` removed. Every captured Row is `parsed`.
       const { origin: _origin, ...unsent } = /** @type {NonNullable<typeof thirdRow>} */ (thirdRow)
       const { container } = renderTable({ characters: [{ ...madisonRow, origin: 'person' }, unsent] })
-      expect(found(container, madisonRow?.id ?? '')).toBe('Added in review')
+      expect(found(container, madisonRow?.id ?? '')).toBe('Added')
       expect(found(container, unsent.id)).toBe('')
     })
 
@@ -468,8 +468,8 @@ describe('CharacterSide', () => {
     })
   })
 
-  // #125: the Name row's source says who found the character, in Alpine's words.
-  it('says a captured item\'s origin as "From the script", and a person\'s as "Added in review"', () => {
+  // #125, #143: the Name row's source says who found the character, in Alpine's words.
+  it('says a captured item\'s origin as "From the script", and a person\'s as "Added"', () => {
     const engineMadison = /** @type {(typeof characterItems)[number]} */ (characterItems.find((c) => c.name === 'MADISON'))
     const name = () => within(screen.getByRole('group', { name: 'Name' }))
     const { unmount } = render(CharacterSide, { props: { character: engineMadison } })
@@ -477,7 +477,7 @@ describe('CharacterSide', () => {
     unmount()
     // ILLUSTRATIVE (D62, as D74 widened it): Madison's captured item with `origin: 'person'`.
     render(CharacterSide, { props: { character: { ...engineMadison, origin: 'person' } } })
-    expect(name().getByText('Added in review')).toBeInTheDocument()
+    expect(name().getByText('Added')).toBeInTheDocument()
   })
 
   it('offers Lock… on its own unlocked cast voice, and reports it', async () => {

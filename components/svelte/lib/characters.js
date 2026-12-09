@@ -103,10 +103,11 @@ export function characterIdentity(c) {
 }
 
 /** @type {Record<string, string>} */
-const ORIGIN_LABELS = { parsed: 'From the script', person: 'Added in review' }
+const ORIGIN_LABELS = { parsed: 'From the script', person: 'Added' }
 
 /**
- * Who asserted a name, in words: `parsed` is "From the script", `person` is "Added in review".
+ * Who asserted a name, in words: `parsed` is "From the script"; `person` is "Added", a character
+ * a person added, in review or by hand.
  * Any other value is returned as sent, `toString` included, since the lookup reads own keys only;
  * absent is ''.
  * @param {string | undefined} origin

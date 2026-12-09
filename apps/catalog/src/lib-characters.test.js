@@ -188,11 +188,12 @@ describe("the Identity rows take Engine's item", () => {
 })
 
 describe('originLabel', () => {
-  // #125: Alpine's words. Any other value is shown as sent, including a name Object.prototype
-  // holds (`toString`), so the lookup is own-key only.
+  // #125, #143: Alpine's words. `person` is "Added": a person added the character, in review or
+  // by hand. Any other value is shown as sent, including a name Object.prototype holds
+  // (`toString`), so the lookup is own-key only.
   it.each([
     ['parsed', 'From the script'],
-    ['person', 'Added in review'],
+    ['person', 'Added'],
     ['other', 'other'],
     ['toString', 'toString'],
     [undefined, ''],

@@ -20,6 +20,16 @@ current pin.
 
 ## [Unreleased]
 
+## [0.210.0] — 2026-12-09
+
+### Changed
+
+- **`originLabel` says origin `person` as "Added"** (#143, D116), where it said "Added in review". A character a person
+  adds by hand will also be `person` once Khaos Engine serves hand mint, and the Row and the item do not say which way it
+  was added, so "Added" is the word that is true of both. `parsed` is still "From the script", any other value is shown
+  as sent, and absent is blank. The word shows in `CharacterTable`'s Found column and in `CharacterSide`'s and
+  `IdentitySide`'s Name row.
+
 ## [0.209.0] — 2026-12-09
 
 ### Changed
