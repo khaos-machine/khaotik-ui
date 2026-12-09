@@ -24,7 +24,7 @@
   /** @typedef {'lines' | 'scenes' | 'analysis' | 'images' | 'recordings'} CharacterView */
 
   /**
-   * A scene as Khaos Engine lists it (`SceneRef`, Engine 0.11.1).
+   * A scene as Khaos Engine lists it (`SceneRef`, Engine 0.11.2).
    * @typedef {import('./lib/characters.js').SceneRef} SceneSummary
    */
 
@@ -58,7 +58,7 @@
 
   /**
    * @typedef {Object} Props
-   * @property {CharacterItem | null} [character] The selected character: Khaos Engine's item (`GET /v0/stories/{id}/characters/{characterId}`, Engine 0.11.1), whose `scenes` the Scenes view lists; null when none is selected.
+   * @property {CharacterItem | null} [character] The selected character: Khaos Engine's item (`GET /v0/stories/{id}/characters/{characterId}`, Engine 0.11.2), whose `scenes` the Scenes view lists; null when none is selected.
    * @property {readonly SceneSummary[]} [scenes] The story's scenes, for the mention lines' headings.
    * @property {DialoguesRead} [dialogues] The character's lines. Without it no Lines view is offered.
    * @property {string} [selectedLine] The selected line's element id.

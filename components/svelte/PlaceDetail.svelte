@@ -31,7 +31,7 @@
 
   /**
    * @typedef {Object} Props
-   * @property {PlaceItem | null} [place] The selected place: Khaos Engine's location item (`GET /v0/stories/{id}/locations/{id}`, Engine 0.11.1), as sent; null when none is selected. Its `graph_context` is passed as the detail read's `graphContext`.
+   * @property {PlaceItem | null} [place] The selected place: Khaos Engine's location item (`GET /v0/stories/{id}/locations/{id}`, Engine 0.11.2), as sent; null when none is selected. Its `graph_context` is passed as the detail read's `graphContext`.
    * @property {PlaceDetailRead} [detail] The place's detail read, which carries its analysis, its `madeBy` and its graph context.
    * @property {{ state: string, reasons: readonly string[], details: readonly string[] } | undefined} [standing] The engine's standing for the place's analysis.
    * @property {{ kind: 'loading' } | { kind: 'failed', message: string } | { kind: 'loaded', read: import('./lib/places.js').HeadingLocations }} [headings] The project's headings read. Without it there is no Headings view: Khaos Engine serves no heading decisions.
