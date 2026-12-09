@@ -4,6 +4,10 @@
   // through the host's dialogue inspector passed as the `dialogue` snippet. The narrator's row
   // shows the narrator's casting. Every change is reported. Moved from Khaos App (catalog
   // app-coverage plan, T2).
+  //
+  // It draws Khaos Engine's character item. Casting and the headshot are drawn only for a host
+  // that offers them, since Engine serves no voices or portraits (OQ-D, "Web features too"), and
+  // Mentions only for a host that reads them, since Engine serves no mention groups (R02).
   import AudioPlayback from './AudioPlayback.svelte'
   import BarChart from './BarChart.svelte'
   import VoiceBrief from './VoiceBrief.svelte'
@@ -17,16 +21,16 @@
   import Sheet from './Sheet.svelte'
   import TokenField from './TokenField.svelte'
   import { aliasGroups } from './lib/character-aliases.js'
-  import { NARRATOR, characterIdentity, coAppearanceBars, voiceChoices } from './lib/characters.js'
+  import { NARRATOR, characterIdentity, coAppearanceBars, originLabel, voiceChoices } from './lib/characters.js'
 
-  /** @typedef {import('./lib/characters.js').CharacterRecord} CharacterRecord */
+  /** @typedef {import('./lib/characters.js').CharacterItem} CharacterItem */
   /** @typedef {import('./lib/characters.js').CastableVoice} CastableVoice */
   /** @typedef {import('./lib/types.js').Stranded} Stranded */
   /** @typedef {import('./lib/types.js').BindTarget} BindTarget */
 
   /**
    * @typedef {Object} Props
-   * @property {CharacterRecord | null} [character] The selected character's row, or null.
+   * @property {CharacterItem | null} [character] The selected character: Khaos Engine's item (`GET /v0/stories/{id}/characters/{characterId}`, Engine 0.11.1), or null.
    * @property {boolean} [narrator] The narrator's row is selected.
    * @property {import('svelte').Snippet | undefined} [dialogue] The host's dialogue inspector, rendered in place of everything else while a line is selected; undefined while none is.
    * @property {string} [portrait] The character's resolved headshot URL.
@@ -50,10 +54,10 @@
    * @property {(mentionIds: string[], to: BindTarget, destinationName: string) => void | Promise<void>} [onMoveMentions] Reports a move of stranded mentions.
    * @property {() => void} [onLeaveMentions] Reports leaving stranded mentions.
    * @property {(sceneId: string) => number | null} [sceneNumber] A scene's 1-based number, or null.
-   * @property {import('./lib/types.js').MentionsRead} [mentions] The character's mention wordings.
+   * @property {import('./lib/types.js').MentionsRead} [mentions] The character's mention wordings. Without it no Mentions section is drawn.
    * @property {string | null} [selectedMention] The chosen wording.
    * @property {(wording: string | null) => void} [onSelectMention] Reports a chosen wording, or null.
-   * @property {Record<string, unknown> | null} [graphContext] The character's detail's `graph_context`, for Appears with.
+   * @property {Record<string, unknown> | null} [graphContext] The character item's `graph_context`, for Appears with.
    * @property {boolean} [deletable] Offers Delete….
    * @property {boolean} [deleteBusy] A deletion is being written.
    * @property {string} [restoreNote] Appended to the deletion's confirmation: how it can be undone.
@@ -86,7 +90,7 @@
     onMoveMentions = undefined,
     onLeaveMentions = undefined,
     sceneNumber = () => null,
-    mentions = { kind: 'loading' },
+    mentions = undefined,
     selectedMention = null,
     onSelectMention = undefined,
     graphContext = null,
@@ -99,7 +103,13 @@
   let deleting = $state(false)
 
   const choices = $derived(voiceChoices(narrator ? 'Narrator' : (character?.name ?? 'Narrator'), castable))
-  const groups = $derived(character ? aliasGroups(character) : null)
+  // Engine sends one `aliases` list and does not say who asserted each name, so none is read as
+  // authored or introduced: every alias is one Engine matched.
+  const named = $derived(character ? { id: character.id, name: character.name, aliases: character.aliases ?? [] } : null)
+  const groups = $derived(named ? aliasGroups(named) : null)
+  // Casting is a web feature: drawn only when the host offers a voice to pick, designs one, or
+  // passes the cast's state.
+  const casting = $derived(castable.length > 0 || !!onCast || !!onDesignVoice || !!castUnlocked || !!voiceBrief || !!narratorPreview)
   const coBars = $derived(coAppearanceBars(graphContext))
 
   /** @param {string} alias */
@@ -120,6 +130,7 @@
     <PropertyRow label="Reads" value="Every action line" />
   </InspectorSection>
 
+  {#if casting}
   <InspectorSection title="Casting" uiId="story.inspector.casting">
     <PropertyRow label="Voice">
       <Popover label="Voice" value={narratorLabel} items={choices.items} onpick={onCast} disabledReason={castDisabledReason} uiId="story.inspector.narrator-voice" />
@@ -140,13 +151,15 @@
     {#if voiceBrief}<VoiceBrief name="Narrator" read={voiceBrief} />{/if}
     <div class="ui-character-side__actions"><Button variant="secondary" onclick={() => onDesignVoice?.(NARRATOR, 'Narrator')}>Design a voice for Narrator…</Button></div>
   </InspectorSection>
+  {/if}
 {:else if character}
   {#if portrait}<div class="ui-character-side__portrait" aria-label={`${character.name} headshot`}><Portrait src={portrait} name={character.name} identity={character.id} aspect="1 / 1" /></div>{/if}
   <InspectorSection title="Identity" uiId="story.inspector.identity">
-    <PropertyRow label="Name" value={character.name} source={character.origin ?? ''} />
+    <PropertyRow label="Name" value={character.name} source={originLabel(character.origin)} />
     {#each characterIdentity(character) as [label, value] (label)}<PropertyRow {label} {value} />{/each}
   </InspectorSection>
 
+  {#if casting}
   <InspectorSection title="Casting" uiId="story.inspector.casting">
     <PropertyRow label="Voice">
       <Popover
@@ -167,9 +180,10 @@
     {#if voiceBrief}<VoiceBrief name={character.name} read={voiceBrief} />{/if}
     <div class="ui-character-side__actions"><Button variant="secondary" onclick={() => onDesignVoice?.(character.id, character.name)}>Design a voice for {character.name}…</Button></div>
   </InspectorSection>
+  {/if}
 
-  {#if groups}
-    <InspectorSection title="Aliases" count={groups.authored.length + groups.introduced.length} uiId="story.inspector.aliases">
+  {#if groups && named}
+    <InspectorSection title="Aliases" count={groups.other.length} uiId="story.inspector.aliases">
       <TokenField
         tokens={[...groups.introduced, ...groups.authored]}
         label="Aliases"
@@ -181,7 +195,7 @@
       {#if stranded?.characterId === character.id}
         <!-- Mentions left bound through a removed alias: the move flow. -->
         <CharacterAliases
-          {character}
+          character={named}
           {characters}
           {stranded}
           busy={aliasBusy}
@@ -194,7 +208,7 @@
     </InspectorSection>
   {/if}
 
-  <CharacterMentions read={mentions} characterName={character.name} selected={selectedMention} onselect={onSelectMention} />
+  {#if mentions}<CharacterMentions read={mentions} characterName={character.name} selected={selectedMention} onselect={onSelectMention} />{/if}
 
   <InspectorSection title="Appears with" count={coBars.length} uiId="story.inspector.appears">
     <BarChart data={coBars} caption="Scenes shared with each character, as the engine counts them." emptyLabel="The engine measured no scenes shared with another character." />

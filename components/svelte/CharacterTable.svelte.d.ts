@@ -5,7 +5,7 @@ type CharacterTable = {
 };
 declare const CharacterTable: import("svelte").Component<{
     /**
-     * khaosd's character rows.
+     * Khaos Engine's character Rows (`GET /v0/stories/{id}/characters`, `.characters[]`, Engine 0.11.1).
      */
     characters?: readonly import("./lib/characters.js").CharacterRecord[];
     /**
@@ -17,7 +17,7 @@ declare const CharacterTable: import("svelte").Component<{
      */
     narratorCast?: string;
     /**
-     * Each character's voice readiness by id, the narrator's under `@narrator`. A missing one reads as unknown.
+     * Each character's voice readiness by id, the narrator's under `@narrator`. A missing one reads as unknown. Without it no Voice column is drawn.
      */
     readiness?: Readonly<Record<string, {
         state: string;
@@ -34,7 +34,7 @@ declare const CharacterTable: import("svelte").Component<{
      */
     appearance?: Readonly<Record<string, string>> | null;
     /**
-     * Resolved headshot URLs by character id.
+     * Resolved headshot URLs by character id. With neither this nor `appearance`, no headshot is drawn.
      */
     portraits?: Readonly<Record<string, string>>;
     /**
@@ -67,7 +67,7 @@ declare const CharacterTable: import("svelte").Component<{
 }, {}, "">;
 type Props = {
     /**
-     * khaosd's character rows.
+     * Khaos Engine's character Rows (`GET /v0/stories/{id}/characters`, `.characters[]`, Engine 0.11.1).
      */
     characters?: readonly import("./lib/characters.js").CharacterRecord[];
     /**
@@ -79,7 +79,7 @@ type Props = {
      */
     narratorCast?: string;
     /**
-     * Each character's voice readiness by id, the narrator's under `@narrator`. A missing one reads as unknown.
+     * Each character's voice readiness by id, the narrator's under `@narrator`. A missing one reads as unknown. Without it no Voice column is drawn.
      */
     readiness?: Readonly<Record<string, {
         state: string;
@@ -96,7 +96,7 @@ type Props = {
      */
     appearance?: Readonly<Record<string, string>> | null;
     /**
-     * Resolved headshot URLs by character id.
+     * Resolved headshot URLs by character id. With neither this nor `appearance`, no headshot is drawn.
      */
     portraits?: Readonly<Record<string, string>>;
     /**

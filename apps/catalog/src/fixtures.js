@@ -180,6 +180,7 @@ import scenesDestination from './data/scenes-destination.json'
 import engineAnalysis from './data/engine-v0/analysis.json'
 import engineScenes from './data/engine-v0/scenes.json'
 import engineCharacters from './data/engine-v0/characters.json'
+import engineCharacterItems from './data/engine-v0/character-items.json'
 import engineLocations from './data/engine-v0/locations.json'
 import LocationHeadings from '@khaos-machine/khaotik-ui/components/svelte/LocationHeadings.svelte'
 import ObjectDetail from '@khaos-machine/khaotik-ui/components/svelte/ObjectDetail.svelte'
@@ -1075,6 +1076,32 @@ const castReadiness = Object.fromEntries([
 ])
 const characterStandings = Object.fromEntries(stalenessData.characters.map((c) => [c.entity_id, { state: c.state }]))
 const storyScenes = scenesData.map((sc) => ({ id: sc.id, index: sc.number - 1, slugline: sc.slugline }))
+// The Characters table, inspector and detail draw Khaos Engine's characters (B3): the
+// `GET /v0/stories/{id}/characters` Rows (engine-v0/characters.json) and Madison's
+// `GET /v0/stories/{id}/characters/{characterId}` item (engine-v0/character-items.json), her
+// `graph_context` among it. Engine serves no voice, recording, headshot, line list or mention
+// group, so the captured examples show none of them.
+const engineCharacterRows = engineCharacters.characters
+const engineMadisonItem = engineCharacterItems.find((c) => c.name === 'MADISON') ?? null
+// ILLUSTRATIVE (D62, as D74 widened it): khaosd's captured voice readiness, standings and cast
+// (casting.json, staleness.json) put on Engine's Rows, each found by the character's name, which
+// both captures share. Engine serves none of them; a host that reads them from khaosd passes them.
+/** @param {Record<string, unknown>} byKhaosdId */
+const onEngineIds = (byKhaosdId) => {
+  const khaosdId = new Map(charactersDestination.characters.map((c) => [c.name.toUpperCase(), c.id]))
+  return Object.fromEntries([
+    ...(NARRATOR in byKhaosdId ? [[NARRATOR, byKhaosdId[NARRATOR]]] : []),
+    ...engineCharacterRows.flatMap((r) => {
+      const id = khaosdId.get(r.name.toUpperCase())
+      return id && id in byKhaosdId ? [[r.id, byKhaosdId[id]]] : []
+    }),
+  ])
+}
+const engineCastReadiness = onEngineIds(castReadiness)
+const engineCharacterStandings = onEngineIds(characterStandings)
+// The story's scenes as SceneRef (`{id, index, heading}`), for the illustrative mention lines'
+// headings: khaosd's, because the mention lines are khaosd's.
+const mentionScenes = storyScenes.map((sc) => ({ id: sc.id, index: sc.index, heading: sc.slugline }))
 // Madison's analysis is Khaos Engine's (engine-v0/analysis.json, `GET /v0/stories/{id}/analysis`,
 // her `characters[]` entry): the `analysis` and the `madeBy` beside it. Engine's capture holds no
 // standing for a character, so an example labelled as its capture shows none.
@@ -1082,14 +1109,20 @@ const engineMadison = engineAnalysis.characters.find((c) => c.name === 'MADISON'
 // khaosd's captured standing of Madison's analysis (staleness.json): stale, because khaosd's
 // analysis predates its fingerprints. It describes khaosd's analysis, not Engine's.
 const khaosdMadisonStanding = stalenessData.characters.find((c) => c.entity_id === madisonRow?.id)
+// Madison's detail as Engine serves it: her item and her analysis, with its `madeBy`. No
+// standing is passed: Engine's capture holds none.
+const engineMadisonDetail = {
+  character: engineMadisonItem,
+  detail: { kind: 'loaded', analysis: engineMadison?.analysis ?? null, madeBy: engineMadison?.madeBy ?? null },
+}
 // ILLUSTRATIVE (D62, as D74 widened it), and every CharacterDetail example that spreads it: it
-// mixes sources. Engine's: the analysis and `madeBy` (engineMadison). NOT Engine's: the row,
-// the story's scenes, the lines and the recordings, which are khaosd's captures
+// mixes sources. Engine's: the item and the analysis with its `madeBy`. NOT Engine's: the
+// story's scenes, the lines and the recordings, which are khaosd's captures
 // (characters-destination.json, scenes.json, dialogues.json), and the images and portrait, which
-// are the catalog's illustrative figure. No standing is passed: Engine's capture holds none.
+// are the catalog's illustrative figure.
 const madisonDetail = {
-  character: madisonRow,
-  scenes: storyScenes,
+  character: engineMadisonItem,
+  scenes: mentionScenes,
   dialogues: { kind: 'loaded', lines: dialoguesData.filter((l) => l.character === 'Madison') },
   detail: { kind: 'loaded', analysis: engineMadison?.analysis ?? null, madeBy: engineMadison?.madeBy ?? null },
   images: { kind: 'loaded', rows: [{ referenceId: 'ref-front', label: 'Front' }] },
@@ -1101,16 +1134,23 @@ const madisonDetail = {
 // The engine's voice briefs for Madison and the narrator, captured from khaosd (voice-briefs.json).
 const madisonBrief = /** @type {const} */ ({ kind: 'ready', brief: voiceBriefs.madison })
 const narratorBrief = /** @type {const} */ ({ kind: 'ready', brief: voiceBriefs.narrator })
+// Madison's inspector as Engine serves it: her item, and the item's `graph_context` for Appears with.
+const engineMadisonSide = {
+  character: engineMadisonItem,
+  graphContext: engineMadisonItem?.graph_context ?? null,
+  deletable: false,
+}
+// ILLUSTRATIVE (D62, as D74 widened it), and every CharacterSide example that spreads it: Engine's
+// item and `graph_context`, with khaosd's captured cast, castable voices and mentions
+// (casting.json, characters-destination.json) and the catalog's illustrative headshot.
 const madisonSide = {
-  character: madisonRow,
+  ...engineMadisonSide,
   portrait: madisonFigure,
   castable: castableVoices,
   castLabel: madisonCast?.voiceProfileName ?? 'Not cast',
   cast: Boolean(madisonCast),
   characters: charactersDestination.characters,
   mentions: { kind: 'loaded', mentions: madisonMentions },
-  graphContext: charactersDestination.focus.graphContext,
-  deletable: false,
   onCast: () => {}, onDesignVoice: () => {}, onAddAlias: () => {}, onRemoveAlias: () => {}, onSelectMention: () => {},
 }
 const characterPanes = [
@@ -1157,17 +1197,18 @@ const characterPanes = [
     ],
   },
   {
-    // The captured rows, cast (casting.json) and analysis standings (staleness.json). Voice
-    // readiness needs the voices' lock state, which has no capture: a cast voice reads as ready
-    // there, illustratively. Madison's headshot is the illustrative figure (D62).
+    // Engine's captured Rows (engine-v0/characters.json). The voice and appearance example is
+    // illustrative: khaosd's cast (casting.json) and standings (staleness.json) on Engine's Rows by
+    // name (onEngineIds). Voice readiness needs the voices' lock state, which has no capture: a
+    // cast voice reads as ready there. Madison's headshot is the illustrative figure (D62).
     id: 'character-table', name: 'CharacterTable', kind: 'component', section: 'screens', group: 'characters', component: CharacterTable,
     examples: [
-      { label: 'Cast and standings (captured)', props: { characters: charactersDestination.characters, castings: castingData, narratorCast: 'Not set', readiness: castReadiness, standings: characterStandings, onselect: () => {} } },
-      { label: 'Selected, with appearance (illustrative)', props: {
-        characters: charactersDestination.characters, castings: castingData, narratorCast: 'Not set', readiness: castReadiness, standings: characterStandings,
-        appearance: { [madisonRow?.id ?? '']: 'portrait' }, portraits: { [madisonRow?.id ?? '']: madisonFigure }, selected: madisonRow?.id ?? '', onselect: () => {},
+      { label: 'Engine capture', props: { characters: engineCharacterRows, onselect: () => {} } },
+      { label: 'Cast, standings and appearance, selected (illustrative)', props: {
+        characters: engineCharacterRows, castings: castingData, narratorCast: 'Not set', readiness: engineCastReadiness, standings: engineCharacterStandings,
+        appearance: { [engineMadisonItem?.id ?? '']: 'portrait' }, portraits: { [engineMadisonItem?.id ?? '']: madisonFigure }, selected: engineMadisonItem?.id ?? '', onselect: () => {},
       } },
-      { label: 'Reading the cast', props: { characters: charactersDestination.characters, castings: null } },
+      { label: 'Reading the cast', props: { characters: engineCharacterRows, castings: null } },
       { label: 'Empty', props: { characters: [], castings: [] } },
       { label: 'Reading', props: { characters: [], castings: [], status: { kind: 'loading' } } },
       // khaos-app: a failed story read (ATLAS_READ_FAILED on Brick & Steel) once read as an empty story. The message is illustrative.
@@ -1175,19 +1216,20 @@ const characterPanes = [
     ],
   },
   {
-    // Madison's captured lines (dialogues.json), scenes, recordings and mention lines, khaosd's,
-    // and Engine's analysis of her: see madisonDetail, which says what is whose. Images have no
-    // capture: the illustrative figure stands in (D62).
+    // Madison's item and analysis, Engine's; the illustrative examples add khaosd's captured lines
+    // (dialogues.json), recordings and mention lines: see madisonDetail, which says what is whose.
+    // Images have no capture: the illustrative figure stands in (D62).
     id: 'character-detail', name: 'CharacterDetail', kind: 'component', section: 'screens', group: 'characters', component: CharacterDetail,
     examples: [
-      { label: 'Madison (illustrative: Engine analysis, khaosd row and lines)', props: { ...madisonDetail, onSelectLine: () => {}, onview: () => {} } },
+      { label: 'MADISON (Engine capture)', props: { ...engineMadisonDetail, onview: () => {} } },
+      { label: 'Madison with lines, images and recordings (illustrative: khaosd lines)', props: { ...madisonDetail, onSelectLine: () => {}, onview: () => {} } },
       // ILLUSTRATIVE, as madisonDetail is, and the standing is NOT Engine's either: it is khaosd's
       // captured standing of Madison (staleness.json), stale for khaosd's analysis. Engine's
       // capture holds no character standing, so no stale state can be drawn from it.
       { label: 'Stale (illustrative: khaosd standing)', props: { ...madisonDetail, standing: khaosdMadisonStanding } },
       { label: 'Mention chosen (illustrative)', props: { ...madisonDetail, mention: madisonMentions[0] ?? null, onClearMention: () => {} } },
       { label: 'Reading the lines (illustrative)', props: { ...madisonDetail, dialogues: { kind: 'loading' } } },
-      { label: 'Not analysed yet', props: { ...madisonDetail, detail: { kind: 'idle' } } },
+      { label: 'Not analysed yet', props: { ...engineMadisonDetail, detail: { kind: 'idle' } } },
       { label: 'Empty', props: { character: null } },
     ],
   },
@@ -1206,20 +1248,22 @@ const characterPanes = [
     ],
   },
   {
-    // Madison's captured row, cast, mentions and co-appearances. The castable voices are the
-    // project's cast voices (casting.json); the line selected is DialogueInspector's fixture.
+    // Madison's Engine item and its co-appearances (engine-v0/character-items.json); the
+    // illustrative examples add khaosd's cast and mentions: see madisonSide. The castable voices
+    // are the project's cast voices (casting.json); the line selected is DialogueInspector's fixture.
     id: 'character-side', name: 'CharacterSide', kind: 'component', section: 'screens', group: 'characters', component: CharacterSide,
     examples: [
-      { label: 'Madison (captured)', props: { ...madisonSide } },
+      { label: 'MADISON (Engine capture)', props: { ...engineMadisonSide } },
+      { label: 'Madison with cast, mentions and headshot (illustrative)', props: { ...madisonSide } },
       { label: 'Voice not locked (illustrative)', props: { ...madisonSide, castUnlocked: { name: madisonCast?.voiceProfileName ?? 'Madison', profileId: madisonCast?.voiceProfileId ?? '' } } },
       { label: 'Narrator', props: { narrator: true, castable: castableVoices, narratorLabel: 'Not set', onCast: () => {}, onDesignVoice: () => {} } },
-      { label: 'Madison, with her voice brief (captured)', props: { ...madisonSide, voiceBrief: madisonBrief } },
+      { label: 'Madison, with her voice brief (illustrative: khaosd brief)', props: { ...madisonSide, voiceBrief: madisonBrief } },
       { label: 'Narrator, with its voice brief (captured)', props: { narrator: true, castable: castableVoices, narratorLabel: 'Not set', onCast: () => {}, onDesignVoice: () => {}, voiceBrief: narratorBrief } },
       // khaos-app#620: the narrator's voice heard in place. The clip is the catalog's bundled
       // audition sample (public/samples/), standing in for a preview khaosd makes; illustrative.
       { label: 'Narrator, preview offered (illustrative)', props: { narrator: true, castable: castableVoices, narratorLabel: 'Ava', narratorPreview: { kind: 'none' }, onPreviewNarrator: () => {}, onCast: () => {}, onDesignVoice: () => {} } },
       { label: 'Narrator, preview playing (illustrative clip)', props: { narrator: true, castable: castableVoices, narratorLabel: 'Ava', narratorPreview: { kind: 'ready', src: 'samples/neutral.m4a' }, onCast: () => {}, onDesignVoice: () => {} } },
-      { label: 'A line selected', props: { ...madisonSide },
+      { label: 'A line selected (illustrative)', props: { ...madisonSide },
         snippets: { dialogue: [{ component: DialogueInspector, props: { line: madisonLine, speaker: 'Madison', takesOffered: true, takes: illustrativeTakes } }] } },
       { label: 'Empty', props: { character: null } },
     ],

@@ -7,21 +7,35 @@
 export const NARRATOR = '@narrator'
 
 /**
- * The fields of khaosd's character row (`/api/v1/dashboard/characters`) the destination reads.
- * The dialogue measurements are optional because older engines omit them on a character with
- * no dialogue; absent reads as zero.
+ * A character Row of Khaos Engine's `GET /v0/stories/{id}/characters` (`.characters[]`), Engine
+ * 0.11.1. A count Engine did not send is blank, never 0 (D96).
  * @typedef {Object} CharacterRecord
  * @property {string} id
  * @property {string} name
- * @property {number} [dialogue_lines]
- * @property {number} [scene_count]
- * @property {readonly string[]} [scenes]
- * @property {number} [percentage] The share of the screenplay's dialogue lines, as the engine measured it.
- * @property {readonly string[]} [mentionedSceneIds] Scenes that name the character without it appearing.
- * @property {string} [origin] Who asserted the character: `parsed`, `authored`…
+ * @property {number} [lines] The dialogue lines the character speaks, merged characters' included.
+ * @property {number} [scenes] The scenes the character is in or named in.
+ * @property {string} [origin] Who asserted the character: `parsed` or `person`.
+ */
+
+/**
+ * A scene as Khaos Engine's character item lists it.
+ * @typedef {Object} SceneRef
+ * @property {string} id
+ * @property {number} [index] 0-based place in the story.
+ * @property {string} [heading]
+ */
+
+/**
+ * A character item of Khaos Engine's `GET /v0/stories/{id}/characters/{characterId}`, Engine
+ * 0.11.1: the fields the inspector and the detail read.
+ * @typedef {Object} CharacterItem
+ * @property {string} id
+ * @property {string} name
+ * @property {number} [lines] The dialogue lines the character speaks, merged characters' included.
+ * @property {readonly SceneRef[]} [scenes] The scenes the character is in or named in.
+ * @property {string} [origin] Who asserted the character: `parsed` or `person`.
  * @property {readonly string[]} [aliases]
- * @property {readonly string[]} [authoredAliases]
- * @property {readonly string[]} [introducedAliases]
+ * @property {Record<string, unknown> | null} [graph_context] Who and where the character shares scenes with, as Engine measured it.
  */
 
 /**
@@ -37,9 +51,8 @@ export const NARRATOR = '@narrator'
  * @typedef {Object} CharacterRow
  * @property {string} id
  * @property {string} name
- * @property {number} lines
- * @property {number} scenes
- * @property {number | null} share The share of the screenplay's dialogue; null when the engine sent none.
+ * @property {number | null} lines Blank (null) when Engine sent no count.
+ * @property {number | null} scenes The scenes it is in or named in; blank (null) when Engine sent no count.
  * @property {string} cast The cast voice's name, "Not cast", or '' while the castings are unread.
  */
 
@@ -59,26 +72,36 @@ export function characterRows(characters, castings) {
     return {
       id: c.id,
       name: c.name,
-      lines: c.dialogue_lines ?? 0,
-      scenes: c.scene_count ?? 0,
-      share: typeof c.percentage === 'number' ? c.percentage : null,
+      lines: typeof c.lines === 'number' ? c.lines : null,
+      scenes: typeof c.scenes === 'number' ? c.scenes : null,
       cast: castings === null ? '' : cast ? cast.voiceProfileName || cast.voiceProfileId : 'Not cast',
     }
   })
 }
 
-/** A character's Identity stats, as the inspector lists them; the detail repeats none. @param {CharacterRecord} c @returns {[string, string][]} */
+/** A count of scenes in words: "1 scene", "31 scenes". @param {number} n */
+const sceneCount = (n) => (n === 1 ? '1 scene' : `${n} scenes`)
+
+/**
+ * A character's Identity stats, as the inspector lists them; the detail repeats none. Scenes are
+ * Engine's own list's length, labelled "In or named in" because Engine counts the scenes that
+ * only name the character too. A row Engine sent nothing for is left out.
+ * @param {CharacterItem} c
+ * @returns {[string, string][]}
+ */
 export function characterIdentity(c) {
   /** @type {[string, string][]} */
-  const rows = [
-    ['Lines', String(c.dialogue_lines ?? 0)],
-    ['Scenes', String(c.scene_count ?? 0)],
-  ]
-  if (typeof c.percentage === 'number') rows.push(['Share', formatShare(c.percentage)])
-  const named = c.mentionedSceneIds?.length ?? 0
-  if (named) rows.push(['Named in', named === 1 ? '1 scene' : `${named} scenes`])
+  const rows = []
+  if (typeof c.lines === 'number') rows.push(['Lines', String(c.lines)])
+  if (Array.isArray(c.scenes)) rows.push(['In or named in', sceneCount(c.scenes.length)])
   return rows
 }
+
+/** @type {Record<string, string>} */
+const ORIGIN_LABELS = { parsed: 'Screenplay', person: 'Person' }
+
+/** Who asserted a name, as the inspector's source column says it: `parsed` is Screenplay, `person` is Person, anything else as sent. @param {string | undefined} origin */
+export const originLabel = (origin) => (origin ? (ORIGIN_LABELS[origin] ?? origin) : '')
 
 /**
  * A voice the character can be cast to.
