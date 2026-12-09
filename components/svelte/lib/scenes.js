@@ -3,16 +3,16 @@
 // and `sceneDialogueBars` in `src/domain/dashboard.ts` (catalog app-coverage plan, T3).
 
 /**
- * A scene's row: Khaos Engine's `GET /v0/stories/{id}/scenes` Row (Engine 0.11.1), as sent. The
- * table reads `id`, `index`, `heading` and `textLines`.
+ * A scene's row: Khaos Engine's `GET /v0/stories/{id}/scenes` Row (Engine 0.11.2), as sent. The
+ * table reads `id`, `index`, `heading`, `characters` and `lines`.
  * @typedef {Object} SceneRecord
  * @property {string} id
  * @property {number} [index] 0-based place in the story.
  * @property {string} [heading] The scene heading, as written.
  * @property {string | null} [locationId] Null when the heading names no known location.
- * @property {number} [characters] Engine's count of the scene's speakers. Not shown.
- * @property {number} [lines] Engine's count of the scene's dialogue lines. Not shown: Lines means text lines.
- * @property {number} [textLines] The scene's source text lines, its heading included: the Lines column.
+ * @property {number} [characters] Engine's count of the scene's speakers: the Speakers column.
+ * @property {number} [lines] Engine's count of the scene's spoken lines: the Lines column.
+ * @property {number} [textLines] The scene's source text lines, its heading included: the inspector's "Text lines".
  * @property {unknown} [extraction]
  */
 
@@ -60,7 +60,7 @@
  */
 
 /**
- * One Scenes table row.
+ * One Scenes table row, from Khaos Engine's `GET /v0/stories/{id}/scenes` Row (Engine 0.11.2).
  * @typedef {Object} SceneRow
  * @property {string} id
  * @property {number | null} n The scene's 1-based number; null when the engine sent no index. Never invented.
@@ -68,8 +68,8 @@
  * @property {string} title The title the scene's analysis gave it; '' when it has none.
  * @property {string} setting
  * @property {string} time
- * @property {number | null} words The scene's word count; null when the engine sent none. Never invented.
- * @property {number | null} lines The scene's text-line count; null when the engine sent none. Never invented.
+ * @property {number | null} speakers The scene's speaker count, the Row's `characters`; null when the engine sent none. Never invented.
+ * @property {number | null} lines The scene's spoken-line count, the Row's `lines`; null when the engine sent none. Never invented.
  * @property {'ready' | null} read The Read column's mark: ready once the scene has a read; absent, never "missing", before.
  * @property {number} reads
  * @property {number} takes
@@ -99,10 +99,9 @@ export function sceneRows(scenes, analyses = []) {
     // The Row carries no setting or time of day.
     setting: '',
     time: '',
-    // Engine measures no word count: a blank cell, never 0 (D96).
-    words: null,
-    // Lines means text lines (OQ-B): Engine's `textLines`, never its `lines`, which counts dialogue.
-    lines: s.textLines ?? null,
+    // Engine's speaker and spoken-line counts. A count the Row leaves out is blank, never 0 (D96).
+    speakers: s.characters ?? null,
+    lines: s.lines ?? null,
     // Engine sends no read count. A host's newer counts reach the table through its `reads` prop.
     read: null,
     reads: 0,

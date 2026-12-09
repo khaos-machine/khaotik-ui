@@ -84,6 +84,12 @@ describe('PlaceTable', () => {
     expect(screen.getByRole('columnheader', { name: 'An' })).toBeInTheDocument()
     expect(screen.getByText('This story has no places.')).toBeInTheDocument()
   })
+
+  // #121, Q1 "Drop never-sent columns": Engine sends no page count and no named-only count.
+  it('has exactly the Name, Sc and An columns', () => {
+    render(PlaceTable, { props: { places: [] } })
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent?.trim())).toEqual(['Name', 'Sc', 'An'])
+  })
 })
 
 // Engine's captured place analysis (`GET /v0/stories/{id}/analysis`, `places[]`), as sent:

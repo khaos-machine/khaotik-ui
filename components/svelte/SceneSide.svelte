@@ -32,8 +32,8 @@
     <PropertyRow label="Number" value={account.number} />
     {#if account.location}<PropertyRow label="Location" value={account.location} />{/if}
     {#if account.setting}<PropertyRow label="Setting" value={account.setting} />{/if}
-    <!-- Engine measures no word count, so there is no Words row: a count it did not send is left out (D96). -->
-    <PropertyRow label="Lines" value={account.lines} />
+    <!-- The scene's text lines, the item's `textLines`; the table's Lines are its spoken lines. Engine measures no word count, so there is no Words row. -->
+    <PropertyRow label="Text lines" value={account.lines} />
   </InspectorSection>
 
   {#if reads}

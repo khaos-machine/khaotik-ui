@@ -1260,8 +1260,9 @@ const characterPanes = [
 // that shows it says so.
 // The scene table is Khaos Engine's (B1, #78): the `GET /v0/stories/{id}/scenes` Rows
 // (engine-v0/scenes.json), titled from the `/analysis` body's `scenes`, each standing that row's
-// own `state`. Every Row carries `textLines`, and Engine measures no word count, so Words is
-// blank in every row (D96).
+// own `state`. Every Row carries `characters` and `lines`, shown under Speakers and Lines. Engine
+// sends no read count, so the captured example draws no Read column; the read-just-made example
+// passes the host's `reads` and keeps it.
 const engineSceneRows = engineScenes.scenes
 const engineSceneStandings = Object.fromEntries(engineAnalysis.scenes.map((s) => [s.sceneId, s.state]))
 const engineStaleSceneId = engineAnalysis.scenes.find((s) => s.state.state === 'stale')?.sceneId ?? ''

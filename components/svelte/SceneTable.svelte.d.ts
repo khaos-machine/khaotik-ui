@@ -19,7 +19,7 @@ declare const SceneTable: import("svelte").Component<{
         state: string;
     }>>;
     /**
-     * Read counts the host holds newer than the rows, by scene id: a read just made shows at once.
+     * Read counts the host holds, by scene id: a read just made shows at once. Without it no Read column is drawn; an empty map keeps the column.
      */
     reads?: Readonly<Record<string, number>>;
     /**
@@ -66,7 +66,7 @@ type Props = {
         state: string;
     }>>;
     /**
-     * Read counts the host holds newer than the rows, by scene id: a read just made shows at once.
+     * Read counts the host holds, by scene id: a read just made shows at once. Without it no Read column is drawn; an empty map keeps the column.
      */
     reads?: Readonly<Record<string, number>>;
     /**
