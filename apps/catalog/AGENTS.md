@@ -238,10 +238,15 @@ bash scripts/fetch-all.sh     # both, in order
 #### The Khaos Engine capture
 
 `scripts/fetch-engine.sh` captures one story's Engine `/v0` read bodies into
-`src/data/engine-v0/`, a directory no khaosd script writes. **K runs it, per
-release**, with the `khaos` CLI signed in; under Engine ruling 213 only
-Engine's publisher or K calls the deployed API, so no agent here does. An agent runs only its self-test,
-`scripts/fetch-engine_test.sh`, which serves canned bodies from a stub `khaos`.
+`src/data/engine-v0/`, a directory no khaosd script writes. It runs **per
+release**, with the `khaos` CLI signed in. Every call it makes is a read, and
+K ruled on 2026-12-08 that agents may run read-only `khaos` CLI calls against
+the deployed Engine: "Agents may run read-only" (khaos-home
+`wiki/KhaosEngine.md`, "Operator ruling: agents may run read-only Engine
+captures"). So K or an agent runs it. Writes stay K's: no agent creates,
+imports or edits a story or a composition. Its self-test,
+`scripts/fetch-engine_test.sh`, serves canned bodies from a stub `khaos` and
+calls no Engine.
 
 ```bash
 khaos version                                          # "server unknown": run khaos auth login

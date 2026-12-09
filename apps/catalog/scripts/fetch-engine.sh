@@ -4,9 +4,10 @@
 #
 #   bash scripts/fetch-engine.sh STORY-ID [--profile NAME]
 #
-# Who runs it: K, per release (Engine ruling 213: only Engine's publisher or
-# K calls the deployed API). No agent runs it against Engine; its self-test,
-# fetch-engine_test.sh, uses a stub `khaos`.
+# Who runs it: K or an agent, per release. Every call is a read, and K ruled on
+# 2026-12-08 that agents may run read-only khaos CLI calls against the deployed
+# Engine ("Agents may run read-only"; khaos-home wiki/KhaosEngine.md). Writes
+# stay K's. Its self-test, fetch-engine_test.sh, uses a stub `khaos`.
 #
 # It holds no token. It drives the `khaos` CLI, already signed in as whoever
 # runs it, with `--json --no-input` (and `--profile NAME` when given) on every
