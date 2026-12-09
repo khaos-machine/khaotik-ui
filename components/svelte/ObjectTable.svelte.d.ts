@@ -5,7 +5,7 @@ type ObjectTable = {
 };
 declare const ObjectTable: import("svelte").Component<{
     /**
-     * khaosd's object rows.
+     * Khaos Engine's object Rows (`GET /v0/stories/{id}/objects`, Engine 0.11.2), as sent.
      */
     objects?: readonly import("./lib/places.js").ObjectRecord[];
     /**
@@ -38,7 +38,7 @@ declare const ObjectTable: import("svelte").Component<{
 }, {}, "">;
 type Props = {
     /**
-     * khaosd's object rows.
+     * Khaos Engine's object Rows (`GET /v0/stories/{id}/objects`, Engine 0.11.2), as sent.
      */
     objects?: readonly import("./lib/places.js").ObjectRecord[];
     /**

@@ -4,13 +4,14 @@ import { createRawSnippet } from 'svelte'
 import LocationHeadings from '@khaos-machine/khaotik-ui/components/svelte/LocationHeadings.svelte'
 import ObjectDetail from '@khaos-machine/khaotik-ui/components/svelte/ObjectDetail.svelte'
 import ObjectSide from '@khaos-machine/khaotik-ui/components/svelte/ObjectSide.svelte'
+import ObjectTable from '@khaos-machine/khaotik-ui/components/svelte/ObjectTable.svelte'
 import PlaceAnalysis from '@khaos-machine/khaotik-ui/components/svelte/PlaceAnalysis.svelte'
 import PlaceDetail from '@khaos-machine/khaotik-ui/components/svelte/PlaceDetail.svelte'
 import PlaceSide from '@khaos-machine/khaotik-ui/components/svelte/PlaceSide.svelte'
 import PlaceTable from '@khaos-machine/khaotik-ui/components/svelte/PlaceTable.svelte'
 import SubjectDesign from '@khaos-machine/khaotik-ui/components/svelte/SubjectDesign.svelte'
 import places from '../data/places-destination.json'
-import { analysis as engineAnalysis } from '../engine-capture.js'
+import { analysis as engineAnalysis, objects as engineObjects } from '../engine-capture.js'
 
 // Khaos App's Places and Objects panes, moved into the kit (catalog app-coverage plan, T4).
 // Each is checked for what it reports and for its empty state; the host's models stay in the
@@ -225,14 +226,30 @@ describe('PlaceDetail', () => {
   })
 })
 
+describe('ObjectTable', () => {
+  // #128 (D-5): Engine's object Row draws Name, Sc, Mentions and Review; Named and Group are gone (Q1).
+  it('draws exactly the Name, Sc, Mentions and Review columns over the captured rows', () => {
+    render(ObjectTable, { props: { objects: engineObjects.objects } })
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent?.trim())).toEqual(['Name', 'Sc', 'Mentions', 'Review'])
+  })
+})
+
 describe('ObjectDetail', () => {
-  it('lists the scenes the object appears in, and reports the view chosen', async () => {
+  it("lists the scenes the object's item names, and reports the view chosen", async () => {
     const onview = vi.fn()
-    const object = { id: 'o1', name: 'phone', appearances: [{ sceneId: 's2' }] }
-    render(ObjectDetail, { props: { object, scenes: [{ id: 's1', index: 0, slugline: 'INT. ONE' }, { id: 's2', index: 1, slugline: 'INT. TWO' }], onview } })
-    expect(screen.getByRole('grid', { name: 'Scenes with phone' })).toBeInTheDocument()
+    const object = { id: 'o1', name: 'phone', scenes: [{ id: 's2', index: 1, heading: 'INT. TWO' }] }
+    render(ObjectDetail, { props: { object, onview } })
+    expect(within(screen.getByRole('grid', { name: 'Scenes with phone' })).getByText('INT. TWO')).toBeInTheDocument()
     await fireEvent.click(screen.getByRole('radio', { name: 'Images' }))
     expect(onview).toHaveBeenCalledWith('images')
+  })
+
+  it('says the object is in no scene when its item lists none, and names a scene without a heading by its id', () => {
+    const { unmount } = render(ObjectDetail, { props: { object: { id: 'o1', name: 'phone' } } })
+    expect(screen.getByText('The engine places phone in no scene.')).toBeInTheDocument()
+    unmount()
+    render(ObjectDetail, { props: { object: { id: 'o1', name: 'phone', scenes: [{ id: 's2', index: 1 }] } } })
+    expect(within(screen.getByRole('grid', { name: 'Scenes with phone' })).getByText('s2')).toBeInTheDocument()
   })
 
   it('is empty with no object selected', () => {

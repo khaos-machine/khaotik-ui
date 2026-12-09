@@ -1,28 +1,24 @@
 <script>
-  // An object's working document: a Scenes | Images switch. Scenes are the scenes it appears in,
-  // as the engine served them; Images are its committed images. Its name and counts are the
-  // inspector's. A view chosen is reported, so the host reads images only when they open. Moved
-  // from Khaos App (catalog app-coverage plan, T4).
+  // An object's working document: a Scenes | Images switch. Scenes are the scenes its Khaos
+  // Engine item lists, by number and heading; Images are its committed images. Its name and
+  // counts are the inspector's. A view chosen is reported, so the host reads images only when
+  // they open. Moved from Khaos App (catalog app-coverage plan, T4).
   import DataTable from './DataTable.svelte'
   import EmptyState from './EmptyState.svelte'
   import SegmentedControl from './SegmentedControl.svelte'
   import SubjectImages from './SubjectImages.svelte'
 
-  /** @typedef {import('./lib/places.js').ObjectRecord} ObjectRecord */
+  /** @typedef {import('./lib/places.js').ObjectItem} ObjectItem */
   /** @typedef {'scenes' | 'images'} ObjectView */
 
   /**
-   * A scene as the dashboard lists it.
-   * @typedef {Object} SceneSummary
-   * @property {string} id
-   * @property {number} [index] 0-based place in the story.
-   * @property {string} [slugline]
+   * A scene as the object's item lists it (Engine 0.11.2).
+   * @typedef {import('./lib/places.js').ObjectSceneRef} SceneSummary
    */
 
   /**
    * @typedef {Object} Props
-   * @property {ObjectRecord | null} [object] The selected object's row; null when none is selected.
-   * @property {readonly SceneSummary[]} [scenes] The story's scenes, to list the ones the object appears in.
+   * @property {ObjectItem | null} [object] The selected object: Khaos Engine's item (`GET /v0/stories/{id}/objects/{objectId}`, Engine 0.11.2), whose `scenes` the Scenes view lists; null when none is selected.
    * @property {(sceneId: string) => void} [onRevealScene] Reports a scene to open.
    * @property {import('./lib/types.js').SubjectImagesRead} [images] The object's images read.
    * @property {Readonly<Record<string, string>>} [imageUrls] Resolved image URLs by reference id.
@@ -31,17 +27,15 @@
    */
 
   /** @type {Props} */
-  let { object = null, scenes = [], onRevealScene = undefined, images = { kind: 'loading' }, imageUrls = {}, onRevealImage = undefined, onview = undefined } = $props()
+  let { object = null, onRevealScene = undefined, images = { kind: 'loading' }, imageUrls = {}, onRevealImage = undefined, onview = undefined } = $props()
 
   /** @type {ObjectView} */
   let tab = $state('scenes')
 
-  const appearsIn = $derived(
-    /** @type {SceneSummary[]} */ ((object?.appearances ?? []).map((a) => scenes.find((s) => s.id === a.sceneId)).filter(Boolean)),
-  )
+  const appearsIn = $derived(object?.scenes ?? [])
   const columns = [
     { key: 'n', label: '#', width: '40px', align: /** @type {const} */ ('end'), value: (/** @type {SceneSummary} */ s) => (s.index === undefined ? null : s.index + 1) },
-    { key: 'slugline', label: 'Scene', width: 'minmax(200px, 1fr)', value: (/** @type {SceneSummary} */ s) => s.slugline ?? s.id },
+    { key: 'heading', label: 'Scene', width: 'minmax(200px, 1fr)', value: (/** @type {SceneSummary} */ s) => s.heading ?? s.id },
   ]
   const VIEWS = [
     { value: 'scenes', label: 'Scenes' },
