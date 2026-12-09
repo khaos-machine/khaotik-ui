@@ -28,6 +28,10 @@ current pin.
   `onreview`, that figure draws as a `role="group"` with the same name, out of the tab order, with no pointer, hover or focus
   mark, where it used to be a button that did nothing. With a handler it is unchanged. A host test that finds a handler-less
   figure by the `button` role now finds it by `group`. The catalog adds an example with Coverage not made and no `oncoverage`.
+- **A budget the strip has not read is named for its state** (#100, D102). While reading, the Budget figure shows "Reading…"
+  and is named "Budget: Reading", where it showed no value and was named "Budget: Budget". A failed read shows "Couldn't read"
+  and is named "Budget: Couldn't read", where it showed "Budget unavailable". Both are dimmed and neutral. `StatusBar`'s budget
+  words are unchanged. The catalog adds "Budget reading" and "Budget couldn't read" examples.
 - `docs/using-the-library.md` says what a component draws without its handler, and that every handler prop is optional.
 
 ## [0.196.0] — 2026-12-08

@@ -104,3 +104,54 @@ describe('StoryOverviewStrip: a figure with no handler', () => {
     expect(group.querySelector(':scope > span')?.getAttribute('aria-hidden')).toBe('true')
   })
 })
+
+// #100: a budget the strip has not read shows a state word in place of its value, dimmed and
+// neutral, named `Budget: {state}` with no ellipsis in the name. StatusBar keeps its own words.
+describe('StoryOverviewStrip: a budget not read', () => {
+  it('draws a budget being read as Reading…, named Budget: Reading, dimmed and neutral (S6)', () => {
+    const { container } = render(StoryOverviewStrip, { props: { budget: { kind: 'reading' } } })
+    const figure = screen.getByRole('group', { name: 'Budget: Reading' })
+    expect(figure.querySelector('.metric__value')?.textContent?.trim()).toBe('Reading…')
+    expect(figure.querySelector('.metric__label')?.textContent?.trim()).toBe('Budget')
+    expect(figure.classList.contains('ui-strip__figure--none')).toBe(true)
+    expect(figure.querySelector('.metric')?.getAttribute('data-tone')).toBe('neutral')
+    expect(screen.queryByRole('group', { name: 'Budget: Budget' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Budget: Budget' })).toBeNull()
+    expect(container.querySelector('[aria-label="Budget: Budget"]')).toBeNull()
+  })
+
+  it('draws a budget it could not read as Couldn’t read, dimmed, with no message (S7)', () => {
+    const { container } = render(StoryOverviewStrip, { props: { budget: { kind: 'failed', message: 'boom' } } })
+    const figure = screen.getByRole('group', { name: "Budget: Couldn't read" })
+    expect(figure.querySelector('.metric__value')?.textContent?.trim()).toBe("Couldn't read")
+    expect(figure.querySelector('.metric__label')?.textContent?.trim()).toBe('Budget')
+    expect(figure.classList.contains('ui-strip__figure--none')).toBe(true)
+    expect(figure.querySelector('.metric')?.getAttribute('data-tone')).toBe('neutral')
+    expect(container.textContent).not.toContain('Budget unavailable')
+    expect(container.textContent).not.toContain('boom')
+  })
+
+  it.each([
+    [{ kind: 'reading' }, 'Budget: Reading'],
+    [{ kind: 'failed', message: 'boom' }, "Budget: Couldn't read"],
+  ])('is a button by its handler alone, not its state (S9): %o', async (budget, name) => {
+    const onbudget = vi.fn()
+    const { unmount } = render(StoryOverviewStrip, { props: { budget, onbudget } })
+    await fireEvent.click(screen.getByRole('button', { name }))
+    expect(onbudget).toHaveBeenCalledTimes(1)
+    unmount()
+    render(StoryOverviewStrip, { props: { budget } })
+    expect(screen.queryByRole('button', { name })).toBeNull()
+    expect(screen.getByRole('group', { name }).tabIndex).toBe(-1)
+  })
+
+  it('names no figure with a trailing ellipsis (S10)', () => {
+    for (const budget of [{ kind: 'reading' }, { kind: 'failed', message: 'boom' }]) {
+      const { container, unmount } = render(StoryOverviewStrip, { props: { budget, onbudget: () => {} } })
+      const names = [...container.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label'))
+      expect(names.length).toBeGreaterThan(1)
+      expect(names.filter((n) => n?.endsWith('…'))).toEqual([])
+      unmount()
+    }
+  })
+})

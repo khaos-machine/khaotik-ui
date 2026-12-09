@@ -37,8 +37,17 @@
     onnext = undefined,
   } = $props()
 
+  // A figure the strip has not read shows a state word in place of its value, dimmed and neutral,
+  // and is named `{label}: {state}`: the visible ellipsis stays out of the name (#100). These are the
+  // strip's own words; `budgetText` keeps the status bar's, which has no label beside its value.
+  const UNREAD = {
+    reading: { shows: 'Reading…', named: 'Reading' },
+    failed: { shows: "Couldn't read", named: "Couldn't read" },
+  }
+
   const verdict = $derived(coverage ? VERDICTS[coverage.verdict] : null)
-  const budgetValue = $derived(budget?.kind === 'reading' ? '' : budgetText(budget))
+  const budgetUnread = $derived(budget?.kind === 'reading' || budget?.kind === 'failed' ? UNREAD[budget.kind] : null)
+  const budgetValue = $derived(budgetUnread?.shows ?? budgetText(budget))
   const budgetLabel = $derived(budget?.kind === 'none' ? 'Set budget…' : 'Budget')
 </script>
 
@@ -69,9 +78,9 @@
     )}
     {#if budget}
       {@render figure(
-        `Budget: ${budgetText(budget)}`,
+        `Budget: ${budgetUnread?.named ?? budgetText(budget)}`,
         onbudget,
-        budget.kind === 'none',
+        budget.kind !== 'loaded',
         { value: budgetValue, label: budgetLabel, icon: 'coins', tone: budgetSpent(budget) ? 'warning' : 'neutral' },
       )}
     {/if}
