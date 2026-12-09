@@ -228,6 +228,7 @@
 <style>
   .project {
     position: relative;
+    isolation: isolate;
     display: flex;
     flex-direction: column;
     background: var(--surface-raised);
