@@ -294,18 +294,30 @@ describe('One toolbar row at phone width', () => {
     const { css } = compile(source, { filename: 'Toolbar.svelte', css: 'external' })
     const code = css.code.replace(/\/\*[\s\S]*?\*\//g, '')
     const phone = code.slice(code.indexOf('@container (max-width: 599px)'))
-    const rules = [...phone.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, s, b]) => ({
+    // The status's rules hold at every width (#87, rev 10): they sit outside every @container block.
+    let base = code
+    for (let at = base.indexOf('@container'); at >= 0; at = base.indexOf('@container')) {
+      let depth = 0
+      let end = base.indexOf('{', at)
+      for (; end < base.length; end += 1) {
+        if (base[end] === '{') depth += 1
+        if (base[end] === '}' && --depth === 0) break
+      }
+      base = base.slice(0, at) + base.slice(end + 1)
+    }
+    const parse = (block) => [...block.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, s, b]) => ({
       selectors: s.trim().replace(/\.svelte-[a-z0-9]+/g, '.S').split(/\s*,\s*/),
       declarations: Object.fromEntries(b.split(';').map((d) => d.split(':')).filter((d) => d.length > 1).map(([p, ...v]) => [p.trim(), v.join(':').trim()])),
     }))
-    const only = (selector) => rules.filter((r) => r.selectors.includes(selector)).map((r) => r.declarations)
-    expect(only('.toolbar__status.S'), 'the status gives way before the row, down to its floor').toContainEqual({ flex: '0 100 auto', 'min-width': 'var(--toolbar-status-floor, auto)' })
-    expect(only('.toolbar__main.S'), 'the row yields only after the status').toContainEqual({ flex: '1 1 calc(2 * var(--spacing-2xl) + var(--spacing-lg))' })
+    const rules = parse(base)
+    const only = (selector, from = rules) => from.filter((r) => r.selectors.includes(selector)).map((r) => r.declarations)
+    expect(only('.toolbar__status.S'), 'the status gives way before the row, down to its floor').toContainEqual(expect.objectContaining({ flex: '0 100 auto', 'min-width': 'var(--toolbar-status-floor, auto)' }))
+    expect(only('.toolbar__main.S', parse(phone)), 'the row yields only after the status').toContainEqual({ flex: '1 1 calc(var(--toolbar-leading-reserve, 0px) + 2 * var(--spacing-2xl) + var(--spacing-lg))' })
     expect(only('.toolbar__status.S > *'), 'a control or wrapper in the status shrinks').toEqual([{ 'flex-shrink': '0' }])
     expect(only('.toolbar__status.S > [data-toolbar-message]'), 'the marked message does not truncate, or the rule is scoped').toEqual([
       { 'flex-shrink': '1', 'min-width': '0', overflow: 'hidden', 'text-overflow': 'ellipsis', 'white-space': 'nowrap' },
     ])
-    const truncating = rules.filter((r) => r.selectors.some((s) => s.startsWith('.toolbar__status.S >')) && r.declarations['text-overflow'])
+    const truncating = [...rules, ...parse(code.slice(code.indexOf('@container')))].filter((r) => r.selectors.some((s) => s.startsWith('.toolbar__status.S >')) && r.declarations['text-overflow'])
     expect(truncating.flatMap((r) => r.selectors), 'something other than the marked message truncates').toEqual(['.toolbar__status.S > [data-toolbar-message]'])
   })
 
@@ -334,6 +346,30 @@ describe('One toolbar row at phone width', () => {
     expect(await floorOf('<div data-wrapper><span data-text role="status">Story update failed</span><button>Retry</button></div>', [['[data-wrapper]', 185], gear]), 'the floor cuts into a wrapper, or not the gap').toBe('237px')
   })
 
+  it('Toolbar ceils the status floor only while a marked message is present', async () => {
+    // The floor applies at every width (#87, rev 12, Part C). With nothing in the status that may
+    // shrink, it is the exact sum, so the status is never wider than its content (0.69px at 768,
+    // AC7 check 4). With a marked message it is rounded up, and the message takes the fraction.
+    const sized = (el, width) => {
+      el.getBoundingClientRect = () => ({ left: 0, right: width, width, top: 0, bottom: 44, height: 44, x: 0, y: 0, toJSON() {} })
+      el.getClientRects = () => [el.getBoundingClientRect()]
+    }
+    const floorOf = async (html, widths) => {
+      const status = createRawSnippet(() => ({ render: () => html }))
+      const { container, unmount } = render(Toolbar, { props: { title: 'Admin', status, onsettings: () => {} } })
+      const group = container.querySelector('.toolbar__status')
+      for (const [selector, width] of widths) sized(group.querySelector(selector), width)
+      group.style.columnGap = '8px'
+      group.querySelector('[data-text]').append('.')
+      await Promise.resolve()
+      const floor = group.style.getPropertyValue('--toolbar-status-floor')
+      unmount()
+      return floor
+    }
+    expect(await floorOf('<div data-wrapper><span data-text role="status">Story update failed</span><button>Retry</button></div>', [['[data-wrapper]', 185.3125], ['.toolbar__toggle', 44]]), 'an unmarked status is rounded up past its content').toBe('237.3125px')
+    expect(await floorOf('<span data-toolbar-message data-text role="status">Story update failed</span>', [['[data-toolbar-message]', 150], ['.toolbar__toggle', 44.3125]]), 'a status with a marked message is not rounded up').toBe('53px')
+  })
+
   it('Toolbar gives the host tools the same cue', async () => {
     const fixture = fixtures.find((f) => f.id === 'toolbar')
     const { container } = render(FixtureView, { props: { fixture, example: fixture.examples.find((e) => e.label.includes('four lenses')) } })
@@ -350,7 +386,7 @@ describe('One toolbar row at phone width', () => {
     expect(container.querySelector('.toolbar').getAttribute('aria-label')).toBe(title)
     expect(container.querySelector('.toolbar__heading').textContent).toBe(title)
     const floor = toolbarRules().filter((r) => r.phone && r.selectors.includes('.toolbar__title')).flatMap((r) => r.declarations)
-    expect(floor, 'the title can truncate to nothing').toContainEqual(['min-width', 'calc(2 * var(--spacing-2xl))'])
+    expect(floor, 'the title can truncate to nothing').toContainEqual(['min-width', 'min(calc(2 * var(--spacing-2xl)), calc(100% - var(--toolbar-leading-reserve, 0px) - var(--spacing-lg)))'])
   })
 
   it('Toolbar with no title draws no title cell', () => {

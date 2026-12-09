@@ -16,9 +16,10 @@
   // Narrow, by the window's own width (operator, 2026-11-10, the window measured unusable below
   // 900): a phone is a "Drill-down stack" — the source list, the destination's table, then the
   // selection — and a tablet is "Rail + two columns", the source list held to its rail. The
-  // phone's toolbar is "Title + pop-up + More": one row that never scrolls, the presentations as a
-  // pop-up, the commands named in a More menu, the filter under the stack's Back row, and no pane
-  // toggles, which the stack replaces ("i don't know what mic + play buttons are").
+  // phone's toolbar is "Title + pop-up + More": one row that scrolls sideways when short, the host's
+  // leading cell first, the presentations as a pop-up, the commands named in a More menu, the filter
+  // under the stack's Back row, and no pane toggles, which the stack replaces ("i don't know what
+  // mic + play buttons are").
   import Button from './Button.svelte'
   import CommandMenu from './CommandMenu.svelte'
   import CommandPalette from './CommandPalette.svelte'
@@ -52,6 +53,8 @@
    * @property {string} [filterLabel] The filter's accessible name.
    * @property {(value: string) => void} [onFilter] The filter text changed.
    * @property {(event: MouseEvent) => void} [onToolbarClick] A click anywhere in the toolbar row, so the host can say why a disabled command is disabled.
+   * @property {import('svelte').Snippet | undefined} [toolbarLeading] The toolbar's first cell, before the title: the way home.
+   * @property {import('svelte').Snippet | undefined} [toolbarTrailing] The toolbar's last cells, after a snapshot failure and its Retry: the budget and the account menu; they stay whole at phone width.
    * @property {string} [snapshotError] Why the shared story read failed; '' when it did not.
    * @property {() => void} [onRetrySnapshot] Retry was pressed after the story read failed.
    * @property {() => void} [onProjectSettings] Opens the story's Project Settings, from the foot of the source list, or its rail while the list is hidden. Absent, no button is drawn.
@@ -74,6 +77,9 @@
    * @property {StatusBarProps['result']} [result] The last action's result.
    * @property {StatusBarProps['budget']} [budget] The story budget in the status bar.
    * @property {StatusBarProps['onchangebudget']} [onchangebudget] Opens the story's budget.
+   * @property {() => void} [ondetails] Adds the details button (the host's Runs) to the status bar and the canvas status.
+   * @property {string} [detailsLabel] The details button's accessible name and tooltip.
+   * @property {string} [detailsIcon] The details button's Phosphor glyph.
    * @property {boolean} [paletteOpen] The command palette is open.
    * @property {import('svelte').ComponentProps<typeof CommandPalette>['commands']} [paletteCommands] What the palette offers.
    * @property {(id: string) => void} [onPaletteRun] A palette command was chosen.
@@ -106,6 +112,8 @@
     filterLabel = '',
     onFilter = undefined,
     onToolbarClick = undefined,
+    toolbarLeading = undefined,
+    toolbarTrailing = undefined,
     snapshotError = '',
     onRetrySnapshot = undefined,
     onProjectSettings = undefined,
@@ -128,6 +136,9 @@
     result = null,
     budget = null,
     onchangebudget = undefined,
+    ondetails = undefined,
+    detailsLabel = undefined,
+    detailsIcon = undefined,
     paletteOpen = false,
     paletteCommands = [],
     onPaletteRun = undefined,
@@ -263,7 +274,8 @@
       filter={phone ? null : filter}
       {filterLabel}
       onfilter={(value) => onFilter?.(value)}
-      status={snapshotError ? snapshotStatus : undefined}>
+      leading={toolbarLeading}
+      status={snapshotError || toolbarTrailing ? toolbarStatus : undefined}>
       {#snippet lead()}
         <!-- Not on a phone ("Drop it on phone"): Review is in the source list. -->
         {#if presentation === 'data' && !phone}
@@ -282,6 +294,11 @@
       {/snippet}
     </Toolbar>
   </div>
+
+  {#snippet toolbarStatus()}
+    {#if snapshotError}{@render snapshotStatus()}{/if}
+    {@render toolbarTrailing?.()}
+  {/snippet}
 
   {#snippet snapshotStatus()}
     <span class="ui-shell__snapshot-status" role="status" data-toolbar-message title={snapshotError}>Story update failed</span>
@@ -386,7 +403,7 @@
   </div>
   <!-- One status bar, under whichever of the overview and the data is shown. -->
   <div class="ui-shell__status" hidden={!statusShown} bind:clientHeight={statusHeight}>
-    <StatusBar {engine} {jobs} {result} {budget} {onchangebudget} />
+    <StatusBar {engine} {jobs} {result} {budget} {onchangebudget} {ondetails} {detailsLabel} {detailsIcon} />
   </div>
 
   {#if atlas}
@@ -415,7 +432,7 @@
     <div class="ui-shell__builders" hidden={!builderOpen}>{@render builders()}</div>
   {/if}
   <div class="ui-shell__canvas-status" hidden={builderOpen || statusShown}>
-    <ProjectStatusHUD active={!builderOpen && !statusShown} {result} {jobs} />
+    <ProjectStatusHUD active={!builderOpen && !statusShown} {result} {jobs} {ondetails} {detailsLabel} {detailsIcon} />
   </div>
   {#if notice}
     <!-- Above the builders and every presentation; it clears the status bar or the canvas status when either shows. -->

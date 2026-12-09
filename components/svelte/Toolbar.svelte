@@ -12,7 +12,7 @@
   // The drag regions hold the title and empty space only. An interactive element inside
   // a drag region would start a window drag instead of a click.
   //
-  // Three groups, left to right (khaos-app#617): where you are (title, switcher, `lead`), what
+  // Three groups, left to right (khaos-app#617): where you are (leading cell, title, switcher, `lead`), what
   // you can do (commands, filter, panes, `tools`), and status (`status`, the settings gear)
   // at the trailing edge behind a hairline. When the row overflows, commands move into a More
   // menu one at a time, from the last, until it fits, each named there: no command is ever a bare
@@ -22,6 +22,8 @@
   // fit, the status gives way: the message the host marks `data-toolbar-message` truncates with
   // an ellipsis (keeping its accessible name and role), while everything else in it (Retry, the
   // gear, any wrapper) stays whole and reachable. Unmarked, nothing in the status truncates.
+  // Above a phone, too, the marked message gives way before the title, and the title keeps 96px
+  // unless the row is short by more.
   import { flushSync } from 'svelte'
   import CommandMenu from './CommandMenu.svelte'
   import Icon from './Icon.svelte'
@@ -54,9 +56,10 @@
    * @property {number} [width] The toolbar's width in px. 0 measures it.
    * @property {number} [compactBelow] Below this width the switcher becomes a pop-up button.
    * @property {string} [uiId] The `data-ui-id` prefix (audit §3.14).
+   * @property {import('svelte').Snippet} [leading] Where you are, first: the host's home cell, drawn before the title and outside the drag region. It keeps its width. At phone width the title's floor gives up whatever a leading cell leaves the row short: a wider cell costs the story's name more.
    * @property {import('svelte').Snippet} [lead] More of where you are, right after the switcher: a workspace switch.
    * @property {import('svelte').Snippet} [tools] More of what you can do, after the pane toggles.
-   * @property {import('svelte').Snippet} [status] Status at the trailing edge, before the settings gear: a failure and its Retry, as direct children. Mark the message `data-toolbar-message`: at phone width, short of room, it alone truncates with an ellipsis (its text, accessible name and role kept). Everything else, a wrapper included, stays whole. Unmarked, nothing in the status truncates: it stays whole, the title can fall below its floor, and focused controls in the row can sit under the fade. Mark your message to keep the title.
+   * @property {import('svelte').Snippet} [status] Status at the trailing edge, before the settings gear: a failure and its Retry, and any lasting cells a host keeps there (a budget, an account menu), as direct children. Mark the message `data-toolbar-message`: at phone width, short of room, it alone truncates with an ellipsis (its text, accessible name and role kept). Everything else, a wrapper included, stays whole. Unmarked, nothing in the status truncates: it stays whole, the title can fall below its floor, and focused controls in the row can sit under the fade. Mark your message to keep the title.
    * @property {() => void} [onsettings] Opens settings. Absent, no gear is drawn.
    * @property {string} [settingsLabel] The gear's accessible name and tooltip.
    */
@@ -78,6 +81,7 @@
     width = 0,
     compactBelow = 960,
     uiId = 'toolbar',
+    leading = undefined,
     lead = undefined,
     tools = undefined,
     status = undefined,
@@ -94,16 +98,63 @@
   // way. Re-measured on a resize and on any change to what the row holds; a measure in progress
   // ignores the changes its own moves make. (#617 live pass: moving everything at once freed
   // 450px where 150 was needed.)
+  // Compact, the row's need beside the title is measured into `--toolbar-row-rest`: everything
+  // else in the row at its floor, with gaps, which the compact basis and the title's floor read
+  // above a phone (#87). It is cleared first, so commands move while the status has its full
+  // width. Where compacting alone made the row fit, it is the room left beside the title rather
+  // than the floors; harmless, since the row then grows past its basis. Measured on attach, once
+  // the mount's own flush is done (a `flushSync` inside it recurses) and before the first paint,
+  // then on each change; a resize re-measures on the next frame, so writing it never re-enters
+  // the observer's own delivery.
+  //
+  // Above that, once the message is gone and the title is at 96, the presentations switcher becomes
+  // its pop-up before the title yields further (#87; K: "Pop-up in #87 (Recommended)"). Each
+  // measure lays the row out as if the switcher were segmented: while folded, a spacer of the
+  // segments' width less the pop-up's is set on the switcher for the measure and removed before
+  // it ends, with no paint between. So `moved`, `compact` and the row's need are the segmented
+  // row's whatever it shows, and a fold can never undo the compaction that called for it.
+  // `need` (the rest, unrounded, plus the title's 96) and `room` (the row and the message, which
+  // share fixed space with the rest of the status) read the same in both states. The one rounding
+  // left is `scrollWidth`, a whole number, which can differ by 1 between the segmented layout and
+  // the spacer's copy of it. Folding needs `need > room + 0.5` and unfolding `need < room - 0.5`,
+  // so a flip could only reverse itself if `need` moved by more than 1: the band is exactly as
+  // wide as that rounding. Do not narrow it. `folded` is written only when the decision changes,
+  // so the pop-up is not remounted and keeps focus while a workspace is chosen in it.
+  // The segments' width is recorded only while they show. It goes stale on new labels, on a font
+  // that loads later, or on the host's own pop-up rule flipping (`compactBelow` crossed): any of
+  // those unfolds once, and the segments are measured again from scratch.
   let moved = $state(0)
   let compact = $state(false)
+  let folded = $state(false)
   const inRow = $derived(commands.slice(0, commands.length - moved))
   const inMore = $derived(commands.slice(commands.length - moved))
   /** @param {HTMLElement} row */
   function fit(row) {
     let measuring = false
+    let wide = 0
+    let key = ''
+    let fontsChanged = false
+    /** @param {Element | null} el */
+    const widthOf = (el) => el?.getBoundingClientRect().width ?? 0
+    const switcherOf = () => /** @type {HTMLElement | null} */ (row.querySelector(':scope > .switcher'))
     const measure = () => {
       if (measuring) return
       measuring = true
+      // What the recorded segments' width depends on: the labels and the host's own pop-up rule.
+      const now = [modes.map((m) => m.label).join('\n'), room > 0 && room < compactBelow].join('\u0000')
+      if (folded && (now !== key || fontsChanged)) {
+        folded = false
+        flushSync()
+      }
+      fontsChanged = false
+      row.style.removeProperty('--toolbar-row-rest')
+      let switcher = switcherOf()
+      if (!folded) {
+        wide = widthOf(switcher)
+        key = now
+      }
+      const spacer = folded && switcher ? wide - widthOf(switcher) : 0
+      if (switcher && spacer > 0) switcher.style.setProperty('margin-inline-end', `${spacer}px`)
       const overflows = () => {
         flushSync()
         return row.scrollWidth > row.clientWidth
@@ -112,16 +163,50 @@
       moved = 0
       while (overflows() && moved < commands.length) moved += 1
       compact = overflows()
+      let rest = 0
+      if (compact) {
+        flushSync()
+        rest = row.scrollWidth - widthOf(row.querySelector('.toolbar__title'))
+      }
+      if (switcher && spacer > 0) switcher.style.removeProperty('margin-inline-end')
+      const full = 2 * (parseFloat(getComputedStyle(row).getPropertyValue('--spacing-2xl')) || 48)
+      const message = [...(row.parentElement?.querySelectorAll(':scope > .toolbar__status > [data-toolbar-message]') ?? [])].find((m) => m.getClientRects().length > 0)
+      const space = widthOf(row) + widthOf(message ?? null)
+      const need = rest + full
+      const fold = !compact || modes.length < 2 ? false : need > space + 0.5 ? true : need < space - 0.5 ? false : folded
+      if (fold !== folded) {
+        folded = fold
+        flushSync()
+        switcher = switcherOf()
+      }
+      if (compact) row.style.setProperty('--toolbar-row-rest', `${Math.ceil(rest - (folded ? wide - widthOf(switcher) : 0))}px`)
       changed.takeRecords()
       measuring = false
     }
-    const resized = new ResizeObserver(measure)
+    const fontsLoaded = () => {
+      fontsChanged = true
+      measure()
+    }
+    let frame = 0
+    const later = () => {
+      frame ||= requestAnimationFrame(() => {
+        frame = 0
+        measure()
+      })
+    }
+    const resized = new ResizeObserver(later)
     const changed = new MutationObserver(measure)
     resized.observe(row)
     changed.observe(row, { childList: true, subtree: true, characterData: true })
+    document.fonts?.addEventListener('loadingdone', fontsLoaded)
+    let live = true
+    queueMicrotask(() => live && measure())
     return () => {
+      live = false
+      cancelAnimationFrame(frame)
       resized.disconnect()
       changed.disconnect()
+      document.fonts?.removeEventListener('loadingdone', fontsLoaded)
     }
   }
 
@@ -195,26 +280,79 @@
     }
   }
 
+  // The phone row's reserve for the leading cell: the cell and the gap after it, set on the row as
+  // `--toolbar-leading-reserve`, which the phone basis and the title's floor read. Host content, so
+  // measured, not known to CSS: on attach, then on each resize of the cell or of the row, whose gap
+  // changes at the phone width. A resize re-measures on the next frame: at phone width the reserve
+  // is part of the row's basis, so writing it inside the observer's own delivery would resize a
+  // box it watches. The reserve may trail a late-sizing cell by one frame.
+  /** @param {HTMLElement} wrapper */
+  function holdLeading(wrapper) {
+    const row = /** @type {HTMLElement} */ (wrapper.parentElement)
+    const measure = () => {
+      const gap = parseFloat(getComputedStyle(row).columnGap) || 0
+      const value = `${Math.ceil(wrapper.getBoundingClientRect().width + gap)}px`
+      if (row.style.getPropertyValue('--toolbar-leading-reserve') !== value) row.style.setProperty('--toolbar-leading-reserve', value)
+    }
+    let frame = 0
+    const later = () => {
+      frame ||= requestAnimationFrame(() => {
+        frame = 0
+        measure()
+      })
+    }
+    const resized = new ResizeObserver(later)
+    resized.observe(wrapper)
+    resized.observe(row)
+    measure()
+    return () => {
+      cancelAnimationFrame(frame)
+      resized.disconnect()
+      row.style.removeProperty('--toolbar-leading-reserve')
+    }
+  }
+
   // The status's floor: the width of everything in it but the message marked
   // `data-toolbar-message`, so giving way truncates that message and never cuts a control.
   // Measured, not left to the browser: a flex container's own minimum counts a message at its
   // full text and lets a wrapper's text wrap, so it held a message whole or clipped a Retry.
+  // Re-measured when the group resizes, when its children change, and on any child's resize (a
+  // late font, a host cell's image), since a group held at its floor does not resize itself. A
+  // resize re-measures on the next frame, so writing the floor never re-enters the observer's own
+  // delivery; the floor may trail a child's resize by one frame.
+  // Out of flow, such as an open popover in the top layer, takes no room in the row.
   /** @param {HTMLElement} group */
   function holdStatus(group) {
+    /** @type {Set<Element>} */
+    const watched = new Set()
     const measure = () => {
-      const kids = [...group.children].filter((c) => c.getClientRects().length > 0)
+      // Each child's box is watched once; one that has left the group is let go.
+      for (const c of watched) if (c.parentElement !== group) { resized.unobserve(c); watched.delete(c) }
+      for (const c of group.children) if (!watched.has(c)) { resized.observe(c); watched.add(c) }
+      const kids = [...group.children].filter((c) => c.getClientRects().length > 0 && !['absolute', 'fixed'].includes(getComputedStyle(c).position))
       const whole = kids.filter((c) => !c.matches('[data-toolbar-message]'))
       const gap = parseFloat(getComputedStyle(group).columnGap) || 0
       const floor = whole.reduce((w, c) => w + c.getBoundingClientRect().width, 0) + gap * Math.max(0, kids.length - 1)
-      const value = `${Math.ceil(floor)}px`
+      // Rounded up only while a marked message can take the fraction. Without one nothing in the
+      // status shrinks, so the floor is the exact sum, the content's own width (layout units are
+      // 1/64px, so the sum is exact at default zoom; under zoom it can miss by a float epsilon).
+      const value = `${whole.length < kids.length ? Math.ceil(floor) : floor}px`
       if (group.style.getPropertyValue('--toolbar-status-floor') !== value) group.style.setProperty('--toolbar-status-floor', value)
     }
-    const resized = new ResizeObserver(measure)
+    let frame = 0
+    const later = () => {
+      frame ||= requestAnimationFrame(() => {
+        frame = 0
+        measure()
+      })
+    }
+    const resized = new ResizeObserver(later)
     const changed = new MutationObserver(measure)
     resized.observe(group)
     changed.observe(group, { childList: true, subtree: true, characterData: true })
     measure()
     return () => {
+      cancelAnimationFrame(frame)
       resized.disconnect()
       changed.disconnect()
     }
@@ -225,13 +363,14 @@
   <!-- Where you are and what you can do. It takes the overflow, moving commands into More and then scrolling; at
        phone width the status gives way first, its marked message truncating, its controls whole. -->
   <div class="toolbar__main" {@attach fit} {@attach scrollRow}>
+  {#if leading}<div class="toolbar__leading" {@attach holdLeading}>{@render leading()}</div>{/if}
   <!-- No title, no cell: an empty one would hold a gap before the switcher. -->
   {#if title}
     <div class="toolbar__drag toolbar__title" data-tauri-drag-region><h1 class="toolbar__heading">{title}</h1></div>
   {/if}
 
   {#if modes.length}
-    <WorkspaceSwitcher {modes} value={mode} onselect={onmode} width={room} {compactBelow} uiId="{uiId}.workspace" />
+    <WorkspaceSwitcher {modes} value={mode} onselect={onmode} width={room} compactBelow={folded ? Number.POSITIVE_INFINITY : compactBelow} uiId="{uiId}.workspace" />
   {/if}
   {#if lead}<div class="toolbar__lead">{@render lead()}</div>{/if}
 
@@ -358,13 +497,30 @@
     align-items: center;
     gap: var(--spacing-xs);
   }
+  /* Short of room, the status gives way before the row, at every width: shrink is shared by
+     weight, so the status's 100 to the row's 1 takes the status down to its floor (holdStatus:
+     everything in it but the marked message) before the row narrows below its basis. Where the
+     row fits, its 0 basis leaves room to spare and the status keeps its full width. */
   .toolbar__status {
     display: flex;
     align-items: center;
     gap: var(--spacing-xs);
-    flex: none;
+    flex: 0 100 auto;
+    min-width: var(--toolbar-status-floor, auto);
     padding-left: var(--spacing-xs);
     border-left: var(--size-stroke-hairline) solid var(--border-default);
+  }
+  /* In the status only the message the host marks `data-toolbar-message` truncates; every
+     other child, a wrapper included, stays whole. Host markup, so `:global`. */
+  .toolbar__status > :global(*) {
+    flex-shrink: 0;
+  }
+  .toolbar__status > :global([data-toolbar-message]) {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .toolbar__heading {
     margin: 0;
@@ -412,6 +568,12 @@
     align-items: center;
     flex: none;
   }
+  /* The leading cell is where you are, first: the host's way home keeps its width too (#87). */
+  .toolbar__leading {
+    display: flex;
+    align-items: center;
+    flex: none;
+  }
   /* The reason is read through aria-describedby and shown as the tooltip. */
   .toolbar__why {
     position: absolute;
@@ -437,6 +599,17 @@
     flex: 0 100 200px;
     width: auto;
     min-width: 96px;
+  }
+  /* Above a phone, compact, the row's basis is its rest and the title's floor, so the status's
+     message gives way before the title goes below 96px; then the title yields by the shortfall
+     alone. No fade term: the row does not scroll here. */
+  @container (min-width: 600px) {
+    .toolbar--compact > .toolbar__main {
+      flex-basis: calc(var(--toolbar-row-rest, 0px) + 2 * var(--spacing-2xl));
+    }
+    .toolbar--compact .toolbar__title {
+      min-width: min(calc(2 * var(--spacing-2xl)), calc(100% - var(--toolbar-row-rest, 0px)));
+    }
   }
   /* Phone width: still one row, never wrapped. A wrapped row grows the bar past 52 and over
      whatever the host draws below it. A row that overflows moves its commands into More, narrows the filter
@@ -485,33 +658,17 @@
         transparent
       );
     }
-    /* The title stays readable: it truncates to this floor and no further, and the rest of the
-       row scrolls instead. Its full text is still the toolbar's accessible name. */
+    /* The title stays readable: it truncates to this floor, or below it only by what a leading
+       cell leaves short (K: 'Title cut 9px sooner (Recommended)'), and the rest of the row scrolls.
+       Its full text is still the toolbar's accessible name. */
     .toolbar__title {
-      min-width: calc(2 * var(--spacing-2xl));
+      min-width: min(calc(2 * var(--spacing-2xl)), calc(100% - var(--toolbar-leading-reserve, 0px) - var(--spacing-lg)));
     }
-    /* Short of room, the status gives way before the row: shrink is shared by weight, so the
-       status's 100 to the row's 1 takes the status down to its floor (holdStatus: everything in
-       it but the marked message) before the row narrows below the title's floor and one fade
-       beyond it, the room that keeps the end fade off the title's ellipsis. */
+    /* The status gives way before the row (the base rules); here the row's basis is the leading
+       cell and its gap, the title's floor and one fade beyond it, the room that keeps the end
+       fade off the title's ellipsis. */
     .toolbar__main {
-      flex: 1 1 calc(2 * var(--spacing-2xl) + var(--spacing-lg));
-    }
-    .toolbar__status {
-      flex: 0 100 auto;
-      min-width: var(--toolbar-status-floor, auto);
-    }
-    /* In the status only the message the host marks `data-toolbar-message` truncates; every
-       other child, a wrapper included, stays whole. Host markup, so `:global`. */
-    .toolbar__status > :global(*) {
-      flex-shrink: 0;
-    }
-    .toolbar__status > :global([data-toolbar-message]) {
-      flex-shrink: 1;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      flex: 1 1 calc(var(--toolbar-leading-reserve, 0px) + 2 * var(--spacing-2xl) + var(--spacing-lg));
     }
     /* Lenses at 4px a side: a picker and four lenses fit 320. */
     .toolbar__tools :global(.ui-segmented__item) {

@@ -16,6 +16,18 @@ declare const ProjectStatusHUD: import("svelte").Component<{
      * Running jobs.
      */
     jobs?: import("svelte").ComponentProps<typeof StatusBar>["jobs"];
+    /**
+     * Adds the details icon button, and a click anywhere on the bar outside its controls asks for the same.
+     */
+    ondetails?: () => void;
+    /**
+     * The details button's accessible name and tooltip.
+     */
+    detailsLabel?: string;
+    /**
+     * The details button's Phosphor glyph.
+     */
+    detailsIcon?: string;
 }, {}, "">;
 type Props = {
     /**
@@ -30,5 +42,17 @@ type Props = {
      * Running jobs.
      */
     jobs?: import("svelte").ComponentProps<typeof StatusBar>["jobs"];
+    /**
+     * Adds the details icon button, and a click anywhere on the bar outside its controls asks for the same.
+     */
+    ondetails?: () => void;
+    /**
+     * The details button's accessible name and tooltip.
+     */
+    detailsLabel?: string;
+    /**
+     * The details button's Phosphor glyph.
+     */
+    detailsIcon?: string;
 };
 import StatusBar from './StatusBar.svelte';

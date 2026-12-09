@@ -65,6 +65,14 @@ declare const Shell: import("svelte").Component<{
      */
     onToolbarClick?: (event: MouseEvent) => void;
     /**
+     * The toolbar's first cell, before the title: the way home.
+     */
+    toolbarLeading?: import("svelte").Snippet | undefined;
+    /**
+     * The toolbar's last cells, after a snapshot failure and its Retry: the budget and the account menu; they stay whole at phone width.
+     */
+    toolbarTrailing?: import("svelte").Snippet | undefined;
+    /**
      * Why the shared story read failed; '' when it did not.
      */
     snapshotError?: string;
@@ -185,6 +193,18 @@ declare const Shell: import("svelte").Component<{
      * Opens the story's budget.
      */
     onchangebudget?: (() => void) | undefined;
+    /**
+     * Adds the details button (the host's Runs) to the status bar and the canvas status.
+     */
+    ondetails?: () => void;
+    /**
+     * The details button's accessible name and tooltip.
+     */
+    detailsLabel?: string;
+    /**
+     * The details button's Phosphor glyph.
+     */
+    detailsIcon?: string;
     /**
      * The command palette is open.
      */
@@ -308,6 +328,14 @@ type Props = {
      */
     onToolbarClick?: (event: MouseEvent) => void;
     /**
+     * The toolbar's first cell, before the title: the way home.
+     */
+    toolbarLeading?: import("svelte").Snippet | undefined;
+    /**
+     * The toolbar's last cells, after a snapshot failure and its Retry: the budget and the account menu; they stay whole at phone width.
+     */
+    toolbarTrailing?: import("svelte").Snippet | undefined;
+    /**
      * Why the shared story read failed; '' when it did not.
      */
     snapshotError?: string;
@@ -428,6 +456,18 @@ type Props = {
      * Opens the story's budget.
      */
     onchangebudget?: (() => void) | undefined;
+    /**
+     * Adds the details button (the host's Runs) to the status bar and the canvas status.
+     */
+    ondetails?: () => void;
+    /**
+     * The details button's accessible name and tooltip.
+     */
+    detailsLabel?: string;
+    /**
+     * The details button's Phosphor glyph.
+     */
+    detailsIcon?: string;
     /**
      * The command palette is open.
      */

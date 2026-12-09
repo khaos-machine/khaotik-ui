@@ -82,6 +82,10 @@ declare const Toolbar: import("svelte").Component<{
      */
     uiId?: string;
     /**
+     * Where you are, first: the host's home cell, drawn before the title and outside the drag region. It keeps its width. At phone width the title's floor gives up whatever a leading cell leaves the row short: a wider cell costs the story's name more.
+     */
+    leading?: import("svelte").Snippet;
+    /**
      * More of where you are, right after the switcher: a workspace switch.
      */
     lead?: import("svelte").Snippet;
@@ -90,7 +94,7 @@ declare const Toolbar: import("svelte").Component<{
      */
     tools?: import("svelte").Snippet;
     /**
-     * Status at the trailing edge, before the settings gear: a failure and its Retry, as direct children. Mark the message `data-toolbar-message`: at phone width, short of room, it alone truncates with an ellipsis (its text, accessible name and role kept). Everything else, a wrapper included, stays whole. Unmarked, nothing in the status truncates: it stays whole, the title can fall below its floor, and focused controls in the row can sit under the fade. Mark your message to keep the title.
+     * Status at the trailing edge, before the settings gear: a failure and its Retry, and any lasting cells a host keeps there (a budget, an account menu), as direct children. Mark the message `data-toolbar-message`: at phone width, short of room, it alone truncates with an ellipsis (its text, accessible name and role kept). Everything else, a wrapper included, stays whole. Unmarked, nothing in the status truncates: it stays whole, the title can fall below its floor, and focused controls in the row can sit under the fade. Mark your message to keep the title.
      */
     status?: import("svelte").Snippet;
     /**
@@ -181,6 +185,10 @@ type Props = {
      */
     uiId?: string;
     /**
+     * Where you are, first: the host's home cell, drawn before the title and outside the drag region. It keeps its width. At phone width the title's floor gives up whatever a leading cell leaves the row short: a wider cell costs the story's name more.
+     */
+    leading?: import("svelte").Snippet;
+    /**
      * More of where you are, right after the switcher: a workspace switch.
      */
     lead?: import("svelte").Snippet;
@@ -189,7 +197,7 @@ type Props = {
      */
     tools?: import("svelte").Snippet;
     /**
-     * Status at the trailing edge, before the settings gear: a failure and its Retry, as direct children. Mark the message `data-toolbar-message`: at phone width, short of room, it alone truncates with an ellipsis (its text, accessible name and role kept). Everything else, a wrapper included, stays whole. Unmarked, nothing in the status truncates: it stays whole, the title can fall below its floor, and focused controls in the row can sit under the fade. Mark your message to keep the title.
+     * Status at the trailing edge, before the settings gear: a failure and its Retry, and any lasting cells a host keeps there (a budget, an account menu), as direct children. Mark the message `data-toolbar-message`: at phone width, short of room, it alone truncates with an ellipsis (its text, accessible name and role kept). Everything else, a wrapper included, stays whole. Unmarked, nothing in the status truncates: it stays whole, the title can fall below its floor, and focused controls in the row can sit under the fade. Mark your message to keep the title.
      */
     status?: import("svelte").Snippet;
     /**

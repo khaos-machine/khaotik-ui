@@ -324,3 +324,126 @@ describe('the host\'s dialogs paint above every shell layer (#115)', () => {
     expect(renders[0]).toBeGreaterThan(close)
   })
 })
+
+// #87 (D-15): the host's toolbar cells. The leading cell (the way home) is first, before the title;
+// the trailing cells (the budget, the account menu) are last in the status group, after a snapshot
+// failure and its Retry, so they keep their place whether a failure shows or clears.
+describe('the host\'s toolbar cells (#87)', () => {
+  const modes = [{ value: 'overview', label: 'Overview' }, { value: 'data', label: 'Data' }]
+  const commands = [{ id: 'character.new', label: 'New Character', icon: 'user-plus' }]
+  const home = createRawSnippet(() => ({ render: () => '<a href="#/home" data-mark="home">Home</a>' }))
+  const account = mark('account')
+  const statusGroup = (container) => container.querySelector('.toolbar__status')
+  const follows = (a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING
+
+  it('draws the toolbar leading snippet in the toolbar\'s leading wrapper', () => {
+    const { container } = shell({ modes, toolbarLeading: home })
+    expect(container.querySelector('.toolbar .toolbar__leading [data-mark="home"]')).not.toBeNull()
+  })
+
+  it('puts the leading cell, the title, the presentations, the commands and the status group in that order', () => {
+    const { container } = shell({ title: 'BROKEN IN 4 PLACES', modes, commands, presentation: 'data', snapshotError: 'khaosd is not running.', toolbarLeading: home })
+    const order = [
+      container.querySelector('.toolbar__leading'),
+      screen.getByRole('heading', { name: 'BROKEN IN 4 PLACES' }),
+      container.querySelector('[data-ui-id="toolbar.workspace"]'),
+      screen.getByRole('button', { name: 'New Character' }),
+      statusGroup(container),
+    ]
+    for (const [i, el] of order.entries()) expect(el, i).not.toBeNull()
+    for (let i = 1; i < order.length; i += 1) expect(follows(order[i - 1], order[i]), i).toBeTruthy()
+  })
+
+  it('draws the failure message, Retry and the trailing cell in the status group, in that order', () => {
+    const { container } = shell({ modes, snapshotError: 'khaosd is not running.', toolbarTrailing: account })
+    const group = statusGroup(container)
+    const order = [screen.getByText('Story update failed'), screen.getByRole('button', { name: 'Retry' }), container.querySelector('[data-mark="account"]')]
+    for (const el of order) expect(group).toContainElement(el)
+    for (let i = 1; i < order.length; i += 1) expect(follows(order[i - 1], order[i]), i).toBeTruthy()
+  })
+
+  it('draws the trailing cell alone in the status group while the snapshot has not failed', () => {
+    const { container } = shell({ modes, toolbarTrailing: account })
+    const group = statusGroup(container)
+    expect(group).not.toBeNull()
+    expect(group).toContainElement(container.querySelector('[data-mark="account"]'))
+    expect(screen.queryByText('Story update failed')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+  })
+
+  it('draws no status group with neither a failure nor a trailing cell', () => {
+    const { container } = shell({ modes, toolbarLeading: home })
+    expect(statusGroup(container)).toBeNull()
+  })
+})
+
+// #89 (D-16): a Runs button wherever a status bar shows. Shell forwards StatusBar's details props
+// to its own status bar and, through ProjectStatusHUD, to the canvas status; the canvases gain no
+// status of their own.
+describe('Runs from the status bars (#89)', () => {
+  const job = { id: 'render', label: 'Rendering scene 3' }
+  const runs = () => ({ ondetails: vi.fn(), detailsLabel: 'Runs', detailsIcon: 'list-checks' })
+  const details = (container, bar) => container.querySelector(`${bar} [data-ui-id="status.details"]`)
+
+  it('shows a Runs button with its icon in the status bar under Overview and Data, and a click calls ondetails once', async () => {
+    for (const presentation of ['overview', 'data']) {
+      const props = runs()
+      const { container, unmount } = shell({ presentation, overview: mark('overview'), ...props })
+      const button = details(container, '.ui-shell__status')
+      expect(button, presentation).not.toBeNull()
+      expect(button).toHaveAccessibleName('Runs')
+      expect(button.querySelector('i.ph-list-checks')).not.toBeNull()
+      await fireEvent.click(button)
+      expect(props.ondetails, presentation).toHaveBeenCalledOnce()
+      unmount()
+    }
+  })
+
+  it('shows the same button in the canvas status over Atlas and Screenplay with a job and Player with a result, and a click calls ondetails once', async () => {
+    const cases = [
+      { presentation: 'atlas', jobs: [job] },
+      { presentation: 'screenplay', jobs: [job] },
+      { presentation: 'player', result: { text: 'Exported scene 3' } },
+    ]
+    for (const each of cases) {
+      const props = runs()
+      const { container, unmount } = shell({ screenplay: mark('screenplay'), ...each, ...props })
+      const button = details(container, '.ui-shell__canvas-status')
+      expect(button, each.presentation).not.toBeNull()
+      expect(button).toHaveAccessibleName('Runs')
+      expect(button.querySelector('i.ph-list-checks')).not.toBeNull()
+      await fireEvent.click(button)
+      expect(props.ondetails, each.presentation).toHaveBeenCalledOnce()
+      unmount()
+    }
+  })
+
+  it('draws no canvas status over Atlas or Player with no job or result, even with ondetails', () => {
+    for (const presentation of ['atlas', 'player']) {
+      const { container, unmount } = shell({ presentation, ...runs() })
+      expect(container.querySelector('.ui-shell__canvas-status footer'), presentation).toBeNull()
+      unmount()
+    }
+  })
+
+  it('draws no details button in either bar without ondetails', () => {
+    for (const each of [{ presentation: 'data' }, { presentation: 'atlas', jobs: [job] }]) {
+      const { container, unmount } = shell({ ...each, detailsLabel: 'Runs', detailsIcon: 'list-checks' })
+      expect(container.querySelector('footer'), each.presentation).not.toBeNull()
+      expect(container.querySelector('[data-ui-id="status.details"]'), each.presentation).toBeNull()
+      expect(container.querySelector('footer.status--opens'), each.presentation).toBeNull()
+      unmount()
+    }
+  })
+
+  it('falls back to StatusBar\'s own name and glyph when only ondetails is passed', () => {
+    for (const [each, bar] of [[{ presentation: 'data' }, '.ui-shell__status'], [{ presentation: 'atlas', jobs: [job] }, '.ui-shell__canvas-status']]) {
+      const { container, unmount } = shell({ ...each, ondetails: vi.fn() })
+      const button = details(container, bar)
+      expect(button, bar).not.toBeNull()
+      expect(button).toHaveAccessibleName('Details')
+      expect(button.querySelector('i.ph-info')).not.toBeNull()
+      unmount()
+    }
+  })
+})

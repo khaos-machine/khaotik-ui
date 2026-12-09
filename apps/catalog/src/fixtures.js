@@ -3969,6 +3969,34 @@ export const fixtures = [
       { ...shellDestination('characters', 'Characters'), label: 'On Cloud: no voice commands yet (captured panes)', props: { ...shellWindow('characters', 'Characters'), commands: [], hasSelection: false } },
       { ...shellDestination('scenes', 'Scenes'), label: 'A job running', props: { ...shellWindow('scenes', 'Scenes'), jobs: [{ id: 'scenes', label: 'Analysing scenes', progress: { completed: 12, total: 57 } }] } },
       { ...shellDestination('characters', 'Characters'), label: 'Story update failed (illustrative message)', props: { ...shellWindow('characters', 'Characters'), snapshotError: 'khaosd is not running.', onRetrySnapshot: () => {} } },
+      // ILLUSTRATIVE (D62): the host's toolbar cells (#87, D-15). The budget and the identity are
+      // stand-ins, the identity the account-menu fixture's "Named"; the panes are captured.
+      {
+        ...shellDestination('characters', 'Characters'),
+        label: 'In a story window, wide: home, budget and account (illustrative)',
+        props: { ...shellWindow('characters', 'Characters'), snapshotError: 'khaosd is not running.', onRetrySnapshot: () => {} },
+        snippets: {
+          ...shellDestination('characters', 'Characters').snippets,
+          toolbarLeading: [{ component: KhaosLogo, props: { size: 20 } }],
+          toolbarTrailing: [
+            { component: Button, props: { variant: 'tool', children: buttonLabel('$12.40 left') } },
+            { component: AccountMenu, props: { name: 'Ada Lovelace', email: 'ada@example.com', places: [{ label: 'Settings', href: '#settings', icon: 'gear-six' }, { label: 'Account', href: '#account', icon: 'user' }] } },
+          ],
+        },
+      },
+      // ILLUSTRATIVE (D62): at phone width the account menu holds the budget (D-15); same stand-ins.
+      {
+        ...shellDestination('characters', 'Characters'),
+        label: 'In a story window, phone: home and account (illustrative)',
+        props: { ...shellWindow('characters', 'Characters'), snapshotError: 'khaosd is not running.', onRetrySnapshot: () => {} },
+        snippets: {
+          ...shellDestination('characters', 'Characters').snippets,
+          toolbarLeading: [{ component: KhaosLogo, props: { size: 20 } }, { component: Icon, props: { name: 'caret-down' } }],
+          toolbarTrailing: [
+            { component: AccountMenu, props: { name: 'Ada Lovelace', email: 'ada@example.com', places: [{ label: 'Usage · $12.40 left', href: '#usage', icon: 'coins' }, { label: 'Settings', href: '#settings', icon: 'gear-six' }] } },
+          ],
+        },
+      },
       {
         // The full Overview screen in the window (operator, 2026-11-10: "let's assemble the full
         // overview screen with sidebar, header and such for review in catalog").

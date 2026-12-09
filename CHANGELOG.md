@@ -20,6 +20,43 @@ current pin.
 
 ## [Unreleased]
 
+## [0.213.0] — 2026-12-09
+
+### Added
+
+- **`Toolbar`: a `leading` snippet** (#87, D120), drawn first, before the title, outside the drag region, in a
+  wrapper that keeps its width. `lead` is unchanged and still comes after the switcher. At phone width the row's
+  reserve counts the leading cell and its gap, so the title's ellipsis stays clear of the fade. With no leading cell the
+  reserve is 120px, as before. On the smallest phones, with a failure showing, the failure text may shrink to nothing
+  while Retry and the host's cells stay whole; it is still announced. Where even that leaves the row short, the title's
+  96px floor gives way by exactly the shortfall (about 9px at 320 with a 40px leading cell), so its ellipsis still
+  clears the fade.
+- **`Shell`: `toolbarLeading` and `toolbarTrailing`** (#87, D120). `toolbarLeading` is the toolbar's `leading` cell:
+  the way home. `toolbarTrailing` is drawn in the toolbar's status group after "Story update failed" and its Retry,
+  so the host's cells keep their place whether a failure shows or clears. At phone width only the failure message
+  truncates; Retry and the host's cells stay whole. Without either snippet the toolbar renders the same elements as
+  in 0.212.0. The catalog adds a wide and a phone story-window example.
+- **`Shell` and `ProjectStatusHUD`: `ondetails`, `detailsLabel` and `detailsIcon`** (#89, D121), forwarded to
+  `StatusBar`. The details button shows in the status bar under Overview and Data, and in the canvas status over
+  Atlas, Player and Screenplay while a job runs or a result shows. With no job or result the canvases still draw no
+  status. Without `ondetails` both bars are unchanged.
+
+### Fixed
+
+- **`Toolbar`'s status floor counts only in-flow children** (#87, D120). An open popover in the status group, such as
+  `AccountMenu`'s panel, is in the top layer and takes no room in the row, but its width entered the floor and stayed
+  there after it closed, squeezing the row at phone width.
+- **`Toolbar`'s status floor re-measures when a status child resizes** (#87, D120), such as a late font or a host
+  cell's image, and does so a frame later, raising no ResizeObserver loop error. Since 0.212.0 a status held at its
+  floor kept the floor it measured before the change.
+- **`Toolbar` gives way in one order at every width** (#87, D120). Above 600px, a short row used to take the whole
+  shortfall out of the title, down to nothing, while a failure message showed in full. Now, as on a phone, commands
+  move into More, the filter narrows to its floor, the marked message truncates (down to nothing), and only then does
+  the title go below 96px, by the shortfall alone. The presentations switcher becomes its pop-up whenever the bar is
+  short, failure or not, before the title goes below 96, and returns when the room does. Host cells and every control
+  stay whole, and a status with no marked message keeps exactly its natural width. Where the row fits, nothing
+  changes.
+
 ## [0.212.1] — 2026-12-09
 
 ### Fixed

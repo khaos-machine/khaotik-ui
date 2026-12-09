@@ -22,7 +22,7 @@
    */
   let { fixture, example = null } = $props()
 
-  const named = { children, overview, table, detail, side, dialogue, line, read, reads, identity, answer, monitor, inspector, timeline, preview, voiceStudio, history, welcome, structure, message, actions, tools, sections }
+  const named = { children, overview, table, detail, side, dialogue, line, read, reads, identity, answer, monitor, inspector, timeline, preview, voiceStudio, history, welcome, structure, message, actions, tools, sections, toolbarLeading, toolbarTrailing }
 
   const snippetProps = $derived.by(() => {
     const keys = Object.keys(example?.snippets ?? {})
@@ -71,6 +71,8 @@
 {#snippet message()}{@render items('message')}{/snippet}
 {#snippet actions()}{@render items('actions')}{/snippet}
 {#snippet sections()}{@render items('sections')}{/snippet}
+{#snippet toolbarLeading()}{@render items('toolbarLeading')}{/snippet}
+{#snippet toolbarTrailing()}{@render items('toolbarTrailing')}{/snippet}
 
 <style>
   .placeholder {

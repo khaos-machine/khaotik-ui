@@ -59,7 +59,13 @@ exported="$(printf '%s' "$index_code" | grep -oE 'export \{ *default as +[A-Za-z
 # A fixture registers its component as `component: Name`. Matching on the
 # registry entry rather than the import means an import left behind by a
 # deleted fixture does not read as coverage.
-registered="$(printf '%s' "$fixtures_code" | grep -oE 'component: *[A-Za-z0-9_]+' | sed -E 's/component: *//' | sort -u || true)"
+#
+# A snippet item (`{ component: X, props }`) renders X inside another fixture.
+# It is not X's registry entry, so it is not coverage. Its `component:` opens
+# its object literal, where a registry entry's follows `id:` and other keys, so
+# the key is renamed before the match (#87: a Shell example's
+# `{ component: Icon, … }` read as Icon's coverage).
+registered="$(printf '%s' "$fixtures_code" | perl -0pe 's/\{(\s*)component:/{$1snippetComponent:/g' | grep -oE 'component: *[A-Za-z0-9_]+' | sed -E 's/component: *//' | sort -u || true)"
 # Guarded HERE, on the raw parse, and not after `plays:` has been folded in.
 # Merging first let a single surviving `plays:` entry keep this non-empty while
 # every `component:` had stopped matching — the registry was unparseable and
