@@ -225,3 +225,18 @@ describe("labelEntries orders labels by Engine's order, never by scene_count (g)
     expect(layout.labelEntries(r, { isPinned: () => false, gap: 2 })[0].countBox).toBeNull()
   })
 })
+
+// N2's call site: Pixi does not run in jsdom, so a source read pins that thinLabels hands
+// keepLabels only what labelEntries builds, and builds no entry, box or order of its own.
+describe('thinLabels builds its entries only through labelEntries (N2)', () => {
+  const pixi = readFileSync(join(import.meta.dirname, '../../..', 'components/svelte/lib/atlas/pixi-atlas.js'), 'utf8')
+  const thin = pixi.slice(pixi.indexOf('function thinLabels'), pixi.indexOf('function paintPortrait'))
+  it('passes keepLabels the entries labelEntries returns', () => {
+    expect(thin).toContain('function thinLabels')
+    expect(thin).toMatch(/const entries = labelEntries\(shown, /)
+    expect(thin.match(/keepLabels\(([^)]*)\)/)?.[1]).toBe('entries')
+  })
+  it('builds no entry of its own', () => {
+    expect(thin).not.toMatch(/\bnameBox\b|\bcountBox\b|\border\s*:|scene_count/)
+  })
+})
