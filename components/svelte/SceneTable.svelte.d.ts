@@ -5,9 +5,13 @@ type SceneTable = {
 };
 declare const SceneTable: import("svelte").Component<{
     /**
-     * khaosd's scene rows.
+     * Khaos Engine's scene Rows (`GET /v0/stories/{id}/scenes`, `scenes`), as sent.
      */
     scenes?: readonly import("./lib/scenes.js").SceneRecord[];
+    /**
+     * The `scenes` of Engine's `GET /v0/stories/{id}/analysis`, as sent: a scene is titled from the row whose `sceneId` is its id. Without one, the Scene column shows the heading alone.
+     */
+    analysisScenes?: readonly import("./lib/scenes.js").SceneAnalysisRow[];
     /**
      * Each scene's analysis standing by id.
      */
@@ -48,9 +52,13 @@ declare const SceneTable: import("svelte").Component<{
 }, {}, "">;
 type Props = {
     /**
-     * khaosd's scene rows.
+     * Khaos Engine's scene Rows (`GET /v0/stories/{id}/scenes`, `scenes`), as sent.
      */
     scenes?: readonly import("./lib/scenes.js").SceneRecord[];
+    /**
+     * The `scenes` of Engine's `GET /v0/stories/{id}/analysis`, as sent: a scene is titled from the row whose `sceneId` is its id. Without one, the Scene column shows the heading alone.
+     */
+    analysisScenes?: readonly import("./lib/scenes.js").SceneAnalysisRow[];
     /**
      * Each scene's analysis standing by id.
      */

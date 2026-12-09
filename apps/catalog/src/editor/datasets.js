@@ -20,7 +20,6 @@
 // a fabricated row cannot be slipped in beside the real ones.
 
 import { resolveValue } from '@khaos-machine/khaotik-ui/components/svelte/lib/compose.js'
-import scenesDestination from '../data/scenes-destination.json'
 import characters from '../data/characters.json'
 import dialogues from '../data/dialogues.json'
 import locations from '../data/locations.json'
@@ -33,6 +32,7 @@ import composition from '../data/composition.json'
 import catalog from '../data/catalog.json'
 import pacing from '../data/pacing.json'
 import engineAnalysis from '../data/engine-v0/analysis.json'
+import engineScenes from '../data/engine-v0/scenes.json'
 
 /**
  * @typedef {Object} Dataset
@@ -55,7 +55,7 @@ const locationAnalyses = Object.fromEntries(engineAnalysis.places.map((p) => [p.
 
 /** @type {readonly Dataset[]} */
 export const DATASETS = [
-  { id: 'scenes', label: 'Scenes', file: 'scenes-destination.json', entity: 'SceneRecord', shape: 'collection', value: scenesDestination.scenes },
+  { id: 'scenes', label: 'Scenes', file: 'engine-v0/scenes.json', entity: 'SceneRecord', shape: 'collection', value: engineScenes.scenes },
   { id: 'characters', label: 'Characters', file: 'characters.json', entity: 'Character', shape: 'collection', value: characters },
   { id: 'dialogues', label: 'Dialogue', file: 'dialogues.json', entity: 'DialogueLine', shape: 'collection', value: dialogues },
   { id: 'locations', label: 'Locations', file: 'locations.json', entity: 'Location', shape: 'collection', value: locations },

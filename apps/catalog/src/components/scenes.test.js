@@ -6,7 +6,7 @@ import SceneDetail from '@khaos-machine/khaotik-ui/components/svelte/SceneDetail
 import SceneSide from '@khaos-machine/khaotik-ui/components/svelte/SceneSide.svelte'
 import SceneTable from '@khaos-machine/khaotik-ui/components/svelte/SceneTable.svelte'
 import destination from '../data/scenes-destination.json'
-import { analysis as engineAnalysis } from '../engine-capture.js'
+import { analysis as engineAnalysis, scenes as engineScenes } from '../engine-capture.js'
 
 // Khaos App's Scenes panes, moved into the kit (catalog app-coverage plan, T3). Each is checked
 // for what it reports and for its empty state; the host's models stay in the app. The
@@ -14,6 +14,8 @@ import { analysis as engineAnalysis } from '../engine-capture.js'
 
 // Engine's first captured scene analysis (`GET /v0/stories/{id}/analysis`, `scenes[0]`), as sent.
 const engineScene = engineAnalysis.scenes[0]
+// Engine's scene Rows (`GET /v0/stories/{id}/scenes`), as sent.
+const engineRows = engineScenes.scenes
 const artifact = engineScene.analysis
 // The first captured scene with a suggestion the guards rejected, as sent.
 const rejectedScene = /** @type {typeof engineScene} */ (
@@ -88,11 +90,37 @@ describe('SceneTable', () => {
     expect(screen.getByText('This story has no scenes.')).toBeInTheDocument()
   })
 
-  // #77, D75: an absent count draws a blank cell, never "0"; a real 0 draws "0".
-  it('draws a blank Words and Lines cell for a scene with no counts, and 0 for a real zero', () => {
+  // B1 (#78): Khaos Engine's scene Rows (engine-v0/scenes.json) and the `/analysis` scene rows.
+  // Each row is found by its # cell, because headings repeat in the capture.
+  it("shows Engine's textLines under Lines, a blank Words cell, and the heading under the title, for every captured row", () => {
+    // jsdom lays nothing out; give the body room for every row, so none is windowed away.
+    const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(engineRows.length * 40)
+    try {
+      render(SceneTable, { props: { scenes: engineRows, analysisScenes: engineAnalysis.scenes } })
+    } finally {
+      height.mockRestore()
+    }
+    const headers = screen.getAllByRole('columnheader').map((h) => h.textContent?.trim() ?? '')
+    const at = (/** @type {string} */ label) => headers.findIndex((h) => h.startsWith(label))
+    const [numberAt, sceneAt, wordsAt, linesAt] = [at('#'), at('Scene'), at('Words'), at('Lines')]
+    const body = screen.getAllByRole('row').map((r) => within(r).queryAllByRole('gridcell').map((c) => c.textContent?.trim() ?? '')).filter((c) => c.length)
+    expect(body).toHaveLength(engineRows.length)
+    for (const cells of body) {
+      const row = engineRows[Number(cells[numberAt]) - 1]
+      const title = engineAnalysis.scenes.find((a) => a.sceneId === row?.id)?.analysis?.title
+      expect(cells[linesAt], row?.id).toBe(String(row?.textLines))
+      expect(cells[wordsAt], row?.id).toBe('')
+      expect(cells[sceneAt], row?.id).toContain(String(title))
+      expect(cells[sceneAt], row?.id).toContain(String(row?.heading))
+    }
+  })
+
+  // #77, D75: an absent count draws a blank cell, never "0"; a real 0 draws "0". Engine sends
+  // no word count, so Words is blank for both.
+  it('draws a blank Lines cell for a scene with no text-line count, and 0 for a real zero', () => {
     const scenes = [
-      { id: 'scn_a', index: 0, slugline: 'INT. UNCOUNTED - DAY' },
-      { id: 'scn_b', index: 1, slugline: 'INT. EMPTY - DAY', word_count: 0, line_count: 0 },
+      { id: 'scn_a', index: 0, heading: 'INT. UNCOUNTED - DAY' },
+      { id: 'scn_b', index: 1, heading: 'INT. EMPTY - DAY', textLines: 0 },
     ]
     // jsdom lays nothing out, so the table measures a 0px body and renders no rows; give it one.
     const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(480)
@@ -112,11 +140,11 @@ describe('SceneTable', () => {
     const uncounted = cellsOf('INT. UNCOUNTED - DAY')
     expect([uncounted[wordsAt], uncounted[linesAt]]).toEqual(['', ''])
     const zero = cellsOf('INT. EMPTY - DAY')
-    expect([zero[wordsAt], zero[linesAt]]).toEqual(['0', '0'])
+    expect([zero[wordsAt], zero[linesAt]]).toEqual(['', '0'])
   })
 })
 
-const scene = { id: 'scn_1', index: 0, slugline: 'INT. LOFT - DAY', type: 'INT', timeOfDay: 'DAY', word_count: 40, line_count: 3, locationId: 'loc_1', dialogue_counts: { c1: 2, c2: 1 }, nonSpeaking: ['c3'] }
+const scene = { id: 'scn_1', index: 0, slugline: 'INT. LOFT - DAY', type: 'INT', timeOfDay: 'DAY', locationId: 'loc_1', dialogue_counts: { c1: 2, c2: 1 }, nonSpeaking: ['c3'] }
 const segment = {
   kind: 'scene',
   sceneId: 'scn_1',
@@ -193,14 +221,14 @@ describe('SceneSide', () => {
   })
 
   // #77, D75: no Words or Lines row for a count the engine did not send; a real 0 is shown.
-  it('has no Words or Lines row when the scene has no counts, and shows a real zero', () => {
-    const { word_count: _w, line_count: _l, ...uncounted } = scene
-    const { unmount } = render(SceneSide, { props: { scene: uncounted, ...lists } })
+  // Lines is the scene's `textLines`; no word count is read (D96).
+  it('has no Words row, no Lines row without a text-line count, and shows a real zero', () => {
+    const { unmount } = render(SceneSide, { props: { scene, ...lists } })
     expect(screen.queryByText('Words')).toBeNull()
     expect(screen.queryByText('Lines')).toBeNull()
     unmount()
-    render(SceneSide, { props: { scene: { ...scene, word_count: 0, line_count: 0 }, ...lists } })
-    expect(screen.getByText('Words')).toBeInTheDocument()
+    render(SceneSide, { props: { scene: { ...scene, textLines: 0 }, ...lists } })
+    expect(screen.queryByText('Words')).toBeNull()
     expect(screen.getByText('Lines')).toBeInTheDocument()
   })
 

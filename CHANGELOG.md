@@ -20,6 +20,17 @@ current pin.
 
 ## [Unreleased]
 
+## [0.197.0] — 2026-12-08
+
+### Changed
+
+- **Breaking: `SceneTable` and `sceneRows` read Khaos Engine's scene rows** (D102, #78), `GET /v0/stories/{id}/scenes`. The Scene column shows the Row's `heading` in place of khaosd's `slugline`; Lines shows its `textLines`, the scene's source text lines, never Engine's `lines`, which counts dialogue. Words stays blank (D96). `sceneRows` no longer reads `analysis_title`, `word_count`, `line_count`, `scene_take_count`, `line_take_count`, `type` or `timeOfDay`, which the Row does not carry: `setting` and `time` are empty, and a row claims no read unless the host passes `reads`.
+- `SceneSide`, which builds its row with `sceneRows`, shows no Words row and a Lines row only for a scene with `textLines`.
+
+### Added
+
+- `SceneTable`'s optional `analysisScenes` prop and `sceneRows`'s second argument: the `scenes` of Engine's `GET /v0/stories/{id}/analysis`. A scene is titled from the row whose `sceneId` is its id. The `SceneAnalysisRow` typedef in `lib/scenes.js`.
+
 ## [0.196.0] — 2026-12-08
 
 ### Changed
