@@ -190,7 +190,9 @@
   {#if groups && named}
     <!-- The count is the length of Engine's own aliases list, unfiltered (frame decision 5). -->
     <InspectorSection title="Aliases" count={aliasCount} uiId="story.inspector.aliases">
-      <!-- Engine serves no alias write, so the add field is the host's: drawn only with `onAddAlias` (#112, D-12). -->
+      <!-- Engine serves no alias write, so the add field is the host's: drawn only with `onAddAlias` (#112, D-12).
+           Its own tokens, `aliasGroups`' authored and introduced, are always empty for `named`, so without
+           the handler there is nothing for a read-only field to show (D-12 as amended). -->
       {#if onAddAlias}
         <TokenField
           tokens={[...groups.introduced, ...groups.authored]}

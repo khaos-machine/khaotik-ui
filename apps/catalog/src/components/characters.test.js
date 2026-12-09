@@ -644,18 +644,25 @@ describe('CharacterSide', () => {
     const tokens = () => [...section().querySelectorAll('.tokens__token')].map((t) => t.textContent?.replace('×', ''))
     const count = () => section().querySelector('.section__count')?.textContent
 
-    it("draws no add field and no remove without the handlers, and still shows Engine's aliases", () => {
+    /** The token fields drawn in the Aliases section, by label. */
+    const fields = () => [...section().querySelectorAll('.tokens')].map((g) => g.getAttribute('aria-label'))
+
+    // D-12 as amended: an Engine-only host sees no empty, labelled field. The add field's own
+    // tokens are always empty here (the item is read as `{id, name, aliases}`, D107), so without
+    // `onAddAlias` the section holds "Also matched" alone.
+    it("draws no add field without onAddAlias: the section holds Engine's aliases under Also matched alone", () => {
       expect(engineMadison.aliases.length).toBeGreaterThan(0)
       render(CharacterSide, { props: { character: engineMadison } })
       expect(screen.queryByRole('textbox', { name: 'Add to aliases' })).toBeNull()
       expect(screen.queryByPlaceholderText('Add an alias')).toBeNull()
+      expect(fields()).toEqual(['Also matched'])
       expect(tokens()).toEqual(engineMadison.aliases)
-      expect(within(section()).queryAllByRole('button', { name: /, remove$/ })).toEqual([])
     })
 
     it('draws the add field for a host that passes onAddAlias, and reports an added alias', async () => {
       const onAddAlias = vi.fn()
       render(CharacterSide, { props: { character: engineMadison, onAddAlias } })
+      expect(fields()).toEqual(['Aliases', 'Also matched'])
       const input = screen.getByRole('textbox', { name: 'Add to aliases' })
       expect(input).toHaveAttribute('placeholder', 'Add an alias')
       await fireEvent.input(input, { target: { value: 'Mads' } })
@@ -664,16 +671,19 @@ describe('CharacterSide', () => {
       expect(tokens()).toEqual(engineMadison.aliases)
     })
 
-    // No CharacterSide token offers remove, as before: Engine says nothing of who asserted an alias,
-    // so every one is a matched name, not a person's to remove (D107).
-    it('offers no remove on a matched alias, with or without onRemoveAlias, and draws no add field for onRemoveAlias alone', () => {
-      const { unmount } = render(CharacterSide, { props: { character: engineMadison, onRemoveAlias: () => true } })
-      expect(within(section()).queryAllByRole('button', { name: /, remove$/ })).toEqual([])
-      expect(screen.queryByRole('textbox', { name: 'Add to aliases' })).toBeNull()
-      unmount()
-      render(CharacterSide, { props: { character: engineMadison, onAddAlias: () => {}, onRemoveAlias: () => true } })
-      expect(within(section()).queryAllByRole('button', { name: /, remove$/ })).toEqual([])
-      expect(screen.getByRole('textbox', { name: 'Add to aliases' })).toBeInTheDocument()
+    // D-12 as amended, AC3: `onRemoveAlias` alone changes nothing visible, and with `onAddAlias` the
+    // add field is unchanged by it. Remove stays as it was: every Engine alias is a matched name.
+    it('draws the same with onRemoveAlias as without it, with or without onAddAlias', () => {
+      const html = (/** @type {Record<string, unknown>} */ props) => {
+        const { container, unmount } = render(CharacterSide, { props: { character: engineMadison, ...props } })
+        // Each InspectorSection mints its own `c<n>` id per render; the ids are not what is compared.
+        const out = container.innerHTML.replace(/\bc\d+-/g, 'c-')
+        unmount()
+        return out
+      }
+      const onAddAlias = () => {}
+      expect(html({ onRemoveAlias: () => true })).toBe(html({}))
+      expect(html({ onAddAlias, onRemoveAlias: () => true })).toBe(html({ onAddAlias }))
     })
 
     // ILLUSTRATIVE (D62, as D74 widened it): none of the 27 captured items lists its own name, so

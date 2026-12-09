@@ -26,8 +26,8 @@ current pin.
 
 - **Breaking: `CharacterSide` draws the "Add an alias" field only when the host passes `onAddAlias`** (#112, D117).
   Engine serves no alias write, so without a handler the field's commit went nowhere (D107). A host that passes
-  `onAddAlias` keeps the field. No alias token offers remove, with or without `onRemoveAlias`, as before. The alias
-  tokens are now Engine's `aliases` exactly as sent, in its order: the character's own name is no longer left out, so
+  `onAddAlias` keeps the field, and without one the section shows "Also matched" alone. Remove is unchanged, and
+  `onRemoveAlias` alone changes nothing visible. The alias tokens are now Engine's `aliases` exactly as sent, in its order: the character's own name is no longer left out, so
   the tokens always agree with the Aliases count. `aliasGroups` and `CharacterAliases` are unchanged.
 
 ### Fixed
