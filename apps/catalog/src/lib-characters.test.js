@@ -172,12 +172,13 @@ describe("the Identity rows take Engine's item", () => {
   // #126, D-3: the names `absorbed` holds, as sent, in Engine's order, joined with ", ".
   it('say "Merged in" with the absorbed names, last, only when absorbed is a non-empty array', () => {
     // ILLUSTRATIVE (D62, as D74 widened it): Madison's captured item, its `absorbed` holding two
-    // captured characters' `{id, name}`. Every captured item's `absorbed` is empty.
-    const absorbed = [item('DESMOND'), item('JASON')].map((c) => ({ id: c.id, name: c.name }))
+    // captured characters' `{id, name}`. Every captured item's `absorbed` is empty. The pair is not
+    // in alphabetical order, so a sort of the names fails this test.
+    const absorbed = [item('JASON'), item('DESMOND')].map((c) => ({ id: c.id, name: c.name }))
     expect(characterIdentity({ ...madison, absorbed })).toEqual([
       ['Lines', '153'],
       ['In or named in', '31 scenes'],
-      ['Merged in', 'DESMOND, JASON'],
+      ['Merged in', 'JASON, DESMOND'],
     ])
     expect(madison.absorbed).toEqual([])
     expect(characterIdentity(madison).map(([label]) => label)).not.toContain('Merged in')

@@ -377,7 +377,8 @@ describe('CharacterSide', () => {
   // its `absorbed` holding two captured characters' `{id, name}`; every captured `absorbed` is empty.
   describe('Merged in', () => {
     const engineMadison = /** @type {(typeof characterItems)[number]} */ (characterItems.find((c) => c.name === 'MADISON'))
-    const absorbed = ['DESMOND', 'JASON'].map((name) => {
+    // Not in alphabetical order, so the row is shown to keep Engine's order.
+    const absorbed = ['JASON', 'DESMOND'].map((name) => {
       const c = /** @type {(typeof characterItems)[number]} */ (characterItems.find((i) => i.name === name))
       return { id: c.id, name: c.name }
     })
@@ -386,7 +387,7 @@ describe('CharacterSide', () => {
     it('is drawn inside Identity, after its other rows, with the absorbed names', () => {
       render(CharacterSide, { props: { character: { ...engineMadison, absorbed } } })
       expect(identity().getAllByRole('group').map((g) => g.querySelector('.prop__label')?.textContent)).toEqual(['Name', 'Lines', 'In or named in', 'Merged in'])
-      expect(identity().getByRole('group', { name: 'Merged in' })).toHaveTextContent('DESMOND, JASON')
+      expect(identity().getByRole('group', { name: 'Merged in' })).toHaveTextContent('JASON, DESMOND')
     })
 
     it('is not drawn for a captured item, whose absorbed is empty', () => {

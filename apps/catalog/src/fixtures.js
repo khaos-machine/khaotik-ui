@@ -1116,7 +1116,7 @@ const engineMadisonSide = {
 // empty `absorbed` (#125, #126, #129), so "Added in review" and "Merged in" are drawn from captured
 // records with one field replaced. Madison's item, as a person added in review; Madison's item,
 // with two captured characters' `{id, name}` merged into her; and Madison's Row, added in review.
-const absorbedIntoMadison = ['DESMOND', 'JASON'].flatMap((name) => engineCharacterItems.filter((c) => c.name === name).map((c) => ({ id: c.id, name: c.name })))
+const absorbedIntoMadison = ['JASON', 'DESMOND'].flatMap((name) => engineCharacterItems.filter((c) => c.name === name).map((c) => ({ id: c.id, name: c.name })))
 const personMadisonSide = { ...engineMadisonSide, character: engineMadisonItem && { ...engineMadisonItem, origin: 'person' } }
 const mergedMadisonSide = { ...engineMadisonSide, character: engineMadisonItem && { ...engineMadisonItem, absorbed: absorbedIntoMadison } }
 const personCharacterRows = engineCharacterRows.map((r) => (r.id === engineMadisonItem?.id ? { ...r, origin: 'person' } : r))
