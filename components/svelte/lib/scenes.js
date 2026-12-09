@@ -25,11 +25,12 @@
  */
 
 /**
- * A place or object a scene item names, with how often.
+ * A place or object a scene item names, with how often: an entry of the `locations` or `objects`
+ * of Khaos Engine's `GET /v0/stories/{id}/scenes/{sceneId}` item (Engine 0.11.2), as sent.
  * @typedef {Object} SceneMention
  * @property {string} id
  * @property {string} name
- * @property {number} [mentions] Not shown.
+ * @property {number} [mentions] How often the scene names it. An object's count is shown in the inspector's Objects section; a place's is not.
  */
 
 /**
@@ -142,6 +143,14 @@ export function screenplayElements(scene) {
 /** @typedef {{ id: string, name: string }} Named */
 
 /**
+ * An object the scene names, with Engine's count of its mentions.
+ * @typedef {Object} SceneObject
+ * @property {string} id
+ * @property {string} name
+ * @property {number | null} mentions The item's `mentions`, as sent; null when it sends none, never 0.
+ */
+
+/**
  * What the Scenes inspector shows of a scene besides its speakers, read from its item.
  * @typedef {Object} SceneAccount
  * @property {number} number The scene's 1-based number.
@@ -149,11 +158,14 @@ export function screenplayElements(scene) {
  * @property {string} setting The heading's type and time of day; '' when the item sends neither.
  * @property {number} lines The scene's text lines.
  * @property {Named[]} named The places the scene names.
- * @property {Named[]} objects The objects the scene names.
+ * @property {SceneObject[]} objects The objects the scene names, in Engine's order, each with its mentions.
  */
 
 /** @param {SceneMention} m @returns {Named} */
 const named = (m) => ({ id: m.id, name: m.name })
+
+/** @param {SceneMention} m @returns {SceneObject} */
+const counted = (m) => ({ id: m.id, name: m.name, mentions: m.mentions ?? null })
 
 /**
  * The scene's accounts, read from its item as sent. Engine sends no silent or mentioned
@@ -168,7 +180,7 @@ export function sceneAccount(scene) {
     setting: [scene.type, scene.timeOfDay].filter(Boolean).join(' · '),
     lines: scene.textLines,
     named: scene.locations.map(named),
-    objects: scene.objects.map(named),
+    objects: scene.objects.map(counted),
   }
 }
 

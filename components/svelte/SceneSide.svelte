@@ -1,8 +1,8 @@
 <script>
-  // The Scenes inspector: the scene's identity, its reads, who speaks, and the places and objects
-  // it names, all read from Khaos Engine's scene item. A selected line shows here instead, through
-  // the host's line inspector passed as the `line` snippet; the scene's reads are the host's,
-  // passed as the `reads` snippet. Moved from Khaos App (catalog app-coverage plan, T3).
+  // The Scenes inspector: the scene's identity, its reads, who speaks, the places it names, and the
+  // objects it names with their mentions, all read from Khaos Engine's scene item. A selected line
+  // shows here instead, through the host's line inspector passed as the `line` snippet; the
+  // scene's reads are the host's, passed as the `reads` snippet. Moved from Khaos App (catalog app-coverage plan, T3).
   import BarChart from './BarChart.svelte'
   import InspectorSection from './InspectorSection.svelte'
   import PropertyRow from './PropertyRow.svelte'
@@ -46,10 +46,18 @@
     <BarChart data={speakers} caption="Lines each character speaks in this scene, as the engine counts them." emptyLabel="The engine measured no dialogue in this scene." />
   </InspectorSection>
 
-  {#if account.named.length || account.objects.length}
+  {#if account.named.length}
     <InspectorSection title="Also here" uiId="story.inspector.present">
-      {#if account.named.length}<PropertyRow label="Named here"><TokenField tokens={account.named.map((c) => c.name)} label="Named here" readonly /></PropertyRow>{/if}
-      {#if account.objects.length}<PropertyRow label="Objects"><TokenField tokens={account.objects.map((c) => c.name)} label="Objects" readonly /></PropertyRow>{/if}
+      <PropertyRow label="Named here"><TokenField tokens={account.named.map((c) => c.name)} label="Named here" readonly /></PropertyRow>
+    </InspectorSection>
+  {/if}
+
+  <!-- Each object the scene names, in Engine's order, with its mentions; no count when Engine sends none (#124, D-2). -->
+  {#if account.objects.length}
+    <InspectorSection title="Objects" count={account.objects.length} uiId="story.inspector.objects">
+      {#each account.objects as o (o.id)}
+        <PropertyRow label={o.name} value={o.mentions === null ? '' : o.mentions === 1 ? '1 mention' : `${o.mentions} mentions`} />
+      {/each}
     </InspectorSection>
   {/if}
 {/if}

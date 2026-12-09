@@ -20,6 +20,19 @@ current pin.
 
 ## [Unreleased]
 
+## [0.206.0] — 2026-12-08
+
+### Changed
+
+- **Breaking: `SceneSide`'s objects have their own "Objects" section** (#124, D112), after "Also here", counted, with
+  `data-ui-id` `story.inspector.objects`, and drawn only when the item names objects. The read-only "Objects" `TokenField`
+  in "Also here" is removed. "Also here" holds only "Named here", and is drawn only when the item names places.
+  `SceneAccount.objects` entries are `SceneObject`s, `{id, name, mentions}`.
+
+### Added
+
+- **Each object's mention count** (#124, D112). Each object is one row: its name, then "1 mention" or "N mentions", in
+  Engine's order. An object the item sends no `mentions` for shows no count, never 0; a sent 0 reads "0 mentions".
 ## [0.205.0] — 2026-12-08
 
 ### Changed
