@@ -3766,7 +3766,9 @@ export const fixtures = [
     // rail with the engine plates always visible under it, and the stories as ProjectCards sized
     // to the pane (operator: "bring back the cards but adjust to fit").
     id: 'welcome-window', name: 'WelcomeWindow', kind: 'screen', section: 'screens', group: 'launcherWindow', component: WelcomeWindow,
-    modes: ['path', 'history', 'gitSync'],
+    // No `history`: Project history offered a card's "initialise a repo", which went with the
+    // git state Engine's entry does not carry (D109).
+    modes: ['path', 'gitSync'],
     examples: [
       { label: 'Basic', props: {
         ...welcomeReady, ...welcomeFor('basic'),
@@ -3774,7 +3776,6 @@ export const fixtures = [
         ...welcomeHandlers,
       } },
       { label: 'Advanced', props: { ...welcomeReady, ...welcomeFor('advanced'), projects: welcomeProjects, ...welcomeHandlers } },
-      { label: 'Advanced · Project history', props: { ...welcomeReady, ...welcomeFor('advanced'), projects: welcomeProjects, ...welcomeHandlers } },
       { label: 'Advanced · Git sync', props: { ...welcomeReady, ...welcomeFor('advanced', { gitSync: true }), projects: welcomeProjects, ...welcomeHandlers } },
       { label: 'Empty', props: { ...welcomeReady, ...welcomeFor('basic'), projects: [], ...welcomeHandlers } },
       { label: 'No stories, engine offline', props: { projects: [], engine: {} } },

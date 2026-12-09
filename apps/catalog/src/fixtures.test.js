@@ -407,6 +407,20 @@ describe('a view that changes with the setup path shows each state', () => {
     }
   })
 
+  // A mode the view does not honour would add an example identical to Advanced, so the claim that
+  // the view changes with it would be false. Each switch's example must differ from Advanced.
+  it.each(modal.map((f) => [f.name, f]))('%s changes with every switch it declares', (_name, f) => {
+    const shape = (e) => JSON.stringify({ props: e.props, snippets: e.snippets }, (_k, v) => (typeof v === 'function' ? '[fn]' : v))
+    const advanced = f.examples.find((e) => e.label === 'Advanced')
+    expect(advanced, `${f.name} has no "Advanced" example`).toBeDefined()
+    for (const mode of f.modes.filter((m) => m !== 'path')) {
+      for (const label of STATES[mode]) {
+        const example = f.examples.find((e) => e.label === label)
+        expect(shape(example), `${f.name}: "${label}" renders the same as "Advanced"`).not.toBe(shape(advanced))
+      }
+    }
+  })
+
   it('shows Routing, On-device Engines and Models in Settings only on Advanced', () => {
     const settings = fixtures.find((f) => f.name === 'Settings')
     const panes = (label) => settings.examples.find((e) => e.label === label).props.categories.map((c) => c.id)
