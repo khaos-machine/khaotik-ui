@@ -47,7 +47,7 @@ describe('ProviderDisclosure', () => {
     const onContinue = vi.fn()
     const onCancel = vi.fn()
     render(ProviderDisclosure, { props: { disclosure, onContinue, onCancel } })
-    expect(screen.getByText(disclosure.text)).toBeInTheDocument()
+    expect(await screen.findByText(disclosure.text)).toBeInTheDocument()
     await fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
     await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(onContinue).toHaveBeenCalledOnce()
@@ -61,16 +61,16 @@ describe('ProviderDisclosure', () => {
 })
 
 describe('FinishSetupConfirm', () => {
-  it('names no command on the Basic path', () => {
+  it('names no command on the Basic path', async () => {
     render(FinishSetupConfirm, { props: { open: true, basic: true } })
-    expect(screen.getByText('Finish setting up Khaos?')).toBeInTheDocument()
+    expect(await screen.findByText('Finish setting up Khaos?')).toBeInTheDocument()
     expect(screen.queryByText(/khaos-tools providers install/)).toBeNull()
   })
 
   it("names khaosd's command on the Advanced path and reports Install", async () => {
     const onConfirm = vi.fn()
     render(FinishSetupConfirm, { props: { open: true, basic: false, onConfirm } })
-    expect(screen.getByText(/khaos-tools providers install/)).toBeInTheDocument()
+    expect(await screen.findByText(/khaos-tools providers install/)).toBeInTheDocument()
     await fireEvent.click(screen.getByRole('button', { name: 'Install' }))
     expect(onConfirm).toHaveBeenCalledOnce()
   })
@@ -87,7 +87,7 @@ describe('QuitPrompt', () => {
     const onLetFinish = vi.fn()
     const onDismiss = vi.fn()
     render(QuitPrompt, { props: { open: true, sentence: 'A scene read is running.', onStopAndQuit, onLetFinish, onDismiss } })
-    await fireEvent.click(screen.getByRole('button', { name: 'Quit and Let It Finish' }))
+    await fireEvent.click(await screen.findByRole('button', { name: 'Quit and Let It Finish' }))
     await fireEvent.click(screen.getByRole('button', { name: 'Stop and Quit' }))
     await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(onLetFinish).toHaveBeenCalledOnce()
@@ -95,9 +95,9 @@ describe('QuitPrompt', () => {
     expect(onDismiss).toHaveBeenCalled()
   })
 
-  it('disables Let It Finish while a choice is being carried out', () => {
+  it('disables Let It Finish while a choice is being carried out', async () => {
     render(QuitPrompt, { props: { open: true, busy: true } })
-    expect(screen.getByRole('button', { name: 'Quit and Let It Finish' })).toHaveAttribute('aria-disabled', 'true')
+    expect(await screen.findByRole('button', { name: 'Quit and Let It Finish' })).toHaveAttribute('aria-disabled', 'true')
   })
 })
 
