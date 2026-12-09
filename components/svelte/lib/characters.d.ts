@@ -9,7 +9,8 @@ export function characterRows(characters: readonly CharacterRecord[], castings: 
 /**
  * A character's Identity stats, as the inspector lists them; the detail repeats none. Scenes are
  * Engine's own list's length, labelled "In or named in" because Engine counts the scenes that
- * only name the character too. A row Engine sent nothing for is left out.
+ * only name the character too. "Merged in" names the characters merged into this one, as sent
+ * and in Engine's order. A row Engine sent nothing for, or an empty `absorbed`, is left out.
  * @param {CharacterItem} c
  * @returns {[string, string][]}
  */
@@ -85,7 +86,7 @@ export type CastableVoice = {
 };
 /**
  * A character Row of Khaos Engine's `GET /v0/stories/{id}/characters` (`.characters[]`), Engine
- * 0.11.1. A count Engine did not send is blank, never 0 (D96).
+ * 0.11.2. A count Engine did not send is blank, never 0 (D96).
  */
 export type CharacterRecord = {
     id: string;
@@ -116,7 +117,7 @@ export type SceneRef = {
 };
 /**
  * A character item of Khaos Engine's `GET /v0/stories/{id}/characters/{characterId}`, Engine
- * 0.11.1: the fields the inspector and the detail read.
+ * 0.11.2: the fields the inspector and the detail read.
  */
 export type CharacterItem = {
     id: string;
@@ -134,6 +135,13 @@ export type CharacterItem = {
      */
     origin?: string;
     aliases?: readonly string[];
+    /**
+     * The characters merged into this one, in Engine's order.
+     */
+    absorbed?: readonly {
+        id: string;
+        name: string;
+    }[];
     /**
      * Who and where the character shares scenes with, as Engine measured it.
      */
@@ -161,6 +169,10 @@ export type CharacterRow = {
      * The scenes it is in or named in; blank (null) when Engine sent no count.
      */
     scenes: number | null;
+    /**
+     * Who asserted the character, as the Row sends it; '' when it sends none.
+     */
+    origin?: string;
     /**
      * The cast voice's name, "Not cast", or '' while the castings are unread.
      */

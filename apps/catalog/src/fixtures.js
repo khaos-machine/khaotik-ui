@@ -1141,6 +1141,14 @@ const engineMadisonSide = {
   graphContext: engineMadisonItem?.graph_context ?? null,
   deletable: false,
 }
+// ILLUSTRATIVE (D62, as D74 widened it): every captured character is `origin: 'parsed'` with an
+// empty `absorbed` (#125, #126, #129), so "Added in review" and "Merged in" are drawn from captured
+// records with one field replaced. Madison's item, as a person added in review; Madison's item,
+// with two captured characters' `{id, name}` merged into her; and Madison's Row, added in review.
+const absorbedIntoMadison = ['DESMOND', 'JASON'].flatMap((name) => engineCharacterItems.filter((c) => c.name === name).map((c) => ({ id: c.id, name: c.name })))
+const personMadisonSide = { ...engineMadisonSide, character: engineMadisonItem && { ...engineMadisonItem, origin: 'person' } }
+const mergedMadisonSide = { ...engineMadisonSide, character: engineMadisonItem && { ...engineMadisonItem, absorbed: absorbedIntoMadison } }
+const personCharacterRows = engineCharacterRows.map((r) => (r.id === engineMadisonItem?.id ? { ...r, origin: 'person' } : r))
 // ILLUSTRATIVE (D62, as D74 widened it), and every CharacterSide example that spreads it: Engine's
 // item and `graph_context`, with khaosd's captured cast, castable voices and mentions
 // (casting.json, characters-destination.json) and the catalog's illustrative headshot.
@@ -1205,6 +1213,7 @@ const characterPanes = [
     id: 'character-table', name: 'CharacterTable', kind: 'component', section: 'screens', group: 'characters', component: CharacterTable,
     examples: [
       { label: 'Engine capture', props: { characters: engineCharacterRows, onselect: () => {} } },
+      { label: 'Madison added in review (illustrative)', props: { characters: personCharacterRows, onselect: () => {} } },
       { label: 'Cast, standings and appearance, selected (illustrative)', props: {
         characters: engineCharacterRows, castings: castingData, narratorCast: 'Not set', readiness: engineCastReadiness, standings: engineCharacterStandings,
         appearance: { [engineMadisonItem?.id ?? '']: 'portrait' }, portraits: { [engineMadisonItem?.id ?? '']: madisonFigure }, selected: engineMadisonItem?.id ?? '', onselect: () => {},
@@ -1255,6 +1264,8 @@ const characterPanes = [
     id: 'character-side', name: 'CharacterSide', kind: 'component', section: 'screens', group: 'characters', component: CharacterSide,
     examples: [
       { label: 'MADISON (Engine capture)', props: { ...engineMadisonSide } },
+      { label: 'Merged in (illustrative)', props: { ...mergedMadisonSide } },
+      { label: 'Added in review (illustrative)', props: { ...personMadisonSide } },
       { label: 'Madison with cast, mentions and headshot (illustrative)', props: { ...madisonSide } },
       { label: 'Voice not locked (illustrative)', props: { ...madisonSide, castUnlocked: { name: madisonCast?.voiceProfileName ?? 'Madison', profileId: madisonCast?.voiceProfileId ?? '' } } },
       { label: 'Narrator', props: { narrator: true, castable: castableVoices, narratorLabel: 'Not set', onCast: () => {}, onDesignVoice: () => {} } },

@@ -5,7 +5,7 @@ type CharacterTable = {
 };
 declare const CharacterTable: import("svelte").Component<{
     /**
-     * Khaos Engine's character Rows (`GET /v0/stories/{id}/characters`, `.characters[]`, Engine 0.11.1).
+     * Khaos Engine's character Rows (`GET /v0/stories/{id}/characters`, `.characters[]`, Engine 0.11.2).
      */
     characters?: readonly import("./lib/characters.js").CharacterRecord[];
     /**
@@ -67,7 +67,7 @@ declare const CharacterTable: import("svelte").Component<{
 }, {}, "">;
 type Props = {
     /**
-     * Khaos Engine's character Rows (`GET /v0/stories/{id}/characters`, `.characters[]`, Engine 0.11.1).
+     * Khaos Engine's character Rows (`GET /v0/stories/{id}/characters`, `.characters[]`, Engine 0.11.2).
      */
     characters?: readonly import("./lib/characters.js").CharacterRecord[];
     /**

@@ -10,7 +10,7 @@ import CharacterTable from '@khaos-machine/khaotik-ui/components/svelte/Characte
 import { aliasGroups } from '@khaos-machine/khaotik-ui/components/svelte/lib/character-aliases.js'
 import { sceneGroup } from '@khaos-machine/khaotik-ui/components/svelte/lib/recordings.js'
 import destination from '../data/characters-destination.json'
-import { analysis as engineAnalysis, characterItems } from '../engine-capture.js'
+import { analysis as engineAnalysis, characterItems, characters as engineCharacters } from '../engine-capture.js'
 
 // Khaos App's Characters panes, moved into the kit (catalog app-coverage plan, T2). Each is
 // checked for the callbacks it reports and for its empty state; the host's models stay in the
@@ -262,6 +262,49 @@ describe('CharacterTable', () => {
     await fireEvent.click(/** @type {HTMLElement} */ (container.querySelector('[data-ui-id="story.characters.row.@narrator"]')))
     expect(onselect).toHaveBeenCalledTimes(2)
   })
+
+  // #129, D-4: Found, after "In or named in", is `originLabel` of the Row's `origin`.
+  describe('the Found column', () => {
+    const [madisonRow, secondRow, thirdRow] = engineCharacters.characters
+    /** CharacterTable with room for its rows: jsdom lays nothing out, so none is windowed away. @param {Record<string, unknown>} props */
+    const renderTable = (props) => {
+      const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400)
+      try {
+        return render(CharacterTable, { props })
+      } finally {
+        height.mockRestore()
+      }
+    }
+    /** The Found cell of the row with this id. @param {HTMLElement} container @param {string} id */
+    const found = (container, id) => {
+      const at = screen.getAllByRole('columnheader').findIndex((h) => h.textContent?.trim() === 'Found')
+      const row = /** @type {HTMLElement} */ (container.querySelector(`[data-ui-id="story.characters.row.${id}"]`))
+      return within(row).getAllByRole('gridcell')[at]?.textContent?.trim()
+    }
+
+    it('is a header after "In or named in", and reads "From the script" for captured Rows', () => {
+      const { container } = renderTable({ characters: [madisonRow, secondRow] })
+      const headers = screen.getAllByRole('columnheader').map((h) => h.textContent?.trim())
+      expect(headers.indexOf('Found')).toBe(headers.indexOf('In or named in') + 1)
+      expect(madisonRow?.origin).toBe('parsed')
+      expect(found(container, madisonRow?.id ?? '')).toBe('From the script')
+      expect(found(container, secondRow?.id ?? '')).toBe('From the script')
+    })
+
+    it('reads "Added in review" for a person Row, and is blank for a Row with no origin', () => {
+      // ILLUSTRATIVE (D62, as D74 widened it): captured Rows, one with `origin: 'person'` and one
+      // with its `origin` removed. Every captured Row is `parsed`.
+      const { origin: _origin, ...unsent } = /** @type {NonNullable<typeof thirdRow>} */ (thirdRow)
+      const { container } = renderTable({ characters: [{ ...madisonRow, origin: 'person' }, unsent] })
+      expect(found(container, madisonRow?.id ?? '')).toBe('Added in review')
+      expect(found(container, unsent.id)).toBe('')
+    })
+
+    it("leaves the pinned Narrator row's Found cell blank", () => {
+      const { container } = renderTable({ characters: [madisonRow] })
+      expect(found(container, '@narrator')).toBe('')
+    })
+  })
 })
 
 describe('CharacterDetail', () => {
@@ -327,6 +370,48 @@ describe('CharacterSide', () => {
     expect(screen.queryByText('Named in')).toBeNull()
     await fireEvent.click(screen.getByRole('button', { name: 'Design a voice for DESMOND…' }))
     expect(onDesignVoice).toHaveBeenCalledWith(engineDesmond.id, 'DESMOND')
+  })
+
+  // #126, D-3: "Merged in" is the Identity section's last row, so it sits above any host slot
+  // (#127 frame review, note 3). ILLUSTRATIVE (D62, as D74 widened it): Madison's captured item,
+  // its `absorbed` holding two captured characters' `{id, name}`; every captured `absorbed` is empty.
+  describe('Merged in', () => {
+    const engineMadison = /** @type {(typeof characterItems)[number]} */ (characterItems.find((c) => c.name === 'MADISON'))
+    const absorbed = ['DESMOND', 'JASON'].map((name) => {
+      const c = /** @type {(typeof characterItems)[number]} */ (characterItems.find((i) => i.name === name))
+      return { id: c.id, name: c.name }
+    })
+    const identity = () => within(screen.getByRole('region', { name: /Identity/ }))
+
+    it('is drawn inside Identity, after its other rows, with the absorbed names', () => {
+      render(CharacterSide, { props: { character: { ...engineMadison, absorbed } } })
+      expect(identity().getAllByRole('group').map((g) => g.querySelector('.prop__label')?.textContent)).toEqual(['Name', 'Lines', 'In or named in', 'Merged in'])
+      expect(identity().getByRole('group', { name: 'Merged in' })).toHaveTextContent('DESMOND, JASON')
+    })
+
+    it('is not drawn for a captured item, whose absorbed is empty', () => {
+      expect(engineMadison.absorbed).toEqual([])
+      render(CharacterSide, { props: { character: engineMadison } })
+      expect(screen.queryByRole('group', { name: 'Merged in' })).toBeNull()
+    })
+
+    it('is not drawn for an item that sends no absorbed', () => {
+      const { absorbed: _absorbed, ...unsent } = engineMadison
+      render(CharacterSide, { props: { character: unsent } })
+      expect(screen.queryByRole('group', { name: 'Merged in' })).toBeNull()
+    })
+  })
+
+  // #125: the Name row's source says who found the character, in Alpine's words.
+  it('says a captured item\'s origin as "From the script", and a person\'s as "Added in review"', () => {
+    const engineMadison = /** @type {(typeof characterItems)[number]} */ (characterItems.find((c) => c.name === 'MADISON'))
+    const name = () => within(screen.getByRole('group', { name: 'Name' }))
+    const { unmount } = render(CharacterSide, { props: { character: engineMadison } })
+    expect(name().getByText('From the script')).toBeInTheDocument()
+    unmount()
+    // ILLUSTRATIVE (D62, as D74 widened it): Madison's captured item with `origin: 'person'`.
+    render(CharacterSide, { props: { character: { ...engineMadison, origin: 'person' } } })
+    expect(name().getByText('Added in review')).toBeInTheDocument()
   })
 
   it('offers Lock… on its own unlocked cast voice, and reports it', async () => {
