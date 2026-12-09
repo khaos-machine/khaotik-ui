@@ -1,0 +1,88 @@
+import { describe, it, expect } from 'vitest'
+import { render } from '@testing-library/svelte'
+import { createRawSnippet } from 'svelte'
+import Shell from '@khaos-machine/khaotik-ui/components/svelte/Shell.svelte'
+import Toolbar from '@khaos-machine/khaotik-ui/components/svelte/Toolbar.svelte'
+
+// Recorded at 0.212.0 for #87 and #89, which add only optional props. A deliberate change to
+// these bars updates the snapshot and says so in its commit.
+//
+// The record is the toolbar and the two status footers, as element lists: formatting, comment
+// anchors and Svelte's scoped hashes cannot turn it red; an element added, removed or moved can.
+// Values made by a counter ($props.id(), Ark's radio groups: their ids, the references to them and
+// the radios' `name`) are renamed id1, id2, … in order of first appearance, wherever they appear in
+// an attribute value, so the record does not depend on which tests ran before it, and the
+// references between elements are still recorded. A counter-made value is one that differs in the
+// same case's second render, element for element; a fixed id (`toolbar-why-…`) is the same in both
+// renders and stays raw.
+
+const mark = (text) => createRawSnippet(() => ({ render: () => `<p data-mark="${text}">${text}</p>` }))
+
+const all = (root) => [root, ...root.querySelectorAll('*')]
+
+/** The attribute values of `root` that differ in `twin`, the same elements from a second render. */
+const counterMade = (root, twin) => {
+  const mine = all(root)
+  const theirs = all(twin)
+  expect(theirs.map((el) => el.tagName), 'the second render has the same elements').toEqual(mine.map((el) => el.tagName))
+  return mine.flatMap((el, i) => [...el.attributes].filter((a) => theirs[i].getAttribute(a.name) !== a.value).map((a) => a.value))
+}
+
+// Each element under (and including) root: depth, tag, sorted attributes with Svelte's scoped
+// hashes stripped, and its own non-whitespace text. `made` lists the counter-made values.
+const elements = (root, made) => {
+  // Numbered by first appearance; replaced longest first, so a value that holds another (c1 in
+  // c10, an id in its label's id) is renamed whole.
+  const names = [...new Set(made)].map((value, i) => [value, `id${i + 1}`]).sort(([a], [b]) => b.length - a.length)
+  const named = (value) => names.reduce((v, [made, n]) => v.split(made).join(n), value)
+  return all(root).map((el) => {
+    let depth = 0
+    for (let p = el; p !== root; p = p.parentElement) depth += 1
+    const attrs = [...el.attributes].map((a) => `${a.name}="${named(a.value.replace(/\s?svelte-[a-z0-9]+/g, '').trim())}"`).sort().join(' ')
+    const text = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).filter(Boolean).join(' ')
+    return `${'  '.repeat(depth)}${el.tagName.toLowerCase()} ${attrs}${text ? ` "${text}"` : ''}`
+  }).join('\n')
+}
+
+/** Renders twice; records the first render's `selectors`, each found once, in order. */
+const record = (Component, props, selectors) => {
+  const { container } = render(Component, props)
+  const again = render(Component, props).container
+  return selectors.map((selector) => {
+    const found = container.querySelectorAll(selector)
+    expect(found, selector).toHaveLength(1)
+    return elements(found[0], counterMade(found[0], again.querySelector(selector)))
+  }).join('\n\n')
+}
+
+const modes = [{ value: 'overview', label: 'Overview' }, { value: 'data', label: 'Data' }, { value: 'atlas', label: 'Atlas' }]
+const workspaces = [{ value: 'story', label: 'Story' }, { value: 'review', label: 'Review' }]
+const commands = [
+  { id: 'character.new', label: 'New Character', icon: 'user-plus' },
+  { id: 'scene.read', label: 'Read scene', icon: 'play', disabledReason: 'DESMOND has no voice' },
+]
+const engine = { state: 'ready', label: 'Engine ready' }
+const result = { text: 'Saved DESMOND' }
+const data = { title: 'BROKEN IN 4 PLACES', modes, workspaces, commands, engine, result, presentation: 'data', table: mark('table') }
+
+describe('the toolbar and status bars, recorded before #87 and #89', () => {
+  it('matches the recorded element list: Toolbar alone', () => {
+    const status = createRawSnippet(() => ({
+      render: () => '<span><span data-toolbar-message>Story update failed</span><button type="button">Retry</button></span>',
+    }))
+    expect(record(Toolbar, { title: 'BROKEN IN 4 PLACES', modes, mode: 'data', commands, status }, ['.toolbar'])).toMatchSnapshot()
+  })
+
+  it('matches the recorded element list: Shell, Data, idle', () => {
+    expect(record(Shell, data, ['.toolbar', '.ui-shell__status footer'])).toMatchSnapshot()
+  })
+
+  it('matches the recorded element list: Shell, Data, failed', () => {
+    expect(record(Shell, { ...data, snapshotError: 'khaosd is not running.', onRetrySnapshot: () => {} }, ['.toolbar'])).toMatchSnapshot()
+  })
+
+  it('matches the recorded element list: Shell, Atlas, a job running', () => {
+    const jobs = [{ id: 'render', label: 'Rendering scene 3', progress: { completed: 2, total: 5 }, elapsedMs: 65000 }]
+    expect(record(Shell, { presentation: 'atlas', atlas: mark('atlas'), jobs }, ['.ui-shell__canvas-status footer'])).toMatchSnapshot()
+  })
+})
