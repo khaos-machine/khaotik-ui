@@ -335,7 +335,7 @@ absence; unit fixture results are not provider or workflow execution certificate
 
 | Export | For |
 | --- | --- |
-| `SceneTable` / `CharacterTable` | The story's scenes and characters as khaosd serves them, drawn by `DataTable`: sortable, filterable and virtualised. Selection is by id, through `selected` and `onselect(id)`. |
+| `SceneTable` / `CharacterTable` | The story's scenes and characters from Khaos Engine's scene and character Rows (`GET /v0/stories/{id}/scenes` and `GET /v0/stories/{id}/characters`), drawn by `DataTable`: sortable, filterable and virtualised. Selection is by id, through `selected` and `onselect(id)`. |
 | `TakeList` | One dialogue line's voice takes, each on an `AudioPlayback`: a "Chosen" badge on the `chosenId` row only, "Use this take" (`onChoose(id)`), Delete (`onDelete(id)`), Download (`onDownload(id)`, busy on the `downloadingId` row, D91) and Generate (`onGenerate`). A pure view — **it confirms nothing**: `onDelete` reports the request and the app owns the `ConfirmDialog`. `generating` or a `disabledReason` (the engine's message, shown and announced) disables Generate; a take's `error` is the engine's message, shown verbatim in place of its player. |
 | `InstallList` | Installable things as an app store lists them: an icon (the name's first letter on the item's own colour, or a host glyph), a name, one truncated `tagline`, and a capsule on the right that is the state (`Get`, `Installing`, `Update`, `Retry`, a quiet `Installed`, or the same capsule disabled with the host's `caption` under it). The host projects its engine's answer onto `state`, names the actionable rows in `installable`, marks `installing`, and confirms in `onInstall`. Executes nothing. |
 | `SoundStudio` | Sound effects and music, each a form beside its takes (D81): an SFX prompt and length; a music caption, lyrics or instrumental, length, and optional steps and seed. The host supplies the engine's music bounds as `musicLimits` (`{maxDurationSeconds, maxSteps}`); music does not generate without them. `onMusic` receives `{caption, instrumental, lyrics, duration, steps?, seed?}`: instrumental sends `true` with empty lyrics, words send `false` with the trimmed lyrics. The host generates and keeps the takes, and says why a tab cannot generate. |
@@ -353,7 +353,7 @@ absence; unit fixture results are not provider or workflow execution certificate
 | --- | --- |
 | `WelcomeWindow` | The desktop welcome window: the action rail (import, open, clone), the engine plates (`EngineDetails`), and one card per story, keyed by `storyId`, with its own open and remove. |
 | `Shell` | The data-layer window's frame: toolbar, docked panes with the source list, status bar and command palette. Every pane, layer and dialog is the host's own view, passed as a snippet. |
-| `StoryPlayer` | The composition timeline — **one lane per element kind** (scenes, action, dialogue, transition, audio), sized by duration, with transport and playhead. **A section is not a lane**: acts and sequences are partitioned out of the track and drawn as a band above the ruler, one row per `level`, selected on their own axis through `selectedSectionId` / `onSelectSection`, with the synopsis in the panel. Lanes are derived from `segments`; a lane with no content is omitted. Segments arrive on khaosd 0.11.0's wire (`durationMs` / `startMs`, milliseconds); a row missing either key is reported to the operator rather than sized zero. Controlled: the host owns the clock. |
+| `StoryPlayer` | The composition timeline — **one lane per element kind** (scenes, action, dialogue, transition, audio), sized by duration, with transport and playhead. **A section is not a lane**: acts and sequences are partitioned out of the track and drawn as a band above the ruler, one row per `level`, selected on their own axis through `selectedSectionId` / `onSelectSection`, with the synopsis in the panel. Lanes are derived from `segments`; a lane with no content is omitted. Segments are Khaos Engine's composition item's `segments`, as sent (`GET /v0/stories/{id}/compositions/{id}`, Engine 0.11.2), with times in integer milliseconds; a scene missing `durationMs` is reported to the operator rather than sized zero. Controlled: the host owns the clock. |
 | `Settings` | A category rail plus a pane. Owns the shape only — **you supply the rows** through `children`, because what belongs in Settings differs per app. |
 | `ResourceCatalog` | The engine's artifact registry, sectioned by kind. One endpoint returns every kind, so the sectioning is derived here; bodies are fetched by you. |
 
@@ -370,7 +370,7 @@ CharacterTable characters={}  selected={}  onselect(id)   // matched: selected =
 ```
 
 Both pass the row's id, never the row: the host looks the record up. An empty
-`selected` selects nothing, even where khaosd sent rows with empty ids.
+`selected` selects nothing, even where a row's id is empty.
 
 ### Callbacks are optional, and calling them is optional-chained
 

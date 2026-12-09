@@ -21,7 +21,7 @@
 
   /**
    * @typedef {Object} Props
-   * @property {SceneItem | null} [scene] The selected scene: Khaos Engine's `GET /v0/stories/{id}/scenes/{sceneId}` item (Engine 0.11.1), as sent; null when none is selected. Its heading and events are the screenplay, and its events quote the analysis's evidence.
+   * @property {SceneItem | null} [scene] The selected scene: Khaos Engine's `GET /v0/stories/{id}/scenes/{sceneId}` item (Engine 0.11.2), as sent; null when none is selected. Its heading and events are the screenplay, and its events quote the analysis's evidence.
    * @property {SceneTextRead} [sceneText] The scene's raw text, shown when the item has no events.
    * @property {string} [selectedLine] The selected line's id: an event's `id`.
    * @property {(elementId: string) => void} [onselectline] Reports a selected line.

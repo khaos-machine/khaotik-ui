@@ -14,7 +14,7 @@
 
   /**
    * @typedef {Object} Props
-   * @property {readonly PlaceRecord[]} [places] Khaos Engine's location Rows (`GET /v0/stories/{id}/locations`, `locations`, Engine 0.11.1), as sent.
+   * @property {readonly PlaceRecord[]} [places] Khaos Engine's location Rows (`GET /v0/stories/{id}/locations`, `locations`, Engine 0.11.2), as sent.
    * @property {Readonly<Record<string, { state: string }>>} [standings] Each place's analysis standing by id. Without it no An column is drawn; an empty map keeps the column.
    * @property {string} [selected] The selected row's id.
    * @property {string} [filter] Narrows the rows by text.

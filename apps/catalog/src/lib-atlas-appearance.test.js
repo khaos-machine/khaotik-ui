@@ -28,7 +28,7 @@ describe('Atlas node outlines', () => {
   })
 })
 
-// Khaos Engine's atlas (src/data/engine-v0/atlas.json, Engine 0.11.1). A character's
+// Khaos Engine's atlas (src/data/engine-v0/atlas.json, Engine 0.11.2). A character's
 // `scene_count` counts only the scenes where it speaks (PA-1, A2).
 const captured = (kind) => atlas.lenses.all.nodes.find((n) => n.kind === kind)
 const character = captured('character')

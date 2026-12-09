@@ -1,5 +1,5 @@
 <script>
-  // The Story Atlas: Khaos Engine's atlas read (`GET /v0/stories/{id}/atlas`, Engine 0.11.1) laid
+  // The Story Atlas: Khaos Engine's atlas read (`GET /v0/stories/{id}/atlas`, Engine 0.11.2) laid
   // out in five arrangements and four lenses, drawn by StoryAtlasCanvas, with a selection inspector, a connection inspector
   // (StoryAtlasRelationship) and the story's activity. It imports Pixi through the canvas, so it is
   // not in the barrel: a host imports it lazily from story-atlas.js. Moved from Khaos App (catalog
@@ -25,7 +25,7 @@
   /** @typedef {'location-clusters' | 'entity-regions' | 'constellation' | 'scene-spine' | 'neighborhood'} AtlasLayout */
 
   /**
-   * A node of Khaos Engine's atlas (`GET /v0/stories/{id}/atlas`, Engine 0.11.1): a character, a
+   * A node of Khaos Engine's atlas (`GET /v0/stories/{id}/atlas`, Engine 0.11.2): a character, a
    * place or a scene. Engine sends no `word_count` or `line_count` in `raw`, because it measures
    * neither.
    * @typedef {Object} AtlasNode
@@ -39,7 +39,7 @@
    */
   /**
    * A connection between two nodes of Khaos Engine's atlas (`GET /v0/stories/{id}/atlas`, Engine
-   * 0.11.1).
+   * 0.11.2).
    * @typedef {Object} AtlasEdge
    * @property {string} source One end's node id.
    * @property {string} target The other end's node id.
@@ -47,7 +47,7 @@
    * @property {string} evidence Engine's support for it: a scene heading, a count or a fixed phrase.
    */
   /**
-   * A place Khaos Engine's atlas clusters by (`GET /v0/stories/{id}/atlas`, Engine 0.11.1).
+   * A place Khaos Engine's atlas clusters by (`GET /v0/stories/{id}/atlas`, Engine 0.11.2).
    * @typedef {Object} AtlasGroup
    * @property {string} id The group's id.
    * @property {string} label The place's name.
@@ -57,7 +57,7 @@
 
   /**
    * @typedef {Object} Props
-   * @property {{ lenses: Record<AtlasLens, AtlasGraph>, neighborhoods: Record<string, AtlasGraph>, locationGroups: readonly AtlasGroup[] } | null} [atlas] Khaos Engine's atlas, `GET /v0/stories/{id}/atlas` (Engine 0.11.1); null until it has been read.
+   * @property {{ lenses: Record<AtlasLens, AtlasGraph>, neighborhoods: Record<string, AtlasGraph>, locationGroups: readonly AtlasGroup[] } | null} [atlas] Khaos Engine's atlas, `GET /v0/stories/{id}/atlas` (Engine 0.11.2); null until it has been read.
    * @property {Record<string, string>} [portraitUrls] Resolved portrait URLs, keyed by node id.
    * @property {string} [error] Why the atlas could not be read, or ''.
    * @property {boolean} [refreshing] The atlas is being read.

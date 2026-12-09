@@ -5,7 +5,7 @@ type CharacterDetail = {
 };
 declare const CharacterDetail: import("svelte").Component<{
     /**
-     * The selected character: Khaos Engine's item (`GET /v0/stories/{id}/characters/{characterId}`, Engine 0.11.1), whose `scenes` the Scenes view lists; null when none is selected.
+     * The selected character: Khaos Engine's item (`GET /v0/stories/{id}/characters/{characterId}`, Engine 0.11.2), whose `scenes` the Scenes view lists; null when none is selected.
      */
     character?: import("./lib/characters.js").CharacterItem | null;
     /**
@@ -114,7 +114,7 @@ declare const CharacterDetail: import("svelte").Component<{
 }, {}, "">;
 type Props = {
     /**
-     * The selected character: Khaos Engine's item (`GET /v0/stories/{id}/characters/{characterId}`, Engine 0.11.1), whose `scenes` the Scenes view lists; null when none is selected.
+     * The selected character: Khaos Engine's item (`GET /v0/stories/{id}/characters/{characterId}`, Engine 0.11.2), whose `scenes` the Scenes view lists; null when none is selected.
      */
     character?: import("./lib/characters.js").CharacterItem | null;
     /**

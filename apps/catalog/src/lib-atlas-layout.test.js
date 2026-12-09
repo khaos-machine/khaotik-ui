@@ -59,7 +59,7 @@ describe('Atlas geometry on small stories', () => {
 
 // Frame ruling (g): a node's size is its own scene count over a fixed cap, the atlas keeps
 // Engine's node order, and labels are kept by that order, never by a measure. Over Khaos Engine's
-// captured atlas (src/data/engine-v0/atlas.json, Engine 0.11.1).
+// captured atlas (src/data/engine-v0/atlas.json, Engine 0.11.2).
 const ids = (nodes) => nodes.map((n) => n.id)
 const sizes = (a) => Object.fromEntries(createLayouts(a).nodes.map((n) => [n.id, n.size]))
 /** The captured atlas with every node's `scene_count` replaced by `count(node, index)`. */

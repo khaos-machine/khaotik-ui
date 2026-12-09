@@ -6,7 +6,7 @@ import { stateLabel } from '@khaos-machine/khaotik-ui/components/svelte/lib/atla
 import { atlas } from '../engine-capture.js'
 
 // What StoryAtlas shows from the canvas's callbacks, over Khaos Engine's captured atlas
-// (src/data/engine-v0/atlas.json, Engine 0.11.1). Pixi does not run in jsdom, so `createAtlas` is
+// (src/data/engine-v0/atlas.json, Engine 0.11.2). Pixi does not run in jsdom, so `createAtlas` is
 // mocked at the path StoryAtlasCanvas imports, and its callbacks are driven by hand.
 const canvas = vi.hoisted(() => ({ callbacks: /** @type {any} */ (null) }))
 vi.mock('@khaos-machine/khaotik-ui/components/svelte/lib/atlas/pixi-atlas.js', () => ({
