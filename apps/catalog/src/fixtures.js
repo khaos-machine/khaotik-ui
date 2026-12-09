@@ -1304,6 +1304,14 @@ const evictionNoMentions = evictionItem && {
   ...evictionItem,
   objects: evictionItem.objects.map(({ mentions, ...o }, i) => (i === 0 ? o : { ...o, mentions })),
 }
+// #108, D-10: "Named here" leaves out the heading's own place. The captured items that name a
+// place: most name only their own, and one names its own and another.
+const ownPlace = /** @param {(typeof engineSceneItems)[number]} s */ (s) => s.locations.some((l) => l.id === s.location?.id)
+const onlyOwnPlaceItem = engineSceneItems.find((s) => ownPlace(s) && s.locations.length === 1) ?? null
+const otherPlaceItem = engineSceneItems.find((s) => ownPlace(s) && s.locations.length > 1) ?? null
+// ILLUSTRATIVE (D62, as D74 widened it): every captured heading names a place, so a heading with
+// none is shown on that item with its `location` set to null. Every place it names is listed.
+const otherPlaceNoLocation = otherPlaceItem && { ...otherPlaceItem, location: null }
 const evictionDetail = {
   scene: evictionItem,
   analysis: engineEviction.analysis,
@@ -1358,6 +1366,9 @@ const scenePanes = [
         snippets: { reads: [{ component: SceneReads, props: { sceneHeading: sceneReadData.sceneHeading, takes: sceneReadTakes, chosenId: sceneReadTakes[0]?.id ?? '', canDownload: true, narrator: { status: 'usable' }, skipped: [] } }] } },
       { label: 'Eviction and a Call for Help (Engine capture)', props: { scene: evictionItem } },
       { label: 'An object with no mention count (illustrative)', props: { scene: evictionNoMentions } },
+      { label: 'Names only its own place (Engine capture)', props: { scene: onlyOwnPlaceItem } },
+      { label: 'Names a place besides its own (Engine capture)', props: { scene: otherPlaceItem } },
+      { label: 'A heading with no place (illustrative)', props: { scene: otherPlaceNoLocation } },
       { label: 'A line selected', props: { scene: evictionItem },
         snippets: { line: [{ component: LineInspector, props: { event: evictionAction ? { elementType: 'action', text: evictionAction.text } : null, backLabel: 'Back to the scene' } }] } },
       { label: 'Empty', props: { scene: null } },

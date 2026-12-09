@@ -194,8 +194,44 @@ describe('a scene’s accounts', () => {
       location: item.location?.name,
       setting: `${item.type} · ${item.timeOfDay}`,
       lines: item.textLines,
-      named: item.locations.map((l) => ({ id: l.id, name: l.name })),
+      named: item.locations.filter((l) => l.id !== item.location?.id).map((l) => ({ id: l.id, name: l.name })),
       objects: item.objects.map((o) => ({ id: o.id, name: o.name, mentions: o.mentions })),
+    })
+  })
+
+  // #108, D-10: "Named here" leaves out the scene's own place, matched by id; Location already shows it.
+  describe("the places named here leave out the scene's own place", () => {
+    const own = /** @param {typeof items[number]} s */ (s) => s.locations.some((l) => l.id === s.location?.id)
+    // In the capture, 43 items name only their own place and one names its own place and another.
+    const onlyOwn = /** @type {typeof items[number]} */ (items.find((s) => own(s) && s.locations.length === 1))
+    const ownAndOthers = /** @type {typeof items[number]} */ (items.find((s) => own(s) && s.locations.length > 1))
+
+    it('has nothing named for a captured item whose only place is its own', () => {
+      expect(onlyOwn).toBeTruthy()
+      expect(sceneAccount(onlyOwn).named).toEqual([])
+    })
+
+    it('keeps only the other places, in Engine’s order, for a captured item naming its own place and others', () => {
+      expect(ownAndOthers).toBeTruthy()
+      const others = ownAndOthers.locations.filter((l) => l.id !== ownAndOthers.location?.id)
+      expect(others.length).toBeGreaterThan(0)
+      expect(sceneAccount(ownAndOthers).named).toEqual(others.map((l) => ({ id: l.id, name: l.name })))
+    })
+
+    // ILLUSTRATIVE (D62, as D74 widened it): no captured heading lacks a place, so the captured item
+    // with its `location` set to null. Nothing is left out.
+    it('keeps every place when the heading names none', () => {
+      expect(sceneAccount({ ...ownAndOthers, location: null }).named).toEqual(ownAndOthers.locations.map((l) => ({ id: l.id, name: l.name })))
+    })
+
+    // ILLUSTRATIVE (D62, as D74 widened it): no two captured places share a name, so the captured
+    // item with its other place renamed to its own place's name. The match is by id, never by name.
+    it('matches the own place by id, so another place with the same name stays', () => {
+      const ownName = /** @type {string} */ (ownAndOthers.location?.name)
+      const renamed = { ...ownAndOthers, locations: ownAndOthers.locations.map((l) => (l.id === ownAndOthers.location?.id ? l : { ...l, name: ownName })) }
+      const named = sceneAccount(renamed).named
+      expect(named.length).toBe(ownAndOthers.locations.length - 1)
+      expect(named.every((n) => n.name === ownName && n.id !== ownAndOthers.location?.id)).toBe(true)
     })
   })
 

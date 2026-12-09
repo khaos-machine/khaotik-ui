@@ -20,6 +20,14 @@ current pin.
 
 ## [Unreleased]
 
+## [0.211.0] — 2026-12-09
+
+### Fixed
+
+- **`SceneSide`'s "Named here" leaves out the scene's own place** (#108, D117). `sceneAccount`'s `named` drops the
+  place whose `id` is the item's `location.id`, which the Location row already shows. A heading with no place keeps
+  every entry, and when nothing is left neither "Named here" nor "Also here" is drawn.
+
 ## [0.210.0] — 2026-12-09
 
 ### Changed

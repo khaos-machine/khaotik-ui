@@ -157,7 +157,7 @@ export function screenplayElements(scene) {
  * @property {string | null} location The heading's place; null when it names none.
  * @property {string} setting The heading's type and time of day; '' when the item sends neither.
  * @property {number} lines The scene's text lines.
- * @property {Named[]} named The places the scene names.
+ * @property {Named[]} named The places the scene names besides its heading's own place, matched by `id` (D-10); every place when the heading names none.
  * @property {SceneObject[]} objects The objects the scene names, in Engine's order, each with its mentions.
  */
 
@@ -179,7 +179,7 @@ export function sceneAccount(scene) {
     location: scene.location?.name || null,
     setting: [scene.type, scene.timeOfDay].filter(Boolean).join(' · '),
     lines: scene.textLines,
-    named: scene.locations.map(named),
+    named: scene.locations.filter((l) => l.id !== scene.location?.id).map(named),
     objects: scene.objects.map(counted),
   }
 }

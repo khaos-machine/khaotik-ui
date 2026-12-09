@@ -326,7 +326,7 @@ export type SceneAccount = {
      */
     lines: number;
     /**
-     * The places the scene names.
+     * The places the scene names besides its heading's own place, matched by `id` (D-10); every place when the heading names none.
      */
     named: Named[];
     /**
