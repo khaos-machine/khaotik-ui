@@ -23,17 +23,9 @@ declare const WelcomeWindow: import("svelte").Component<{
      */
     services?: readonly any[];
     /**
-     * The stories, in the order to list them; an importing one first.
+     * The stories, Khaos Engine's `GET /v0/stories` entries, in the order to list them. Each card is keyed by its `storyId`.
      */
     projects?: readonly import("./lib/types.js").Project[];
-    /**
-     * The job running on a story, if any.
-     */
-    jobFor?: (project: import("./lib/types.js").Project) => (import("./lib/types.js").ProjectJob | undefined);
-    /**
-     * What the host knows of a story's three analyses, as ProjectCard `analyses` takes it.
-     */
-    analysesFor?: (project: import("./lib/types.js").Project) => (readonly import("./lib/types.js").ProjectAnalysis[] | undefined);
     /**
      * Cover art per story; nothing keeps the card's monogram.
      */
@@ -66,21 +58,9 @@ declare const WelcomeWindow: import("svelte").Component<{
      */
     onRefresh?: () => void;
     /**
-     * A story card being activated.
+     * A story card being activated. Omit it and every card is disabled.
      */
     onOpenProject?: (project: import("./lib/types.js").Project) => void;
-    /**
-     * The card's extraction verb. Hidden when omitted.
-     */
-    onExtractProject?: (project: import("./lib/types.js").Project) => void;
-    /**
-     * Retries a story's failed analysis job, as ProjectCard `onRetry`. No Retry when omitted.
-     */
-    onRetryProject?: (project: import("./lib/types.js").Project) => void;
-    /**
-     * The card's "initialise a repo" verb, for a story without one. Hidden when omitted.
-     */
-    onInitGit?: (project: import("./lib/types.js").Project) => void;
     /**
      * The card's **Remove from Recents** verb. It never deletes a project, so it needs no confirmation (project portability plan, D1). Hidden when omitted.
      */
@@ -114,17 +94,9 @@ type Props = {
      */
     services?: readonly any[];
     /**
-     * The stories, in the order to list them; an importing one first.
+     * The stories, Khaos Engine's `GET /v0/stories` entries, in the order to list them. Each card is keyed by its `storyId`.
      */
     projects?: readonly import("./lib/types.js").Project[];
-    /**
-     * The job running on a story, if any.
-     */
-    jobFor?: (project: import("./lib/types.js").Project) => (import("./lib/types.js").ProjectJob | undefined);
-    /**
-     * What the host knows of a story's three analyses, as ProjectCard `analyses` takes it.
-     */
-    analysesFor?: (project: import("./lib/types.js").Project) => (readonly import("./lib/types.js").ProjectAnalysis[] | undefined);
     /**
      * Cover art per story; nothing keeps the card's monogram.
      */
@@ -157,21 +129,9 @@ type Props = {
      */
     onRefresh?: () => void;
     /**
-     * A story card being activated.
+     * A story card being activated. Omit it and every card is disabled.
      */
     onOpenProject?: (project: import("./lib/types.js").Project) => void;
-    /**
-     * The card's extraction verb. Hidden when omitted.
-     */
-    onExtractProject?: (project: import("./lib/types.js").Project) => void;
-    /**
-     * Retries a story's failed analysis job, as ProjectCard `onRetry`. No Retry when omitted.
-     */
-    onRetryProject?: (project: import("./lib/types.js").Project) => void;
-    /**
-     * The card's "initialise a repo" verb, for a story without one. Hidden when omitted.
-     */
-    onInitGit?: (project: import("./lib/types.js").Project) => void;
     /**
      * The card's **Remove from Recents** verb. It never deletes a project, so it needs no confirmation (project portability plan, D1). Hidden when omitted.
      */

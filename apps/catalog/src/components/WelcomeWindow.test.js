@@ -3,17 +3,19 @@ import { createRawSnippet } from 'svelte'
 import { render, screen, fireEvent, within } from '@testing-library/svelte'
 import WelcomeWindow from '@khaos-machine/khaotik-ui/components/svelte/WelcomeWindow.svelte'
 import EngineDetails from '@khaos-machine/khaotik-ui/components/svelte/EngineDetails.svelte'
+import { storyEntry } from '../engine-capture.js'
 
 // The desktop welcome window (data-layer plan A11; audit §3.9): an action rail with the engine
 // plates under it, always visible, and the story cards beside it.
 
-const b4p = { id: 's1', title: 'BROKEN IN 4 PLACES', path: '/p/b4p.kspd', scene_count: 57, character_count: 27, location_count: 26, package_stage: 'indexed', git_repo: true }
-const heart = { id: 's2', title: 'Heart of an Indie', path: '/p/heart.kspd', scene_count: 5, character_count: 4, location_count: 3, package_stage: 'parsed' }
-const importing = { id: 'pending', title: 'Brick & Steel', path: '/p/brick.kspd' }
+// The stories are Khaos Engine's `GET /v0/stories` entries (story-entry.json, Engine 0.11.2). The
+// second is illustrative (D62): the captured entry with its id and title replaced.
+const b4p = storyEntry
+const heart = { ...storyEntry, storyId: 'story_01KJXE766HRM6GHX5ECDDZVWDH', title: 'Heart of an Indie' }
 const engine = { state: 'ready', components: [{ name: 'Daemon', version: '0.93.0' }, { name: 'Tools', version: '0.51.0' }] }
 const routes = [{ capability: 'analysis.text', label: 'Analysis', provider: 'openrouter', model: 'deepseek/deepseek-v4.1-flash' }]
 const services = [{ name: 'khaos-synth', state: 'running', ready_to_use: true }, { name: 'ollama', state: 'stopped' }]
-const base = { engine, routes, services, projects: [importing, b4p, heart], jobFor: (p) => (p.id === 'pending' ? { kind: 'import', phase: 'running', elapsedMs: 65_000 } : undefined) }
+const base = { engine, routes, services, projects: [b4p, heart] }
 
 describe('the action rail', () => {
   it('offers Import, Open and Clone, each disabled when the host gives no handler', () => {
@@ -42,25 +44,46 @@ describe('the action rail', () => {
 })
 
 describe('the story cards (operator: "bring back the cards but adjust to fit")', () => {
-  it('draws one card per story, the importing one first with its job, and no table', () => {
+  it('draws one card per story, in order, and no table', () => {
     render(WelcomeWindow, { props: base })
     expect(screen.queryByRole('grid')).toBeNull()
     const cards = within(screen.getByRole('list', { name: 'Stories' })).getAllByRole('listitem')
-    expect(cards).toHaveLength(3)
-    expect(cards[0]).toHaveTextContent('Brick & Steel')
-    expect(cards[0]).toHaveTextContent('Importing screenplay')
-    expect(cards[1]).toHaveTextContent('BROKEN IN 4 PLACES')
+    expect(cards).toHaveLength(2)
+    expect(cards[0]).toHaveTextContent('BROKEN IN 4 PLACES')
+    expect(cards[1]).toHaveTextContent('Heart of an Indie')
   })
 
-  it('keeps each card’s own actions: open, extract a parsed story, remove from recents', async () => {
+  it('keeps each card’s own actions: open and remove from recents', async () => {
     const onOpenProject = vi.fn()
-    const onExtractProject = vi.fn()
     const onRemoveProject = vi.fn()
-    render(WelcomeWindow, { props: { ...base, onOpenProject, onExtractProject, onRemoveProject } })
-    await fireEvent.click(screen.getByRole('button', { name: 'Extract Heart of an Indie' }))
-    expect(onExtractProject).toHaveBeenCalledWith(heart)
+    render(WelcomeWindow, { props: { ...base, onOpenProject, onRemoveProject } })
+    await fireEvent.click(screen.getByRole('button', { name: 'Heart of an Indie' }))
+    expect(onOpenProject).toHaveBeenCalledWith(heart)
     await fireEvent.click(screen.getByLabelText('Remove BROKEN IN 4 PLACES from Recents'))
     expect(onRemoveProject).toHaveBeenCalledWith(b4p)
+  })
+
+  // Engine's entry has no `path` or `id`: a story is its `storyId`. Keyed by position instead, a
+  // reordered list would keep each card in place and swap the stories under it.
+  it('keys each card by its storyId, so a card moves with its story', async () => {
+    const { rerender } = render(WelcomeWindow, { props: base })
+    const before = within(screen.getByRole('list', { name: 'Stories' })).getAllByRole('listitem')
+    await rerender({ ...base, projects: [heart, b4p] })
+    const after = within(screen.getByRole('list', { name: 'Stories' })).getAllByRole('listitem')
+    expect(after[0]).toHaveTextContent('Heart of an Indie')
+    expect(after[0]).toBe(before[1])
+    expect(after[1]).toBe(before[0])
+  })
+
+  it('draws every card disabled when the host cannot open a story', () => {
+    render(WelcomeWindow, { props: base })
+    expect(screen.getByRole('button', { name: 'BROKEN IN 4 PLACES' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Heart of an Indie' })).toBeDisabled()
+  })
+
+  it('keeps two entries with one storyId apart', () => {
+    render(WelcomeWindow, { props: { ...base, projects: [b4p, b4p] } })
+    expect(within(screen.getByRole('list', { name: 'Stories' })).getAllByRole('listitem')).toHaveLength(2)
   })
 })
 
@@ -185,23 +208,5 @@ describe('the Clone action can be absent', () => {
     render(WelcomeWindow, { props: { ...base, onClone: vi.fn(), clone: true } })
     const rail = screen.getByRole('navigation', { name: 'Project actions' })
     expect(within(rail).getByRole('button', { name: /Clone Repository/ })).toBeEnabled()
-  })
-})
-
-// khaos-app #671: WelcomeWindow builds each ProjectCard, so the card's retry has to be forwarded.
-describe('retrying a failed analysis', () => {
-  const failedFor = (p) => (p.id === 's1' ? { kind: 'analyze-characters', phase: 'failed' } : undefined)
-
-  it('offers Retry on a failed job and reports that project', async () => {
-    const onRetryProject = vi.fn()
-    render(WelcomeWindow, { props: { ...base, jobFor: failedFor, onRetryProject } })
-    await fireEvent.click(screen.getByRole('button', { name: 'Retry character analysis for BROKEN IN 4 PLACES' }))
-    expect(onRetryProject).toHaveBeenCalledTimes(1)
-    expect(onRetryProject).toHaveBeenCalledWith(b4p)
-  })
-
-  it('offers no Retry without onRetryProject', () => {
-    render(WelcomeWindow, { props: { ...base, jobFor: failedFor } })
-    expect(screen.queryByRole('button', { name: /^Retry / })).toBeNull()
   })
 })

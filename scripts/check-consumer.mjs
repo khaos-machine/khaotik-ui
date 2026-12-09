@@ -181,52 +181,16 @@ const probe = [
   // conditional distributing over a union, which would make it answer
   // per-member and pass for any subset.
   'type _Exact<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false',
-  "type _Project = NonNullable<ComponentProps<typeof kit.ProjectCard>['project']>",
-  '',
-  // W-11. `package_stage` is `string`, and this pins that deliberately so the
-  // next person to "tighten" it meets the reason first.
-  //
-  // `package_stage` names the set
-  // THIS BUILD knows: a future member arrives unfiltered because
-  // `StageForPackage` returns `record.PackageStage` straight from decoded JSON
-  // with no parse step (kspdprotocol package_stage.go:297), and `''` ships for
-  // every package the reader could not place, since khaos-manager's field
-  // carries no `omitempty` (internal/projects/projects.go:45) — `''` meaning NO
-  // CLAIM, which is not the `empty` member. A closed union would be false about
-  // the wire, not merely strict.
-  //
-  // Closing it like a producer-complete set was the first instinct and it was
-  // wrong. That encodes an assumption — that the producer names the complete
-  // set — and the assumption is the thing to check, not the shape.
-  //
-  // `'empty'|…|'enriched'|(string & {})` was the second attempt, on the usual
-  // claim that it opens the type while editors still suggest the five. Measured
-  // through this package, `Extract<…, 'empty'>` is `never` — the members do not
-  // reach a consumer at all, so the trick bought a false comment and nothing
-  // else. Two earlier assertions here "confirmed" it and were VACUOUS: `const
-  // x: Extract<…> = e` passes when the extract is `never`, since `never` is
-  // assignable to everything. A tuple assignment is the form that can fail.
-  "type _Stage = NonNullable<_Project['package_stage']>",
-  '',
-  // Pinned as exactly `string`. Measured, both directions: closing the union
-  // reddens this (exit 1); the `(string & {})` intersection does NOT, because it
-  // measures as `string` anyway.
-  //
-  // An earlier version of this comment claimed it caught both. It does not, and
-  // saying so was worse than saying nothing — a reader would take a guarantee
-  // that is not here. The intersection is unreachable-by-gate, which is exactly
-  // why the docblock rather than this line carries the five members.
-  "export const _stageIsString: _Exact<_Stage, string> = true",
-  '',
-  // #63. `SetupStep.state` is `string`, pinned for the same measured reason and
-  // following the W-11 block immediately above.
+  // #63. `SetupStep.state` is `string`, pinned for the reason W-11 pinned
+  // `Project.package_stage` (a pin removed with that field, D109).
   //
   // The first draft of #63's plan typed it `(string & {})` and cited
   // `Service.state` as the precedent. That citation names the side its own
-  // source rejects: `lib/types.js:127-143` records the MEASUREMENT that through
-  // this package `Extract<Project['package_stage'], 'empty'>` resolves to
-  // `never` from a consumer's side — the named members do not survive to the
-  // people the trick exists to help. `Service.state` predates that measurement;
+  // source rejected: `lib/types.js`'s `package_stage` docblock (through
+  // lib-0.202.1) recorded the MEASUREMENT that through this package
+  // `Extract<Project['package_stage'], 'empty'>` resolved to `never` from a
+  // consumer's side — the named members do not survive to the people the
+  // trick exists to help. `Service.state` predates that measurement;
   // it is the case that has not been revisited, not the case that refutes it.
   //
   // And this case does not differ from `package_stage` in the way that would

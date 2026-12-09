@@ -6,208 +6,60 @@
  */
 export type StatusTone = "neutral" | "success" | "warning" | "danger" | "info" | "accent" | "skipped";
 /**
- * A background job running on a project, as the host knows it
- * (docs/design/project-card-progress.md, "Interface contract").
+ * A story's extraction, as Khaos Engine's story list carries it: `GET /v0/stories`, an entry's
+ * `extraction` (the catalog's `engine-v0/story-entry.json`, Engine 0.11.2). The list derives
+ * nothing: each field is read from a stored view.
  */
-export type ProjectJob = {
+export type ProjectExtraction = {
     /**
-     * Each analysis kind fills its own rail segment: the three `analyze-*` kinds, then the five story passes, which are khaosd's job types.
+     * `notExtracted`, or the latest run's status: `admitted`, `running`, `completed`, `failed` or `abandoned`. `ProjectCard` names these six in its chip and hides any other. Typed `string`, not a union with `(string & {})`: through this package that intersection measures as `string` anyway, so the members would not reach a consumer (`scripts/check-consumer.mjs`, #63).
      */
-    kind: "import" | "extract" | "analyze-scenes" | "analyze-characters" | "analyze-places" | "character-journeys" | "relationship-synthesis" | "story-structure" | "premise" | "coverage-report";
+    state: string;
     /**
-     * `downloading` is import-only; `finalizing` is for extraction and analysis.
+     * The latest run's key; null when the story has not been extracted.
      */
-    phase: "downloading" | "starting" | "queued" | "running" | "finalizing" | "failed";
+    key: string | null;
     /**
-     * Real counts only. Omit when the process has not emitted them.
+     * The open review questions, from Engine's stored view; null when there is no stored view yet. `ProjectCard` shows "N to review" only above 0.
      */
-    progress?: {
-        readonly completed: number;
-        readonly total: number;
-    };
-    /**
-     * Measured from when the operator started the job.
-     */
-    elapsedMs?: number;
-    /**
-     * A projection. Omit until there is one.
-     */
-    remainingMs?: number;
+    pending: number | null;
 };
 /**
- * One analysis of a project as the host knows it — the `ProjectCard` rail's
- * last eight segments. Report only what the engine says; an analysis the
- * engine does not report is omitted, not sent as `not-started`.
- */
-export type ProjectAnalysis = {
-    /**
-     * The three analyses, then the five story passes under khaosd's job type.
-     */
-    kind: "scenes" | "characters" | "places" | "character-journeys" | "relationship-synthesis" | "story-structure" | "premise" | "coverage-report";
-    /**
-     * `partial`: some analysed, nothing running. `in-progress`: an analysis is running.
-     */
-    state: "not-started" | "partial" | "in-progress" | "done" | "failed";
-    /**
-     * Real counts only, e.g. scenes analysed of scenes in the story.
-     */
-    progress?: {
-        readonly completed: number;
-        readonly total: number;
-    };
-};
-/**
- * A project/story row, read verbatim by `ProjectCard` — the fields below are
- * the ones it renders. One `.kspd` is one story, so the project IS the story.
+ * One story, as Khaos Engine's story list returns it: an entry of `GET /v0/stories` (the
+ * catalog's `engine-v0/story-entry.json`, Engine 0.11.2). Read verbatim by `ProjectCard`.
  */
 export type Project = {
     /**
-     * Seeds the card's tint. Keyed on the id, never the title — a colour derived from a label moves whenever the label does, and two projects sharing a title share a colour.
+     * Seeds the card's tint and keys `WelcomeWindow`'s cards. Keyed on the id, never the title — a colour derived from a label moves whenever the label does, and two stories sharing a title share a colour.
      */
-    id?: string;
-    /**
-     * Filesystem path to the `.kspd`; the tint's fallback key.
-     */
-    path?: string;
+    storyId?: string;
     title?: string;
-    logline?: string;
     /**
-     * Used as the logline when there is no `logline`.
+     * When the story was captured, RFC 3339. The card shows it as a relative time ("3h ago"), and nothing when it does not parse or lies in the future.
      */
-    summary?: string;
+    capturedAt?: string;
     /**
-     * Overrides the monogram derived from the title.
+     * The script's size in bytes, shown through `formatBytes`.
      */
-    monogram?: string;
-    scene_count?: number;
-    character_count?: number;
-    location_count?: number;
-    needs_migration?: boolean;
-    parsed?: boolean;
-    ingested?: boolean;
+    sourceBytes?: number;
     /**
-     * How far the package has been PROCESSED, which is a different axis from
-     * analysis (`ProjectCard`'s `analyses`) and precedes it. RFC 0067 §2 (KSPD) defines the five
-     * members and their total order, `empty < imported < parsed < indexed <
-     * enriched`; the Go constants are `kspdprotocol.PackageStage*` in
-     * `go/kspdprotocol/package_stage.go:37-49`, tagged `go/kspdprotocol/v0.24.0`.
-     *
-     * `empty` carries no screenplay content · `imported` has source text and no
-     * parse projection · `parsed` has a projection with at least one element ·
-     * `indexed` has entities reachable BY ID · `enriched` has had deterministic
-     * enrichment run over them. All five are PRE-LLM: none of them says anything
-     * about analysis, which `ProjectCard`'s `analyses` reports.
-     *
-     * **The union is OPEN, and that is not laxity — a closed one would be false
-     * about the wire.** Two values reach a consumer that five members cannot
-     * express.
-     *
-     * **The empty string, and this is the one that decides it.** `StageForPackage`
-     * returns the zero `Stage` at four sites, two of which return a nil error and so
-     * reach khaos-manager's assignment; the field carries **no `omitempty`** — deliberately, so a client
-     * can distinguish "the daemon reported no claim" from "the daemon did not
-     * report". Its own docblock: *"The empty string means NO CLAIM and is NOT the
-     * `empty` member, which is a positive assertion that the package carries no
-     * screenplay content."*
-     *
-     * RFC 0067 **§8 clause 2** is the governing text: *"A consumer MUST tolerate
-     * its absence and MUST NOT treat absence as `empty`. Absence means unrecorded;
-     * `empty` is a positive claim."* It establishes that unrecorded and `empty` are
-     * different states a consumer may not merge — and `''` is how unrecorded
-     * ARRIVES, since the producer sends the key regardless.
-     *
-     * Be exact about what that does and does not prove, because an earlier version
-     * of this sentence overreached. Clause 2 forbids treating ABSENCE as `empty`; a
-     * closed OPTIONAL union still offers `undefined` as an absence seat, so it does
-     * not force the forbidden conflation outright. What it does is make the wire's
-     * actual representation of absence — `''` — unrepresentable, which is a defect
-     * of a different kind and is why the decision rests on the wire measurements
-     * beside it rather than on the clause alone.
-     *
-     * And `''` is the COMMON pre-LLM case, not an edge: every package the reader
-     * cannot place arrives that way.
-     *
-     * A reader must therefore test the VALUE, not its presence: `'package_stage' in
-     * project` is true for `''`.
-     *
-     * **A future member** is the second reason and the weaker one:
-     * `StageForPackage` returns `record.PackageStage` straight from decoded JSON
-     * with no parse step (`package_stage.go:297`), so one arrives unfiltered.
-     *
-     * **Not §8.3.** An earlier version of this paragraph rested the type shape on
-     * §8.3, which reads *"a consumer pinned to an older client must degrade rather
-     * than fail"* — a RUNTIME obligation that says nothing about type shape, and
-     * which states in the same breath that the vocabulary is closed today. It was
-     * cited across three repositories before anyone read it against the claim it was
-     * being used to support. Clause 2 and the wire measurements are the support;
-     * §8.3 governs the component's runtime branch and belongs there.
-     *
-     * **Typed `string`, with the five members named in this docblock and nowhere
-     * else in the type.** That is the honest shape, arrived at by measurement after
-     * two wrong answers.
-     *
-     * A closed union was tried first and is wrong: it would be FALSE about the wire,
-     * which carries both a future member and `''`. The
-     * `'empty'|...|'enriched'|(string & {})` trick was tried second, on the usual
-     * claim that it opens the type while editors keep suggesting the five. Through
-     * this package it does neither of the useful things:
-     * `Extract<Project['package_stage'], 'empty'>` resolves to `never` from a
-     * consumer's side, so the members do not survive to the people the trick exists
-     * to help. Measured non-vacuously — an earlier check asserted
-     * `const x: Extract<…> = e`, which PASSES when the extract is `never`, because
-     * `never` is assignable to everything. A tuple assignment is the form that can
-     * fail, and it did.
-     *
-     * So the intersection would have bought a false sentence in this docblock and
-     * nothing else. `string` says exactly what is true: any string may arrive, and
-     * the five below are the ones this build knows.
-     *
-     * There is nothing for a type to reject here in any case, and the reason is the
-     * wire rather than a clause: values outside the five genuinely arrive — `''`
-     * (see the four sites above; two return a nil error and so reach the
-     * assignment), and an unrecognised member unfiltered. A type that rejected them
-     * would be rejecting reality.
-     *
-     * Cross-referenced rather than restated. This sentence carried its own copy of
-     * that count, said "three", and survived the round that corrected the number
-     * sixty lines up — one fact written twice drifts at the first edit, which is the
-     * same defect `lib/types.js` exists to prevent one level down.
-     *
-     * The guarantee therefore lives in the reading component's runtime branch,
-     * which renders an unrecognised member as itself in the neutral tone and treats
-     * `''` as no claim. That branch is tested directly and mutation-proven, and it
-     * is where §8.3's degrade-rather-than-fail obligation actually applies.
-     *
-     * This is NOT the defect W-12 named at khaos-app's `engine-project.ts` (since
-     * fixed). That one's mistake was a `| string` arm concealing NAMED MEMBERS THAT
-     * WERE WRONG on a field whose complete set the producer defines. Here the
-     * producer does not define the complete set, and no member is claimed in the
-     * type at all.
-     *
-     * **The stage regresses** (RFC 0067 §2). Re-importing a new draft legitimately
-     * returns a package to `parsed`, so this field moving backwards is correct
-     * behaviour and not a producer bug.
-     *
-     * Named `package_stage` rather than `stage` deliberately: RFC 0067 §2.1 —
-     * `events/event.schema.json` already defines `data.stage` as the RFC 0004
-     * First-Pass Stage id, a workflow step rather than a package's progress.
+     * Null or absent hides the card's chip.
      */
-    package_stage?: string;
-    git_repo?: boolean;
-    git_has_remote?: boolean;
-    git_has_upstream?: boolean;
+    extraction?: ProjectExtraction | null;
+};
+/**
+ * A story's summary, as Khaos Engine's story show returns it: `GET /v0/stories/{storyId}` (the
+ * catalog's `engine-v0/story.json`, Engine 0.11.2). Only what `ProjectCard` reads is typed here.
+ */
+export type StorySummary = {
     /**
-     * Optional, and khaosd 0.4.11 does not return it. With both counts absent the git chip renders nothing rather than claiming `synced`, which would be a fabricated value.
+     * The story's counts. `characters` counts characters before merges are applied, and the card's chip says so.
      */
-    git_ahead_count?: number;
-    /**
-     * See `git_ahead_count`.
-     */
-    git_behind_count?: number;
-    /**
-     * Unix seconds; drives the recency line.
-     */
-    modified?: number;
+    counts?: {
+        readonly characters?: number;
+        readonly scenes?: number;
+        readonly locations?: number;
+    };
 };
 /**
  * One engine, as `GET /api/services` reports it.
@@ -309,7 +161,7 @@ export type Character = {
      *
      * **It is provenance, not confidence, and the difference is the whole point.** On any package minted before khaos-tools#764, `authored` is ALSO a machine's word and can no longer be corrected — so a surface that renders this as trustworthy-versus-not is making a claim the data does not support. Render where a name came from; let the reader draw the conclusion.
      *
-     * A member this build does not recognise renders as itself, making no claim, the same way `package_stage` does on `ProjectCard`. Absent means the producer said nothing, which is not the same as `authored`.
+     * A member this build does not recognise renders as itself, making no claim. Absent means the producer said nothing, which is not the same as `authored`.
      */
     origin?: "parsed" | "authored" | "observed";
     images?: readonly {
@@ -369,7 +221,7 @@ export type Location = {
      *
      * **It is provenance, not confidence, and the difference is the whole point.** On any package minted before khaos-tools#764, `authored` is ALSO a machine's word and can no longer be corrected — so a surface that renders this as trustworthy-versus-not is making a claim the data does not support. Render where a name came from; let the reader draw the conclusion.
      *
-     * A member this build does not recognise renders as itself, making no claim, the same way `package_stage` does on `ProjectCard`. Absent means the producer said nothing, which is not the same as `authored`.
+     * A member this build does not recognise renders as itself, making no claim. Absent means the producer said nothing, which is not the same as `authored`.
      */
     origin?: "parsed" | "authored" | "observed";
     /**

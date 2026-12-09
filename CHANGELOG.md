@@ -31,6 +31,19 @@ current pin.
 - **`CharacterTable`: a Found column** (#129, D111), after "In or named in" and before Voice, 140px: who found each character, from the Row's `origin`. The pinned Narrator row's cell is blank. `CharacterRow` gains `origin`.
 - **`CharacterSide`: a "Merged in" row in Identity** (#126, D111), drawn by `characterIdentity` when the item's `absorbed` is a non-empty array: the merged characters' names, as sent, in Engine's order, joined with ", ". `CharacterItem` gains `absorbed`.
 
+## [0.203.0] — 2026-12-08
+
+### Changed
+
+- **Breaking: `ProjectCard` reads Khaos Engine's story list** (D109). `project` is a `GET /v0/stories` entry, `{storyId, title, capturedAt, sourceBytes, extraction}`, and the new optional `summary` prop is the `GET /v0/stories/{storyId}` body, whose `counts` give the character, scene and location chips. The character chip reads "characters before merges". With no `summary` no count chip renders. The recency reads `capturedAt`, titled "Captured {relative}", and is left out when the time is absent, does not parse or lies in the future. The meta row adds the script's size ("112.0 KB", titled "112.0 KB script") and "N to review" when Engine's `extraction.pending` is above 0.
+- **Breaking: the status chip is the entry's `extraction.state`**, in Alpine's words: Not extracted, Queued, Extracting, Extracted, Extraction failed, Extraction stopped. With no `extraction`, or a state the card does not know, no chip renders.
+- **`href` makes the card a link** (new). ⌘-click, middle-click and "Copy link" work, Enter follows it, and `onOpen` is not called. Without `href` the card is a button that calls `onOpen`, and disabled with neither. The activate element has a visible 2px focus ring.
+- **Breaking: `WelcomeWindow` keys its cards by `storyId`**, and passes `onOpen` only when it has `onOpenProject`.
+
+### Removed
+
+- **Breaking:** `ProjectCard`'s `job`, `onRetry`, `onExtract`, `analyses` and `onInitGit` props, with the extract and retry actions, the job count and timing row, the analysis rail, the git chip, the logline and the `monogram` override; `WelcomeWindow`'s `jobFor`, `analysesFor`, `onExtractProject`, `onRetryProject` and `onInitGit`; the `ProjectJob` and `ProjectAnalysis` typedefs. Engine's entry carries none of them.
+
 ## [0.202.1] — 2026-12-08
 
 ### Fixed

@@ -186,6 +186,8 @@ import engineCompositions from './data/engine-v0/compositions.json'
 import engineCompositionItems from './data/engine-v0/composition-items.json'
 import engineSceneItems from './data/engine-v0/scene-items.json'
 import engineLocationItems from './data/engine-v0/location-items.json'
+import engineStoryEntry from './data/engine-v0/story-entry.json'
+import engineStory from './data/engine-v0/story.json'
 import LocationHeadings from '@khaos-machine/khaotik-ui/components/svelte/LocationHeadings.svelte'
 import ObjectDetail from '@khaos-machine/khaotik-ui/components/svelte/ObjectDetail.svelte'
 import ObjectSide from '@khaos-machine/khaotik-ui/components/svelte/ObjectSide.svelte'
@@ -503,44 +505,12 @@ const desmond = characters.find((c) => c.name === 'Desmond') ?? characters[0]
 // Real rows for the row atoms, taken from the same vendored KSPD data the
 // lists render — a row fixture built from a hand-written object would drift
 // from the list above it without anything noticing.
-// The shared identity for the ProjectCard state matrix below. Everything here
-// is taken from the 'Populated' example below, so the illustrative rows vary the
-// state field under test and little else. Not verbatim: `ingested: true` and
-// `git_changed_files: 9` are dropped, so the git chip differs from Populated's
-// too. Said exactly, because "vary ONLY the state field" was the claim and it
-// was slightly wider than the truth.
-//
-// Precisely: 'Populated' is itself a hand-written literal, not a capture. There
-// is no projects capture in `apps/catalog/src/data/` — the daemon's project list
-// was never fetched into one — so D62(c) is vacuous here rather than satisfied,
-// and D62(b) is met by inheriting an identity the repo already shipped rather
-// than by provenance. Saying "from the live capture" would claim a capture that
-// does not exist. D62's second condition is that values
-// come from the producer's shape rather than invented prose; keeping the
-// identity real means a reader comparing the catalog to a live launcher sees
-// the same card, in a state the capture cannot currently reach.
-//
-// Deliberately carries NO `analyses` and NO `package_stage`: each row
-// supplies exactly the state it exists to render, so a reader can see at the
-// row what is being varied without tracing a spread.
-// A pending import's row (docs/design/project-card-progress.md, "Importing
-// from the first moment"): the file's base name and nothing measured.
-const IMPORT_ROW = { id: 'import:pending', title: 'broken-in-4-places' }
-
-// The rail's analyses, in the shape khaos-app builds from khaosd's
-// `GET /api/analysis/staleness`; the card's status label reads the same ones.
-const ALL_ANALYSED = ['scenes', 'characters', 'places'].map((kind) => ({ kind, state: 'done' }))
-const SCENES_ANALYSING = [{ kind: 'scenes', state: 'in-progress', progress: { completed: 31, total: 107 } }]
-
-const PROJECT_BASE = {
-  id: 'story_01KJXTKAMJ84E5S7K9J21ZKQZ7',
-  title: 'BROKEN IN 4 PLACES',
-  path: '/Users/k/khaos/projects/broken in 4 places.kspd',
-  scene_count: 54, character_count: 27, location_count: 26,
-  parsed: true,
-  git_repo: true, git_has_remote: false,
-  modified: 1782347691,
-}
+// ProjectCard's illustrative rows (D62/D74): Khaos Engine's captured story-list entry
+// (engine-v0/story-entry.json, Engine 0.11.2) with only `extraction` replaced. The capture
+// reaches only `completed` with `pending` null; each row renders a state it cannot reach.
+// `notExtracted` carries Engine's values for that state, `key: null` and `pending: 0`.
+const storyWith = (extraction) => ({ ...engineStoryEntry, extraction })
+const storyExtraction = (state) => storyWith({ ...engineStoryEntry.extraction, state })
 
 // A premium and a standard voice from the voice catalog, for the badge.
 const premiumVoice = voicesData.find((v) => v.qualityTier === 'premium')
@@ -1017,22 +987,23 @@ const welcomeReady = {
   routes: [{ capability: 'analysis.text', label: 'Analysis', provider: 'openrouter', model: 'deepseek/deepseek-v4.1-flash' }],
 }
 
+// The launcher's stories: Khaos Engine's captured story-list entry, then an illustrative one
+// (D62) built from it, with the id, title and extraction replaced: a failed extraction is a
+// state the capture cannot reach.
 const welcomeProjects = [
-  { id: 'pending', title: 'Brick & Steel', path: '/Users/k/khaos/projects/brick.kspd' },
-  { id: 's1', title: 'BROKEN IN 4 PLACES', path: '/Users/k/khaos/projects/b4p.kspd', scene_count: scenesData.length, character_count: charactersData.length, location_count: locationsData.length, package_stage: 'indexed', git_repo: true },
-  { id: 's2', title: 'Heart of an Indie', path: '/Users/k/khaos/projects/heart.kspd', scene_count: 5, character_count: 4, location_count: 3, package_stage: 'parsed' },
+  engineStoryEntry,
+  { ...engineStoryEntry, storyId: 'story_01KJXE766HRM6GHX5ECDDZVWDH', title: 'Heart of an Indie', extraction: { ...engineStoryEntry.extraction, state: 'failed' } },
 ]
-const welcomeJobFor = (p) => (p.id === 'pending' ? { kind: 'import', phase: 'running', elapsedMs: 65000 } : undefined)
-const welcomeHandlers = { onImport: () => {}, onOpen: () => {}, onSettings: () => {}, onRefresh: () => {}, onOpenProject: () => {}, onExtractProject: () => {}, onRemoveProject: () => {} }
+const welcomeHandlers = { onImport: () => {}, onOpen: () => {}, onSettings: () => {}, onRefresh: () => {}, onOpenProject: () => {}, onRemoveProject: () => {} }
 // What the setup path changes on the launcher, as Khaos App passes it
 // (khaos-app src/ui/App.svelte:975-1003): the on-device engines only on
-// Advanced, Clone only with Git sync, and initialising a project's history only
-// with Project history. On-device engines are khaosd's captured services.
-const welcomeFor = (path, { history = false, gitSync = false } = {}) => ({
+// Advanced, and Clone only with Git sync. On-device engines are khaosd's
+// captured services. Project history once offered a card's "initialise a
+// repo"; the card reads Engine's entry, which carries no git state (D109).
+const welcomeFor = (path, { gitSync = false } = {}) => ({
   ...(path === 'advanced' ? { services: servicesData } : {}),
   clone: gitSync,
   ...(gitSync ? { onClone: () => {} } : {}),
-  ...(history ? { onInitGit: () => {} } : {}),
 })
 
 // T1's shared panes (catalog app-coverage plan). Stale reasons are khaosd's, captured
@@ -1994,7 +1965,7 @@ const partOfDoors = doorGroup && { ...doorGroup, included: doorGroup.items.slice
 // FEATURE_OFF) and this project has no committed v3 story (ACTIVITY_SOURCE_MISSING), so the
 // populated history and activity examples are illustrative, and labelled so.
 // LauncherWindow's welcome window: WelcomeWindow's Basic example, drawn by the host.
-const launcherWelcome = [{ component: WelcomeWindow, props: { ...welcomeReady, ...welcomeFor('basic'), projects: welcomeProjects, jobFor: welcomeJobFor, ...welcomeHandlers } }]
+const launcherWelcome = [{ component: WelcomeWindow, props: { ...welcomeReady, ...welcomeFor('basic'), projects: welcomeProjects, ...welcomeHandlers } }]
 
 const startupChecks = (state) => [
   { name: 'khaosd runtime', state, detail: state === 'ok' ? 'running' : '' },
@@ -2440,189 +2411,30 @@ export const fixtures = [
     id: 'project-card', name: 'ProjectCard',
     section: 'components', group: 'cards', kind: 'component', component: ProjectCard,
     examples: [
-      { label: 'Populated', props: { project: {
-        id: 'story_01KJXTKAMJ84E5S7K9J21ZKQZ7', title: 'BROKEN IN 4 PLACES', path: '/Users/k/khaos/projects/broken in 4 places.kspd',
-        scene_count: 54, character_count: 27, location_count: 26,
-        parsed: true, ingested: true,
-        git_repo: true, git_has_remote: false, git_changed_files: 9,
-        modified: 1782347691,
-      }, onRemove: () => {}, onInitGit: () => {} } },
-      // The identity tint over art, keyed on the project ID. The two covered
-      // examples use the SAME placeholder and take different colours, which is
-      // the behaviour the prop exists for — a launcher where every project ships
-      // the same placeholder art still has to stay scannable.
-      { label: 'With cover', props: { cover: DEMO_COVER, coverSrcset: DEMO_COVER_SRCSET, project: {
-        id: 'story_01KJXTKAMJ84E5S7K9J21ZKQZ7', title: 'BROKEN IN 4 PLACES', path: '/Users/k/khaos/projects/broken in 4 places.kspd',
-        scene_count: 54, character_count: 27, location_count: 26,
-        parsed: true, ingested: true,
-        git_repo: true, git_has_remote: false, git_changed_files: 9,
-        modified: 1782347691,
+      // Khaos Engine's captured entry and summary (engine-v0/story-entry.json and story.json).
+      { label: 'Captured', props: { project: engineStoryEntry, summary: engineStory, onOpen: () => {}, onRemove: () => {} } },
+      { label: 'Captured, as a link', props: { project: engineStoryEntry, summary: engineStory, href: `#${engineStoryEntry.storyId}` } },
+      // The identity tint over art, keyed on the storyId. The two covered examples use the
+      // SAME placeholder and take different colours, which is the behaviour the prop exists
+      // for — a launcher where every story ships the same placeholder art still has to stay
+      // scannable. The second is illustrative (D62): the captured entry with its id and title
+      // replaced.
+      { label: 'With cover', props: { cover: DEMO_COVER, coverSrcset: DEMO_COVER_SRCSET, project: engineStoryEntry, summary: engineStory, onOpen: () => {} } },
+      { label: 'Cover, other story (illustrative)', props: { cover: DEMO_COVER, onOpen: () => {}, project: {
+        ...engineStoryEntry, storyId: 'story_01KJXE766HRM6GHX5ECDDZVWDH', title: 'Heart of an Indie: Ignited by Story Intelligence',
       } } },
-      { label: 'Cover, other project', props: { cover: DEMO_COVER, project: {
-        id: 'story_01KJXE766HRM6GHX5ECDDZVWDH', title: 'Heart of an Indie: Ignited by Story Intelligence',
-        scene_count: 5, character_count: 4, location_count: 3,
-        parsed: true,
-      } } },
+      // No summary: no count chip, and the entry's own facts still show.
+      { label: 'No summary', props: { project: engineStoryEntry, onOpen: () => {} } },
       { label: 'Empty', props: { project: {} } },
-      // ILLUSTRATIVE ROWS — the D62 exception, declared here as D62 requires.
-      //
-      // These render states the machine is not in: parsed-but-unanalysed,
-      // mid-analysis, `Needs Update`, the five stage members, and an
-      // unrecognised member. Count the derivation's returns with
-      // `grep -c 'return {'` over `pipeline`, never from here.
-      //
-      // D62's second condition is what makes these safe: the analyses are the
-      // shape khaos-app builds from khaosd's `GET /api/analysis/staleness`, and
-      // the five stages are the `PackageStage*` constants verbatim
-      // (kspdprotocol go/kspdprotocol/package_stage.go:37-49, tag
-      // go/kspdprotocol/v0.24.0). `summarised` is deliberately NOT a member —
-      // it is what a client pinned to v0.24.0 sees when a later producer adds
-      // one, which is the case RFC 0067 §8.3 requires us to tolerate.
-      //
-      // D62's third condition: `apps/catalog/src/data/*.json` is untouched by
-      // this. The live capture is not edited to carry any of it.
-      { label: 'Parsed, not analysed', props: { project: { ...PROJECT_BASE } } },
-      { label: 'Analysing', props: { project: { ...PROJECT_BASE }, analyses: SCENES_ANALYSING } },
-      // The stage rungs. `empty` and `imported` sit ABOVE the analysis branches
-      // and the other three below them, so `Stage: parsed + analysis complete`
-      // renders `Complete` — analysis outranks a member that concedes content
-      // exists. `Stage: empty (stale complete)` is the one place a stage still
-      // wins, because `empty` is self-certifying: the reader has one inference
-      // path and it returns only `parsed`, so `empty` on the wire proves a
-      // record exists and any `complete` behind it is stale.
-      { label: 'Stage: empty', props: { project: { ...PROJECT_BASE, package_stage: 'empty' } } },
-      { label: 'Stage: imported', props: { project: { ...PROJECT_BASE, package_stage: 'imported' } } },
-      { label: 'Stage: parsed + analysis complete', props: { project: { ...PROJECT_BASE, package_stage: 'parsed' }, analyses: ALL_ANALYSED } },
-      { label: 'Stage: empty (stale complete)', props: { project: { ...PROJECT_BASE, package_stage: 'empty' }, analyses: ALL_ANALYSED } },
-      { label: 'Stage: parsed, analysing', props: { project: { ...PROJECT_BASE, package_stage: 'parsed' }, analyses: SCENES_ANALYSING } },
-      { label: 'Stage: indexed', props: { project: { ...PROJECT_BASE, package_stage: 'indexed' } } },
-      // JOBS — every state of docs/design/project-card-progress.md, numbered as
-      // the design numbers them, so `check-catalog` and the rendered pass (A4)
-      // cover the `job` prop state by state. `check-catalog` asks only that each
-      // EXPORT has a fixture, so a state machine with no rows here would pass
-      // the gate while being unrenderable (#78's class).
-      //
-      // An import's row is the app's pending row or khaosd's in-flight row: a
-      // title and nothing measured, so no stage and no counts. Extraction rows
-      // carry `package_stage: 'parsed'`, where the extract action lives.
-      { label: 'Job 1: import, downloading from iCloud', props: {
-        project: IMPORT_ROW, job: { kind: 'import', phase: 'downloading', elapsedMs: 3_000 },
-      } },
-      { label: 'Job 2: import, starting', props: {
-        project: IMPORT_ROW, job: { kind: 'import', phase: 'starting', elapsedMs: 1_000 },
-      } },
-      { label: 'Job 3: import, queued', props: {
-        project: IMPORT_ROW, job: { kind: 'import', phase: 'queued', elapsedMs: 6_000 },
-      } },
-      { label: 'Job 4: import, running', props: {
-        project: IMPORT_ROW, job: { kind: 'import', phase: 'running', elapsedMs: 12_000 },
-      } },
-      { label: 'Job 4: import, running with a count', props: {
-        project: IMPORT_ROW, job: { kind: 'import', phase: 'running', progress: { completed: 12, total: 57 }, elapsedMs: 12_000, remainingMs: 50_000 },
-      } },
-      { label: 'Job 5: import failed', props: {
-        project: IMPORT_ROW, job: { kind: 'import', phase: 'failed' },
-      } },
-      { label: 'Job 6: extraction, starting', props: {
-        project: { ...PROJECT_BASE, package_stage: 'parsed' }, onExtract: () => {},
-        job: { kind: 'extract', phase: 'starting', elapsedMs: 0 },
-      } },
-      { label: 'Job 7: extraction, queued', props: {
-        project: { ...PROJECT_BASE, package_stage: 'parsed' }, onExtract: () => {},
-        job: { kind: 'extract', phase: 'queued' },
-      } },
-      { label: 'Job 8: extracting, no count', props: {
-        project: { ...PROJECT_BASE, package_stage: 'parsed' }, onExtract: () => {},
-        job: { kind: 'extract', phase: 'running', elapsedMs: 44_000 },
-      } },
-      { label: 'Job 9: extracting, estimating time left', props: {
-        project: { ...PROJECT_BASE, package_stage: 'parsed' }, onExtract: () => {},
-        job: { kind: 'extract', phase: 'running', progress: { completed: 2, total: 57 }, elapsedMs: 44_000 },
-      } },
-      { label: 'Job 10: extracting, with time left', props: {
-        project: { ...PROJECT_BASE, package_stage: 'parsed' }, onExtract: () => {},
-        job: { kind: 'extract', phase: 'running', progress: { completed: 2, total: 57 }, elapsedMs: 44_000, remainingMs: 1_080_000 },
-      } },
-      // The longest strings the design measured: 1:02:15, 107/107, and
-      // "about 1 h 20 min left".
-      { label: 'Job 10: extracting, longest strings', props: {
-        project: { ...PROJECT_BASE, package_stage: 'parsed' }, onExtract: () => {},
-        job: { kind: 'extract', phase: 'running', progress: { completed: 107, total: 107 }, elapsedMs: 3_735_000, remainingMs: 4_800_000 },
-      } },
-      { label: 'Job 11: finalizing', props: {
-        project: { ...PROJECT_BASE, package_stage: 'parsed' }, onExtract: () => {},
-        job: { kind: 'extract', phase: 'finalizing', progress: { completed: 57, total: 57 }, elapsedMs: 1_072_000 },
-      } },
-      { label: 'Job 12: extraction failed', props: {
-        project: { ...PROJECT_BASE, package_stage: 'parsed' }, onExtract: () => {},
-        job: { kind: 'extract', phase: 'failed', progress: { completed: 31, total: 57 } },
-      } },
-      { label: 'Job 13: done (no job)', props: {
-        project: { ...PROJECT_BASE, package_stage: 'indexed' },
-      } },
-      // The rail's three analysis segments: what the host reports of each analysis
-      // (hover a segment for its name and count), and a live analysis job.
-      { label: 'Analyses: scenes part-done, characters and places not started', props: {
-        project: { ...PROJECT_BASE, package_stage: 'indexed' },
-        analyses: [
-          { kind: 'scenes', state: 'in-progress', progress: { completed: 30, total: 54 } },
-          { kind: 'characters', state: 'not-started' },
-          { kind: 'places', state: 'not-started' },
-        ],
-      } },
-      { label: 'Analyses: scenes done, characters failed', props: {
-        project: { ...PROJECT_BASE, package_stage: 'indexed' },
-        analyses: [
-          { kind: 'scenes', state: 'done' },
-          { kind: 'characters', state: 'failed', progress: { completed: 12, total: 27 } },
-        ],
-      } },
-      { label: 'Job 14: analyzing scenes', props: {
-        project: { ...PROJECT_BASE, package_stage: 'indexed' },
-        job: { kind: 'analyze-scenes', phase: 'running', progress: { completed: 7, total: 54 }, elapsedMs: 21_000 },
-      } },
-      // The story passes' five segments after the three analyses (#27), and the
-      // retry a failed pass offers (#28).
-      { label: 'Story passes: journeys and relationships done, structure running', props: {
-        project: { ...PROJECT_BASE, package_stage: 'indexed' },
-        analyses: [
-          { kind: 'scenes', state: 'done' }, { kind: 'characters', state: 'done' }, { kind: 'places', state: 'done' },
-          { kind: 'character-journeys', state: 'done' }, { kind: 'relationship-synthesis', state: 'done' },
-        ],
-        job: { kind: 'story-structure', phase: 'running', elapsedMs: 9_000 },
-      } },
-      { label: 'Story passes: coverage failed, with retry', props: {
-        project: { ...PROJECT_BASE, package_stage: 'indexed' },
-        analyses: [
-          { kind: 'scenes', state: 'done' }, { kind: 'characters', state: 'done' }, { kind: 'places', state: 'done' },
-          { kind: 'character-journeys', state: 'done' }, { kind: 'relationship-synthesis', state: 'done' },
-          { kind: 'story-structure', state: 'done' }, { kind: 'premise', state: 'done' },
-        ],
-        job: { kind: 'coverage-report', phase: 'failed' },
-        onRetry: () => {},
-      } },
-      // No job and the extract action offered: the state before Job 6.
-      { label: 'Extract: available', props: {
-        project: { ...PROJECT_BASE, package_stage: 'parsed' },
-        onExtract: () => {},
-      } },
-      { label: 'Stage: enriched, not analysed', props: { project: { ...PROJECT_BASE, package_stage: 'enriched' } } },
-      // No `analyses`. An unrecognised member sits BELOW a progressed
-      // analysis, so seeding `complete` here rendered `Complete` — a row in a
-      // state matrix showing the exact inverse of its own label, and the
-      // unrecognised branch reached by no fixture at all. Caught in review.
-      { label: 'Stage not recognised', props: { project: {
-        ...PROJECT_BASE, package_stage: 'summarised',
-      } } },
-      // The sixth branch, rendered by no row until now — `needs_migration`
-      // appeared nowhere in this catalog, so the comment above claimed to close
-      // the branch-coverage gap while silently excluding one. It also outranks
-      // every other rung including the two stage members that beat a completed
-      // analysis, which is precisely the ordering a surviving mutant showed was
-      // unpinned.
-      { label: 'Needs Update', props: { project: {
-        ...PROJECT_BASE, needs_migration: true, package_stage: 'enriched',
-      } } },
+      // ILLUSTRATIVE ROWS (D62/D74), declared at `storyWith` above: each is the captured entry
+      // with only `extraction` replaced, one per state the capture cannot reach.
+      { label: 'Not extracted (illustrative)', props: { project: storyWith({ state: 'notExtracted', key: null, pending: 0 }), onOpen: () => {} } },
+      { label: 'Queued (illustrative)', props: { project: storyExtraction('admitted'), onOpen: () => {} } },
+      { label: 'Extracting (illustrative)', props: { project: storyExtraction('running'), onOpen: () => {} } },
+      { label: 'Extraction failed (illustrative)', props: { project: storyExtraction('failed'), onOpen: () => {} } },
+      { label: 'Extraction stopped (illustrative)', props: { project: storyExtraction('abandoned'), onOpen: () => {} } },
+      { label: 'No extraction (illustrative)', props: { project: storyWith(null), onOpen: () => {} } },
+      { label: '12 to review (illustrative)', props: { project: storyWith({ ...engineStoryEntry.extraction, pending: 12 }), summary: engineStory, onOpen: () => {} } },
     ],
   },
   {id:'picture-timing-review',name:'PictureTimingReview',section:'components',group:'inspectors',kind:'component',component: PictureTimingReview,examples:[{label:'No conflicts',props:{repair:null}}]},
@@ -3965,17 +3777,17 @@ export const fixtures = [
     // rail with the engine plates always visible under it, and the stories as ProjectCards sized
     // to the pane (operator: "bring back the cards but adjust to fit").
     id: 'welcome-window', name: 'WelcomeWindow', kind: 'screen', section: 'screens', group: 'launcherWindow', component: WelcomeWindow,
-    modes: ['path', 'history', 'gitSync'],
+    // No `history`: Project history offered a card's "initialise a repo", which went with the
+    // git state Engine's entry does not carry (D109).
+    modes: ['path', 'gitSync'],
     examples: [
       { label: 'Basic', props: {
         ...welcomeReady, ...welcomeFor('basic'),
         projects: welcomeProjects,
-        jobFor: welcomeJobFor,
         ...welcomeHandlers,
       } },
-      { label: 'Advanced', props: { ...welcomeReady, ...welcomeFor('advanced'), projects: welcomeProjects, jobFor: welcomeJobFor, ...welcomeHandlers } },
-      { label: 'Advanced · Project history', props: { ...welcomeReady, ...welcomeFor('advanced', { history: true }), projects: welcomeProjects, jobFor: welcomeJobFor, ...welcomeHandlers } },
-      { label: 'Advanced · Git sync', props: { ...welcomeReady, ...welcomeFor('advanced', { history: true, gitSync: true }), projects: welcomeProjects, jobFor: welcomeJobFor, ...welcomeHandlers } },
+      { label: 'Advanced', props: { ...welcomeReady, ...welcomeFor('advanced'), projects: welcomeProjects, ...welcomeHandlers } },
+      { label: 'Advanced · Git sync', props: { ...welcomeReady, ...welcomeFor('advanced', { gitSync: true }), projects: welcomeProjects, ...welcomeHandlers } },
       { label: 'Empty', props: { ...welcomeReady, ...welcomeFor('basic'), projects: [], ...welcomeHandlers } },
       { label: 'No stories, engine offline', props: { projects: [], engine: {} } },
     ],
