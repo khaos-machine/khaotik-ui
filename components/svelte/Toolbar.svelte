@@ -201,10 +201,11 @@
   // `data-toolbar-message`, so giving way truncates that message and never cuts a control.
   // Measured, not left to the browser: a flex container's own minimum counts a message at its
   // full text and lets a wrapper's text wrap, so it held a message whole or clipped a Retry.
+  // Out of flow, such as an open popover in the top layer, takes no room in the row.
   /** @param {HTMLElement} group */
   function holdStatus(group) {
     const measure = () => {
-      const kids = [...group.children].filter((c) => c.getClientRects().length > 0)
+      const kids = [...group.children].filter((c) => c.getClientRects().length > 0 && !['absolute', 'fixed'].includes(getComputedStyle(c).position))
       const whole = kids.filter((c) => !c.matches('[data-toolbar-message]'))
       const gap = parseFloat(getComputedStyle(group).columnGap) || 0
       const floor = whole.reduce((w, c) => w + c.getBoundingClientRect().width, 0) + gap * Math.max(0, kids.length - 1)
