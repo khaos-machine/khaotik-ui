@@ -633,9 +633,10 @@ describe('CharacterSide', () => {
     })
   })
 
-  // #112, D-12: Engine serves no alias write, so the add field is drawn only for a host that passes
-  // `onAddAlias`, and a token offers remove only with `onRemoveAlias` (D107). The tokens are Engine's
-  // `aliases` exactly as sent, in its order, so they always agree with the count.
+  // #112, D-12 as amended: Engine serves no alias write, so the add field is drawn only for a host that
+  // passes `onAddAlias`. Remove stays as it was: every Engine alias is a read-only matched name (D107),
+  // and `onRemoveAlias` alone changes nothing visible. The tokens are Engine's `aliases` exactly as
+  // sent, in its order, so they always agree with the count.
   describe('the aliases', () => {
     const engineMadison = /** @type {(typeof characterItems)[number]} */ (characterItems.find((c) => c.name === 'MADISON'))
     const engineJason = /** @type {(typeof characterItems)[number]} */ (characterItems.find((c) => c.name === 'JASON'))
@@ -696,9 +697,13 @@ describe('CharacterSide', () => {
       expect(tokens()).toHaveLength(Number(count()))
     })
 
-    it('draws no tokens for a character Engine lists no aliases for', () => {
+    // D-12 as amended, no empty field: with no `onAddAlias` and no aliases, neither field is drawn.
+    it('draws no field and no tokens for a character Engine lists no aliases for, without onAddAlias', () => {
       expect(engineJason.aliases).toEqual([])
       render(CharacterSide, { props: { character: engineJason } })
+      expect(fields()).toEqual([])
+      expect(screen.queryByRole('group', { name: 'Also matched' })).toBeNull()
+      expect(screen.queryByRole('group', { name: 'Aliases' })).toBeNull()
       expect(tokens()).toEqual([])
       expect(count()).toBe('0')
     })
