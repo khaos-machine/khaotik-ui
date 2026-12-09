@@ -10,7 +10,7 @@
   //
   // A text-input sheet (`input`) is the Clone repository URL sheet (khaotik-ui#46). Its
   // confirm stays disabled until the field holds text, and Return in the field confirms.
-  import { Portal } from '@ark-ui/svelte/portal'
+  import BodyPortal from './internal/BodyPortal.svelte'
   import { onMount } from 'svelte'
 
   /**
@@ -69,9 +69,9 @@
     return () => before?.focus?.()
   })
 
-  // The sheet renders through a Portal (#116), which mounts a flush after this component,
-  // so `field` and `cancel` are not bound yet in onMount. Both are $state: this runs again
-  // when bind:this sets them, and moves the focus once, the first time either is there.
+  // The sheet renders through BodyPortal (#116, #154), in this component's effect tree.
+  // `field` and `cancel` are $state: this runs again when bind:this sets them, and moves
+  // the focus once, the first time either is there.
   let focused = false
   $effect(() => {
     const target = field ?? cancel
@@ -102,7 +102,7 @@
   }
 </script>
 
-<Portal>
+<BodyPortal>
   <div class="sheet__scrim">
     <div
       bind:this={sheet}
@@ -148,7 +148,7 @@
       </div>
     </div>
   </div>
-</Portal>
+</BodyPortal>
 
 <style>
   /* Window-attached: the sheet hangs from the top edge of the window it belongs to. */

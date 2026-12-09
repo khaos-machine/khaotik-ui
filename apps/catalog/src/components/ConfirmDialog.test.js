@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import ConfirmDialog from '@khaos-machine/khaotik-ui/components/svelte/ConfirmDialog.svelte'
 
-// The dialog renders through a Portal (#116), which mounts a flush after render().
+// The dialog renders through BodyPortal (#116, #154). The waits date from Ark's Portal and stay.
 const rendered = async (/** @type {any} */ options) => {
   const result = render(ConfirmDialog, options)
   await tick()

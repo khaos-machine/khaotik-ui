@@ -24,7 +24,7 @@
     Root as DialogRoot,
     Title as DialogTitle,
   } from '@ark-ui/svelte/dialog'
-  import { Portal } from '@ark-ui/svelte/portal'
+  import BodyPortal from './internal/BodyPortal.svelte'
 
   /**
    * @typedef {'danger'|'default'} ConfirmTone
@@ -101,7 +101,7 @@
     if (!details.open) onCancel?.()
   }}
 >
-  <Portal>
+  <BodyPortal>
     <DialogBackdrop class="ui-confirm__backdrop" />
     <DialogPositioner class="ui-confirm__positioner">
       <DialogContent class="ui-confirm" data-tone={tone}>
@@ -129,7 +129,7 @@
         </div>
       </DialogContent>
     </DialogPositioner>
-  </Portal>
+  </BodyPortal>
 </DialogRoot>
 
 <style>

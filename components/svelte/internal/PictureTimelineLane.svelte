@@ -1,7 +1,7 @@
 <script>
   import Icon from '../Icon.svelte'
  import {MenuRoot,MenuContextTrigger,MenuPositioner,MenuContent,MenuItem} from '@ark-ui/svelte/menu'
- import {Portal} from '@ark-ui/svelte/portal'
+ import BodyPortal from './BodyPortal.svelte'
   import { formatTimecode } from '../lib/timeline.js'
   import { pictureRange } from '../lib/picture-range.js'
   /** @typedef {import('../lib/picture-range.js').PictureClip} PictureClip */
@@ -65,9 +65,9 @@
           onpointerdown={event=>begin(event,clip,'end')} onkeydown={event=>key(event,clip,'end')}></button>
       {/if}
     </MenuContextTrigger>
-    <Portal><MenuPositioner><MenuContent class="picture-menu" aria-label={`Shot actions for ${clip.label}`}>
+    <BodyPortal><MenuPositioner><MenuContent class="picture-menu" aria-label={`Shot actions for ${clip.label}`}>
       {#each [{value:'add',label:'Add shot at playhead'},{value:'insertBefore',label:'Insert shot before'},{value:'insertAfter',label:'Insert shot after'},{value:'split',label:'Split at playhead'},{value:'delete',label:'Delete shot'}] as action (action.value)}<MenuItem value={action.value} disabled={!onAction||clip.readOnly&&action.value!=='delete'} class="picture-menu__item">{action.label}</MenuItem>{/each}
-    </MenuContent></MenuPositioner></Portal>
+    </MenuContent></MenuPositioner></BodyPortal>
     </MenuRoot>
   {/each}
 </div>

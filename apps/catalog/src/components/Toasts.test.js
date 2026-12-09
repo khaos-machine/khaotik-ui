@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/svelte'
 import { tick } from 'svelte'
 import Toasts from '@khaos-machine/khaotik-ui/components/svelte/Toasts.svelte'
 
-// The stack renders through a Portal (#116), which mounts a flush after render().
+// The stack renders through BodyPortal (#116, #154). The waits date from Ark's Portal and stay.
 const rendered = async (/** @type {any} */ options) => {
   const result = render(Toasts, options)
   await tick()

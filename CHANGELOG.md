@@ -47,6 +47,16 @@ current pin.
   `AccountMenu`'s panel, is in the top layer and takes no room in the row, but its width entered the floor and stayed
   there after it closed, squeezing the row at phone width.
 
+## [0.212.1] — 2026-12-09
+
+### Fixed
+
+- **Kit overlays (ConfirmDialog, Sheet, Toasts, Popover, Menu, ProviderSetup, the dialogs inside ComposerExportDialog,
+  PictureTimingReview, SceneShotPlanner and the appearance workbenches, and StoryPlayer's shot menu) no longer throw
+  when a host clears their data and closes them in one update, and no longer stay open afterwards** (#154, D119).
+  Each layer is still under `document.body`, now inside a `display: contents` wrapper. That wrapper is a patch, not a
+  minor, because the bar is D58 as applied in D93, and no host's main pins 0.212.0 (D119).
+
 ## [0.212.0] — 2026-12-09
 
 ### Changed

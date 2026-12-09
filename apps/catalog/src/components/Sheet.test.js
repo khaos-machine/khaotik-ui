@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/svelte'
 import { tick } from 'svelte'
 import Sheet from '@khaos-machine/khaotik-ui/components/svelte/Sheet.svelte'
 
-// The sheet renders through a Portal (#116), which mounts a flush after render().
+// The sheet renders through BodyPortal (#116, #154). The waits date from Ark's Portal and stay.
 const rendered = async (/** @type {any} */ options) => {
   const result = render(Sheet, options)
   await tick()
@@ -96,8 +96,8 @@ describe('Sheet', () => {
 })
 
 // #116, rule 2: an isolated root, such as Shell's Dock, caps any layer rendered inside it,
-// so the scrim and sheet render through a Portal, outside the component's container. Portal
-// mounts a flush later, so the focus behaviour is proved again with the sheet portalled.
+// so the scrim and sheet render through BodyPortal (#154), outside the component's container.
+// The focus behaviour is proved again with the sheet portalled.
 describe('Sheet renders through a Portal (#116)', () => {
   const scrim = () => document.querySelector('.sheet__scrim')
 

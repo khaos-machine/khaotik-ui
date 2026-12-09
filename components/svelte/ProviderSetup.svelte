@@ -5,7 +5,7 @@
   // own state: whether it is open, what is being typed, and which attempt is current, so a slow
   // answer for a closed sheet changes nothing. Moved from Khaos App (catalog app-coverage plan, T9).
   import { DialogBackdrop, DialogCloseTrigger, DialogContent, Positioner as DialogPositioner, Root as DialogRoot, Title as DialogTitle } from '@ark-ui/svelte/dialog'
-  import { Portal } from '@ark-ui/svelte/portal'
+  import BodyPortal from './internal/BodyPortal.svelte'
   import Button from './Button.svelte'
   import EmptyState from './EmptyState.svelte'
   import Icon from './Icon.svelte'
@@ -374,7 +374,7 @@
     onOpenChange={(details) => {
       if (!details.open && sheetOpen) closeSheet()
     }}>
-    <Portal>
+    <BodyPortal>
       <DialogBackdrop class="ui-provider-setup__provider-dialog-backdrop" />
       <DialogPositioner class="ui-provider-setup__provider-dialog-positioner">
         <!-- Operator, 2026-10-16: content length varies per provider and buried the fields
@@ -616,7 +616,7 @@
           </footer>
         </DialogContent>
       </DialogPositioner>
-    </Portal>
+    </BodyPortal>
   </DialogRoot>
 {/if}
 
