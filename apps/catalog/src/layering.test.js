@@ -21,7 +21,9 @@ import { join } from 'node:path'
 //   root: sel       the unconditional `sel` rule isolates, once, and no rule that can
 //                   select the root element, here or through another component's
 //                   `:global()`, sets another isolation or `display: contents`;
-//   overlay: true   every own z-index is a literal integer at the overlay tier, >= 20;
+//   overlay: true   every own z-index is a literal integer at the overlay tier, >= 20,
+//                   and its floating layer renders through a bare <Portal>, so no
+//                   isolated root it is placed inside can cap it (rule 2);
 //   portalled: [p]  its z comes only from these parts, each portalled;
 //   partOf: parent  it renders inside `parent`, whose root isolates.
 
@@ -292,7 +294,32 @@ describe('root: the component isolates its root box, once', () => {
   })
 })
 
-describe('overlay: every own z-index is at the overlay tier', () => {
+// The portal clauses, shared by PORTALLED_PARTS and the overlay tier: the source
+// imports Ark's Portal, its markup holds a bare <Portal>…</Portal>, and every class a
+// z-index rule names renders only between those tags.
+const portalCheck = (source) => {
+  expect(source).toMatch(/import\s*\{\s*Portal\s*\}\s*from\s*['"]@ark-ui\/svelte\/portal['"]/)
+  const markup = markupOf(source)
+  const open = markup.indexOf('<Portal>')
+  const close = markup.indexOf('</Portal>', open)
+  expect(open, 'a bare <Portal> open tag').toBeGreaterThan(-1)
+  expect(close, 'a </Portal> close tag').toBeGreaterThan(open)
+  const zRules = allRules(styleOf(source)).filter((r) => declared(r.body, 'z-index').length > 0)
+  expect(zRules.length).toBeGreaterThan(0)
+  for (const rule of zRules) {
+    const classes = [...rule.selector.matchAll(/\.([\w-]+)/g)].map((m) => m[1])
+    expect(classes.length, `${rule.selector} names a class`).toBeGreaterThan(0)
+    for (const cls of classes) {
+      const at = [...markup.matchAll(new RegExp(`(?<![\\w-])${cls}(?![\\w-])`, 'g'))].map((m) => m.index)
+      expect(at.length, `${cls} appears in the markup`).toBeGreaterThan(0)
+      for (const i of at) {
+        expect(i > open && i < close, `${cls} at ${i} renders inside <Portal> (${open}-${close})`).toBe(true)
+      }
+    }
+  }
+}
+
+describe('overlay: every own z-index is at the overlay tier, and the layer is portalled', () => {
   it.each(ofKind('overlay'))('%s', (name) => {
     const values = zValues(styleOf(sources[name]))
     expect(values.length).toBeGreaterThan(0)
@@ -300,6 +327,7 @@ describe('overlay: every own z-index is at the overlay tier', () => {
       expect(isLiteralInt(v), `z-index: ${v} is a literal integer`).toBe(true)
       expect(Number(v), `z-index: ${v}`).toBeGreaterThanOrEqual(20)
     }
+    portalCheck(sources[name])
   })
 })
 
@@ -314,26 +342,7 @@ describe('portalled: the z comes only from portalled parts', () => {
 
 describe('PORTALLED_PARTS: every z-indexed class renders inside a bare <Portal>', () => {
   it.each(PORTALLED_PARTS)('%s', (part) => {
-    const source = read(`internal/${part}.svelte`)
-    expect(source).toMatch(/import\s*\{\s*Portal\s*\}\s*from\s*['"]@ark-ui\/svelte\/portal['"]/)
-    const markup = markupOf(source)
-    const open = markup.indexOf('<Portal>')
-    const close = markup.indexOf('</Portal>', open)
-    expect(open, 'a bare <Portal> open tag').toBeGreaterThan(-1)
-    expect(close, 'a </Portal> close tag').toBeGreaterThan(open)
-    const zRules = allRules(styleOf(source)).filter((r) => declared(r.body, 'z-index').length > 0)
-    expect(zRules.length).toBeGreaterThan(0)
-    for (const rule of zRules) {
-      const classes = [...rule.selector.matchAll(/\.([\w-]+)/g)].map((m) => m[1])
-      expect(classes.length, `${rule.selector} names a class`).toBeGreaterThan(0)
-      for (const cls of classes) {
-        const at = [...markup.matchAll(new RegExp(`(?<![\\w-])${cls}(?![\\w-])`, 'g'))].map((m) => m.index)
-        expect(at.length, `${cls} appears in the markup`).toBeGreaterThan(0)
-        for (const i of at) {
-          expect(i > open && i < close, `${cls} at ${i} renders inside <Portal> (${open}-${close})`).toBe(true)
-        }
-      }
-    }
+    portalCheck(read(`internal/${part}.svelte`))
   })
 })
 
