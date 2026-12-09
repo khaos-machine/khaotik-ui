@@ -294,6 +294,25 @@ describe('root: the component isolates its root box, once', () => {
   })
 })
 
+// The rules other components aim at a root through :global(). Each is held to the
+// root's contradiction clause above; this pins the set, so a scan that silently stops
+// finding them fails here rather than passing vacuously.
+describe('root: the rules other components aim at a root', () => {
+  it('are the seven known today', () => {
+    const found = ofKind('root').flatMap(([name, { root }]) => rulesOnRoot(name, rootElement(sources[name], root)).others
+      .map((r) => `${r.file}: ${r.selector.replace(/\s+/g, ' ')} -> ${name}`))
+    expect(found.sort()).toEqual([
+      'CharacterDetail: .ui-character-detail__head :global(.ui-segmented) -> SegmentedControl',
+      'ObjectDetail: .ui-object-detail__head :global(.ui-segmented) -> SegmentedControl',
+      'PlaceDetail: .ui-place-detail__head :global(.ui-segmented) -> SegmentedControl',
+      'Player: .ui-player :global(.player) -> StoryPlayer',
+      'SceneDetail: .ui-scene-detail__head :global(.ui-segmented) -> SegmentedControl',
+      'Shell: .ui-shell__dock > :global(.dock) -> Dock',
+      'StoryPlayback: .ui-story-playback--composing .ui-story-playback__timeline :global(.player) -> StoryPlayer',
+    ])
+  })
+})
+
 // The portal clauses, shared by PORTALLED_PARTS and the overlay tier: the source
 // imports Ark's Portal, its markup holds a bare <Portal>…</Portal>, and every class a
 // z-index rule names renders only between those tags.
