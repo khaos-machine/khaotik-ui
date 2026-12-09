@@ -5,22 +5,15 @@ type CharacterDetail = {
 };
 declare const CharacterDetail: import("svelte").Component<{
     /**
-     * The selected character's row; null when none is selected.
+     * The selected character: Khaos Engine's item (`GET /v0/stories/{id}/characters/{characterId}`, Engine 0.11.1), whose `scenes` the Scenes view lists; null when none is selected.
      */
-    character?: import("./lib/characters.js").CharacterRecord | null;
+    character?: import("./lib/characters.js").CharacterItem | null;
     /**
-     * The story's scenes, for the Scenes view and the mention lines' headings.
+     * The story's scenes, for the mention lines' headings.
      */
-    scenes?: readonly {
-        id: string;
-        /**
-         * 0-based place in the story.
-         */
-        index?: number;
-        slugline?: string;
-    }[];
+    scenes?: readonly import("./lib/characters.js").SceneRef[];
     /**
-     * The character's lines.
+     * The character's lines. Without it no Lines view is offered.
      */
     dialogues?: {
         kind: "loading";
@@ -87,7 +80,7 @@ declare const CharacterDetail: import("svelte").Component<{
         details?: readonly unknown[];
     } | undefined;
     /**
-     * The character's images read.
+     * The character's images read. Without it no Images view is offered.
      */
     images?: import("./lib/types.js").SubjectImagesRead;
     /**
@@ -99,7 +92,7 @@ declare const CharacterDetail: import("svelte").Component<{
      */
     onRevealImage?: (referenceId: string) => void;
     /**
-     * The character's recordings read.
+     * The character's recordings read. Without it no Recordings view is offered.
      */
     recordings?: import("./lib/types.js").RecordingsRead;
     /**
@@ -121,22 +114,15 @@ declare const CharacterDetail: import("svelte").Component<{
 }, {}, "">;
 type Props = {
     /**
-     * The selected character's row; null when none is selected.
+     * The selected character: Khaos Engine's item (`GET /v0/stories/{id}/characters/{characterId}`, Engine 0.11.1), whose `scenes` the Scenes view lists; null when none is selected.
      */
-    character?: import("./lib/characters.js").CharacterRecord | null;
+    character?: import("./lib/characters.js").CharacterItem | null;
     /**
-     * The story's scenes, for the Scenes view and the mention lines' headings.
+     * The story's scenes, for the mention lines' headings.
      */
-    scenes?: readonly {
-        id: string;
-        /**
-         * 0-based place in the story.
-         */
-        index?: number;
-        slugline?: string;
-    }[];
+    scenes?: readonly import("./lib/characters.js").SceneRef[];
     /**
-     * The character's lines.
+     * The character's lines. Without it no Lines view is offered.
      */
     dialogues?: {
         kind: "loading";
@@ -203,7 +189,7 @@ type Props = {
         details?: readonly unknown[];
     } | undefined;
     /**
-     * The character's images read.
+     * The character's images read. Without it no Images view is offered.
      */
     images?: import("./lib/types.js").SubjectImagesRead;
     /**
@@ -215,7 +201,7 @@ type Props = {
      */
     onRevealImage?: (referenceId: string) => void;
     /**
-     * The character's recordings read.
+     * The character's recordings read. Without it no Recordings view is offered.
      */
     recordings?: import("./lib/types.js").RecordingsRead;
     /**

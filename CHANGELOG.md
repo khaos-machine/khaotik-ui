@@ -20,6 +20,20 @@ current pin.
 
 ## [Unreleased]
 
+## [0.202.0] — 2026-12-08
+
+### Changed
+
+- **Breaking: `CharacterTable` and `characterRows` read Khaos Engine's character Rows** (D107), `GET /v0/stories/{id}/characters`. Lines shows the Row's `lines`, where it read khaosd's `dialogue_lines`. The `Sc` column is now **"In or named in"** and 112px wide, room for the label and its sort mark, and shows the Row's `scenes`, which counts the scenes that only name the character too. A count the Row does not carry is blank, never 0 (D96): `CharacterRow.lines` and `.scenes` are `number | null`. `CharacterRow.share` is removed, because `percentage` is no longer read.
+- **Breaking: `CharacterSide`, `CharacterDetail` and `characterIdentity` read Engine's character item**, `GET /v0/stories/{id}/characters/{characterId}` (the new `CharacterItem` typedef). The inspector's Identity lists Lines and "In or named in" (`N scenes`, the length of the item's `scenes`), and no Share or "Named in" row, because `percentage` and `mentionedSceneIds` are no longer read; a row the item does not carry is left out. The Scenes view lists the item's `scenes` (`SceneRef`, `{id, index, heading}`) directly, so its column and a mention line's group read `heading` in place of `slugline`; the `scenes` prop now only heads mention lines.
+- **Breaking: the aliases are Engine's one `aliases` list.** `authoredAliases` and `introducedAliases` are no longer read, so every alias shows under "Also matched". The Aliases count is the length of Engine's `aliases` list as sent, unfiltered, and is absent when the item has no list.
+- **`origin` is relabelled**: `parsed` shows as "Screenplay" and `person` as "Person", any other value as sent, in `CharacterSide` and in `IdentitySide`, through the new `originLabel`.
+- **Breaking: surfaces Engine does not serve render only when the host passes them** (OQ-D, "Web features too"; R02). `CharacterTable` draws its Voice column only with `readiness`, and its headshots only with `appearance` or `portraits`. `CharacterSide` draws Casting only when the host offers a voice (`castable`, `onCast`, `onDesignVoice`, `castUnlocked`, `voiceBrief` or `narratorPreview`), and Mentions only with `mentions`. `CharacterDetail` offers its Lines, Images and Recordings views only with `dialogues`, `images` and `recordings`, and opens on Scenes without `dialogues`. `dialogues`, `images`, `recordings`, `mentions`, `readiness` and `portraits` default to undefined.
+
+### Added
+
+- `originLabel`, and the `CharacterItem` and `SceneRef` typedefs, in `lib/characters.js`.
+
 ## [0.201.0] — 2026-12-08
 
 ### Changed

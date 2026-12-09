@@ -15,6 +15,7 @@ import engineAnalysis from './data/engine-v0/analysis.json'
 import engineScenes from './data/engine-v0/scenes.json'
 import engineLocationItems from './data/engine-v0/location-items.json'
 import engineAtlas from './data/engine-v0/atlas.json'
+import engineCharacterItems from './data/engine-v0/character-items.json'
 import * as kit from '@khaos-machine/khaotik-ui/components/svelte'
 import { componentSources } from './editor/props-schema.js'
 
@@ -505,6 +506,15 @@ describe('a view that changes with the setup path shows each state', () => {
           checked += 1
           continue
         }
+        // B3: CharacterDetail's captured example is Engine's item and its analysis entry.
+        if (f.name === 'CharacterDetail') {
+          expect(Object.keys(e.props).sort(), where).toEqual(['character', 'detail', 'onview'])
+          expect(engineCharacterItems, where).toContain(e.props.character)
+          expect(e.props.character.id, where).toBe(entry.id)
+          expect(e.props.detail.madeBy, where).toBe(entry.madeBy)
+          checked += 1
+          continue
+        }
         const isPlace = f.name === 'PlaceAnalysis'
         expect(Object.keys(e.props).sort(), where).toEqual(isPlace ? ['analysis', 'madeBy', 'placeList'] : ['analysis', 'madeBy'])
         expect(e.props.madeBy, where).toBe(entry.madeBy)
@@ -512,8 +522,8 @@ describe('a view that changes with the setup path shows each state', () => {
         checked += 1
       }
     }
-    // PlaceAnalysis's, PlaceDetail's and CharacterAnalysis's Engine capture examples.
-    expect(checked).toBe(3)
+    // PlaceAnalysis's, PlaceDetail's, CharacterAnalysis's and CharacterDetail's Engine capture examples.
+    expect(checked).toBe(4)
   })
 
   // A1 review's lesson, applied to the Overview: an example labelled as captured shows only what

@@ -5,6 +5,10 @@
   // lines here in place of the view, until a view is chosen again. The host reads; a view
   // chosen is reported, so the host can read what that view shows only when it is opened.
   // Moved from Khaos App (catalog app-coverage plan, T2).
+  //
+  // It draws Khaos Engine's character item. A view is offered only when the host passes its read:
+  // Engine serves no line list (R02), images, recordings or portraits (OQ-D, "Web features too"),
+  // so a host on Engine alone offers Scenes and Analysis.
   import AnalysisStale from './AnalysisStale.svelte'
   import Button from './Button.svelte'
   import CharacterAnalysis from './CharacterAnalysis.svelte'
@@ -16,15 +20,12 @@
   import SubjectImages from './SubjectImages.svelte'
   import { characterAnalysisView } from './lib/character-analysis.js'
 
-  /** @typedef {import('./lib/characters.js').CharacterRecord} CharacterRecord */
+  /** @typedef {import('./lib/characters.js').CharacterItem} CharacterItem */
   /** @typedef {'lines' | 'scenes' | 'analysis' | 'images' | 'recordings'} CharacterView */
 
   /**
-   * A scene as the dashboard lists it.
-   * @typedef {Object} SceneSummary
-   * @property {string} id
-   * @property {number} [index] 0-based place in the story.
-   * @property {string} [slugline]
+   * A scene as Khaos Engine lists it (`SceneRef`, Engine 0.11.1).
+   * @typedef {import('./lib/characters.js').SceneRef} SceneSummary
    */
 
   /**
@@ -57,19 +58,19 @@
 
   /**
    * @typedef {Object} Props
-   * @property {CharacterRecord | null} [character] The selected character's row; null when none is selected.
-   * @property {readonly SceneSummary[]} [scenes] The story's scenes, for the Scenes view and the mention lines' headings.
-   * @property {DialoguesRead} [dialogues] The character's lines.
+   * @property {CharacterItem | null} [character] The selected character: Khaos Engine's item (`GET /v0/stories/{id}/characters/{characterId}`, Engine 0.11.1), whose `scenes` the Scenes view lists; null when none is selected.
+   * @property {readonly SceneSummary[]} [scenes] The story's scenes, for the mention lines' headings.
+   * @property {DialoguesRead} [dialogues] The character's lines. Without it no Lines view is offered.
    * @property {string} [selectedLine] The selected line's element id.
    * @property {(elementId: string) => void} [onSelectLine] Reports a selected line.
    * @property {{ wording: string, occurrences: readonly MentionLine[] } | null} [mention] A mention chosen in the inspector; its lines replace the view.
    * @property {() => void} [onClearMention] Reports a view chosen while a mention shows.
    * @property {DetailRead} [detail] The character's detail read, which carries its analysis and its `madeBy`.
    * @property {{ state: string, reasons?: readonly string[], details?: readonly unknown[] } | undefined} [standing] The engine's standing for this character's analysis: why a stale one is stale; undefined for a character with no analysis.
-   * @property {import('./lib/types.js').SubjectImagesRead} [images] The character's images read.
+   * @property {import('./lib/types.js').SubjectImagesRead} [images] The character's images read. Without it no Images view is offered.
    * @property {Readonly<Record<string, string>>} [imageUrls] Resolved image URLs by reference id.
    * @property {(referenceId: string) => void} [onRevealImage] Reports an activated image.
-   * @property {import('./lib/types.js').RecordingsRead} [recordings] The character's recordings read.
+   * @property {import('./lib/types.js').RecordingsRead} [recordings] The character's recordings read. Without it no Recordings view is offered.
    * @property {(id: string) => void} [onRevealRecording] Reports an activated recording.
    * @property {string} [portrait] The character's resolved headshot URL.
    * @property {((characterId: string) => void) | undefined} [onBuildAppearance] Offers Build appearance… when set; undefined where the host has no builder.
@@ -80,30 +81,30 @@
   let {
     character = null,
     scenes = [],
-    dialogues = { kind: 'loading' },
+    dialogues = undefined,
     selectedLine = '',
     onSelectLine = undefined,
     mention = null,
     onClearMention = undefined,
     detail = { kind: 'idle' },
     standing = undefined,
-    images = { kind: 'loading' },
+    images = undefined,
     imageUrls = {},
     onRevealImage = undefined,
-    recordings = { kind: 'loading' },
+    recordings = undefined,
     onRevealRecording = undefined,
     portrait = '',
     onBuildAppearance = undefined,
     onview = undefined,
   } = $props()
 
+  /** @type {CharacterView | null} */
+  let chosen = $state(null)
   /** @type {CharacterView} */
-  let tab = $state('lines')
+  const tab = $derived(chosen ?? (dialogues ? 'lines' : 'scenes'))
 
-  const lines = $derived(dialogues.kind === 'loaded' ? dialogues.lines : [])
-  const castScenes = $derived(
-    /** @type {SceneSummary[]} */ ((character?.scenes ?? []).map((id) => scenes.find((s) => s.id === id)).filter(Boolean)),
-  )
+  const lines = $derived(dialogues?.kind === 'loaded' ? dialogues.lines : [])
+  const castScenes = $derived(character?.scenes ?? [])
   const analysis = $derived(detail.kind === 'loaded' ? detail.analysis : null)
   const madeBy = $derived(detail.kind === 'loaded' ? (detail.madeBy ?? null) : null)
   const view = $derived(characterAnalysisView(analysis))
@@ -111,7 +112,7 @@
   const sceneHeading = (sceneId) => {
     const scene = scenes.find((s) => s.id === sceneId)
     if (!scene) return sceneId
-    return `${scene.index === undefined ? '' : `S${scene.index + 1} · `}${scene.slugline ?? scene.id}`
+    return `${scene.index === undefined ? '' : `S${scene.index + 1} · `}${scene.heading ?? scene.id}`
   }
 
   const lineColumns = [
@@ -123,15 +124,15 @@
   ]
   const sceneColumns = [
     { key: 'n', label: 'Sc', width: '44px', align: /** @type {const} */ ('end'), value: (/** @type {SceneSummary} */ s) => (s.index === undefined ? null : s.index + 1) },
-    { key: 'slugline', label: 'Scene', width: 'minmax(200px, 1fr)', value: (/** @type {SceneSummary} */ s) => s.slugline ?? s.id },
+    { key: 'heading', label: 'Scene', width: 'minmax(200px, 1fr)', value: (/** @type {SceneSummary} */ s) => s.heading ?? s.id },
   ]
-  const VIEWS = [
-    { value: 'lines', label: 'Lines' },
+  const views = $derived([
+    ...(dialogues ? [{ value: 'lines', label: 'Lines' }] : []),
     { value: 'scenes', label: 'Scenes' },
     { value: 'analysis', label: 'Analysis' },
-    { value: 'images', label: 'Images' },
-    { value: 'recordings', label: 'Recordings' },
-  ]
+    ...(images ? [{ value: 'images', label: 'Images' }] : []),
+    ...(recordings ? [{ value: 'recordings', label: 'Recordings' }] : []),
+  ])
 </script>
 
 {#if !character}
@@ -148,11 +149,11 @@
       <SegmentedControl
         label="Character view"
         value={mention ? '' : tab}
-        items={VIEWS}
+        items={views}
         onselect={(/** @type {string} */ v) => {
-          tab = /** @type {CharacterView} */ (v)
+          chosen = /** @type {CharacterView} */ (v)
           onClearMention?.()
-          onview?.(tab)
+          onview?.(chosen)
         }} />
     </header>
     <div class="ui-character-detail__body">
@@ -165,7 +166,7 @@
           groupBy={(/** @type {MentionLine} */ l) => sceneHeading(l.sceneId)}
           wrap
           uiId="story.character.mention-lines" />
-      {:else if tab === 'lines'}
+      {:else if tab === 'lines' && dialogues}
         {#if dialogues.kind === 'failed'}
           <EmptyState title="Could not read the lines" description={dialogues.message} icon="warning" />
         {:else if dialogues.kind === 'loading'}
@@ -185,9 +186,9 @@
         {/if}
       {:else if tab === 'scenes'}
         <DataTable rows={castScenes} columns={sceneColumns} rowKey={(/** @type {SceneSummary} */ s) => s.id} label="Scenes with {character.name}" empty="The engine lists no scene for {character.name}." uiId="story.character.scenes" />
-      {:else if tab === 'images'}
+      {:else if tab === 'images' && images}
         <div class="ui-character-detail__images"><SubjectImages read={images} urls={imageUrls} kind="character" {onRevealImage} /></div>
-      {:else if tab === 'recordings'}
+      {:else if tab === 'recordings' && recordings}
         <CharacterRecordings read={recordings} characterName={character.name} {onRevealRecording} />
       {:else if detail.kind === 'loading'}
         <EmptyState title="Reading the analysis…" icon="circle-notch" />

@@ -6,12 +6,13 @@
   import InspectorSection from './InspectorSection.svelte'
   import PropertyRow from './PropertyRow.svelte'
   import Sheet from './Sheet.svelte'
+  import { originLabel } from './lib/characters.js'
 
   /**
    * @typedef {Object} Identity
    * @property {string} id The engine's id.
    * @property {string} name Its name.
-   * @property {string} [origin] Where the name came from (`parsed`, …), shown as the row's source.
+   * @property {string} [origin] Where the name came from, shown as the row's source: `parsed` as Screenplay, `person` as Person, anything else as sent.
    * @property {number} [scene_count] How many scenes it is in.
    * @property {number} [page_count] A place's page count.
    * @property {'group' | string} [identityKind] `group` for an object that groups others.
@@ -39,7 +40,7 @@
 
 {#if item}
   <InspectorSection title={kind === 'object' ? 'Object' : 'Place'} uiId="story.inspector.identity">
-    <PropertyRow label="Name" value={item.name} source={item.origin ?? ''} />
+    <PropertyRow label="Name" value={item.name} source={originLabel(item.origin)} />
     <PropertyRow label="Scenes" value={item.scene_count} />
     {#if kind === 'location' && typeof item.page_count === 'number'}<PropertyRow label="Pages" value={item.page_count.toFixed(1)} />{/if}
     {#if item.identityKind === 'group'}<PropertyRow label="Group of" value={members.length ? members.join(', ') : 'no members recorded yet'} />{/if}
