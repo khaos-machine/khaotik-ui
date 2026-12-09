@@ -1122,6 +1122,9 @@ const engineMadisonSide = {
 const absorbedIntoMadison = ['JASON', 'DESMOND'].flatMap((name) => engineCharacterItems.filter((c) => c.name === name).map((c) => ({ id: c.id, name: c.name })))
 const personMadisonSide = { ...engineMadisonSide, character: engineMadisonItem && { ...engineMadisonItem, origin: 'person' } }
 const mergedMadisonSide = { ...engineMadisonSide, character: engineMadisonItem && { ...engineMadisonItem, absorbed: absorbedIntoMadison } }
+// ILLUSTRATIVE (D62, as D74 widened it): none of the 27 captured items lists its own name among its
+// aliases, so Madison's item with her name put first. The tokens show the list as sent (#112, D-12).
+const ownNameMadisonSide = { ...engineMadisonSide, character: engineMadisonItem && { ...engineMadisonItem, aliases: [engineMadisonItem.name, ...engineMadisonItem.aliases] } }
 const personCharacterRows = engineCharacterRows.map((r) => (r.id === engineMadisonItem?.id ? { ...r, origin: 'person' } : r))
 // ILLUSTRATIVE (D62, as D74 widened it), and every CharacterSide example that spreads it: Engine's
 // item and `graph_context`, with khaosd's captured cast, castable voices and mentions
@@ -1248,6 +1251,7 @@ const characterPanes = [
       { label: "Host's sections, after Appears with (illustrative)", props: { ...mergedMadisonSide, deletable: true },
         snippets: { sections: [{ component: InspectorSection, props: { title: 'Merge', uiId: 'catalog.host.merge', children: buttonLabel('Merge another character into MADISON.') } }] } },
       { label: 'Added by a person (illustrative)', props: { ...personMadisonSide } },
+      { label: 'Her own name among her aliases (illustrative)', props: { ...ownNameMadisonSide } },
       { label: 'Madison with cast, mentions and headshot (illustrative)', props: { ...madisonSide } },
       { label: 'Voice not locked (illustrative)', props: { ...madisonSide, castUnlocked: { name: madisonCast?.voiceProfileName ?? 'Madison', profileId: madisonCast?.voiceProfileId ?? '' } } },
       { label: 'Narrator', props: { narrator: true, castable: castableVoices, narratorLabel: 'Not set', onCast: () => {}, onDesignVoice: () => {} } },

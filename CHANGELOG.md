@@ -22,6 +22,14 @@ current pin.
 
 ## [0.211.0] — 2026-12-09
 
+### Changed
+
+- **Breaking: `CharacterSide` draws the "Add an alias" field only when the host passes `onAddAlias`** (#112, D117).
+  Engine serves no alias write, so without a handler the field's commit went nowhere (D107). A host that passes
+  `onAddAlias` keeps the field. No alias token offers remove, with or without `onRemoveAlias`, as before. The alias
+  tokens are now Engine's `aliases` exactly as sent, in its order: the character's own name is no longer left out, so
+  the tokens always agree with the Aliases count. `aliasGroups` and `CharacterAliases` are unchanged.
+
 ### Fixed
 
 - **`SceneSide`'s "Named here" leaves out the scene's own place** (#108, D117). `sceneAccount`'s `named` drops the
