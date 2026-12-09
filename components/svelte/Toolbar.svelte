@@ -197,18 +197,12 @@
     }
   }
 
-  // The status's floor: the width of everything in it but the message marked
-  // `data-toolbar-message`, so giving way truncates that message and never cuts a control.
-  // Measured, not left to the browser: a flex container's own minimum counts a message at its
-  // full text and lets a wrapper's text wrap, so it held a message whole or clipped a Retry.
-  // Re-measured when the group resizes, when its children change, and on any child's resize (a
-  // late font, a host cell's image), since a group held at its floor does not resize itself. A
-  // resize re-measures on the next frame, so writing the floor never re-enters the observer's own
-  // delivery; the floor may trail a child's resize by one frame.
   // The phone row's reserve for the leading cell: the cell and the gap after it, set on the row as
   // `--toolbar-leading-reserve`, which the phone basis and the title's floor read. Host content, so
   // measured, not known to CSS: on attach, then on each resize of the cell or of the row, whose gap
-  // changes at the phone width.
+  // changes at the phone width. A resize re-measures on the next frame: at phone width the reserve
+  // is part of the row's basis, so writing it inside the observer's own delivery would resize a
+  // box it watches. The reserve may trail a late-sizing cell by one frame.
   /** @param {HTMLElement} wrapper */
   function holdLeading(wrapper) {
     const row = /** @type {HTMLElement} */ (wrapper.parentElement)
@@ -217,16 +211,32 @@
       const value = `${Math.ceil(wrapper.getBoundingClientRect().width + gap)}px`
       if (row.style.getPropertyValue('--toolbar-leading-reserve') !== value) row.style.setProperty('--toolbar-leading-reserve', value)
     }
-    const resized = new ResizeObserver(measure)
+    let frame = 0
+    const later = () => {
+      frame ||= requestAnimationFrame(() => {
+        frame = 0
+        measure()
+      })
+    }
+    const resized = new ResizeObserver(later)
     resized.observe(wrapper)
     resized.observe(row)
     measure()
     return () => {
+      cancelAnimationFrame(frame)
       resized.disconnect()
       row.style.removeProperty('--toolbar-leading-reserve')
     }
   }
 
+  // The status's floor: the width of everything in it but the message marked
+  // `data-toolbar-message`, so giving way truncates that message and never cuts a control.
+  // Measured, not left to the browser: a flex container's own minimum counts a message at its
+  // full text and lets a wrapper's text wrap, so it held a message whole or clipped a Retry.
+  // Re-measured when the group resizes, when its children change, and on any child's resize (a
+  // late font, a host cell's image), since a group held at its floor does not resize itself. A
+  // resize re-measures on the next frame, so writing the floor never re-enters the observer's own
+  // delivery; the floor may trail a child's resize by one frame.
   // Out of flow, such as an open popover in the top layer, takes no room in the row.
   /** @param {HTMLElement} group */
   function holdStatus(group) {
