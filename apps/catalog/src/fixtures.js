@@ -1406,11 +1406,17 @@ const overviewStage3Reads = {
   relationships: { kind: 'loaded', data: [engineAnalysis.relationships[0]] },
 }
 
+// A wired host: each figure has a handler, so each is a button. A figure without one draws as a
+// group (#99); the strip's own examples show that state by name.
 const overviewStrip = {
   coverage: { verdict: engineAnalysis.coverage.analysis.rubric.verdict.value },
   budget: { kind: 'loaded', usd: '10.00', spentUsd: '3.20', remainingUsd: '6.80' },
   review: 7,
   next: { label: 'Find relationships', icon: 'sparkle' },
+  oncoverage: () => {},
+  onbudget: () => {},
+  onreview: () => {},
+  onnext: () => {},
 }
 
 // The focus place's analysis is Khaos Engine's (engine-v0/analysis.json, `GET
@@ -1544,15 +1550,24 @@ const placePanes = [
   },
   {
     // The Overview's strip (khaos-app#617). The verdict is B4P's captured coverage; the budget,
-    // the review count and the next step are illustrative.
+    // the review count and the next step are illustrative. Each example passes every handler, so its
+    // figures are buttons, unless its label says otherwise: a figure with no handler draws as a group
+    // (#99).
     id: 'story-overview-strip', name: 'StoryOverviewStrip', kind: 'component', section: 'screens', group: 'drafts', component: StoryOverviewStrip,
     examples: [
-      { label: 'B4P verdict (captured), spend and next step (illustrative)', props: { ...overviewStrip, oncoverage: () => {}, onbudget: () => {}, onreview: () => {}, onnext: () => {} } },
-      { label: 'Nothing to review: no review figure (illustrative)', props: { ...overviewStrip, review: 0, oncoverage: () => {}, onbudget: () => {}, onnext: () => {} } },
-      { label: 'One thing to review (illustrative)', props: { ...overviewStrip, review: 1, onreview: () => {} } },
-      { label: 'No budget set (illustrative)', props: { ...overviewStrip, budget: { kind: 'none' }, onbudget: () => {} } },
+      { label: 'B4P verdict (captured), spend and next step (illustrative)', props: overviewStrip },
+      { label: 'Nothing to review: no review figure (illustrative)', props: { ...overviewStrip, review: 0 } },
+      { label: 'One thing to review (illustrative)', props: { ...overviewStrip, review: 1 } },
+      { label: 'No budget set (illustrative)', props: { ...overviewStrip, budget: { kind: 'none' } } },
       { label: 'Budget spent (illustrative)', props: { ...overviewStrip, budget: { kind: 'loaded', usd: '10.00', spentUsd: '10.00', remainingUsd: '0' } } },
-      { label: 'Empty', props: {} },
+      { label: 'Coverage reading', props: { ...overviewStrip, coverage: { kind: 'reading' } } },
+      { label: 'Coverage reading, no oncoverage: a group (illustrative)', props: { ...overviewStrip, coverage: { kind: 'reading' }, oncoverage: undefined } },
+      { label: "Coverage couldn't read (illustrative)", props: { ...overviewStrip, coverage: { kind: 'failed' } } },
+      { label: 'Budget reading', props: { ...overviewStrip, budget: { kind: 'reading' } } },
+      { label: "Budget couldn't read (illustrative)", props: { ...overviewStrip, budget: { kind: 'failed', message: 'The budget could not be read.' } } },
+      // khaos-alpine#18: while the analysis read is pending, the host has nowhere to open coverage.
+      { label: 'Coverage not made, no oncoverage: a group, not a button (illustrative)', props: { ...overviewStrip, coverage: null, oncoverage: undefined } },
+      { label: 'Empty: no handlers, so no buttons', props: {} },
     ],
   },
   {
