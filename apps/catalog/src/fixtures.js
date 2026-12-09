@@ -1291,6 +1291,13 @@ const evictionItemLine = evictionItem?.events.find((e) => e.kind === 'dialogue')
 const evictionNoEvents = evictionItem && { ...evictionItem, events: [] }
 const evictionNoEventsDetail = { scene: evictionNoEvents, onselectline: () => {} }
 const evictionItemText = (evictionItem?.events ?? []).map((e) => e.text).join('\n\n')
+// ILLUSTRATIVE (D62, as D74 widened it): every captured object carries `mentions`, so the
+// inspector's object with no count (#124) is shown on this item with its first object's
+// `mentions` removed. That object's row shows no count, never 0.
+const evictionNoMentions = evictionItem && {
+  ...evictionItem,
+  objects: evictionItem.objects.map(({ mentions, ...o }, i) => (i === 0 ? o : { ...o, mentions })),
+}
 const evictionDetail = {
   scene: evictionItem,
   analysis: engineEviction.analysis,
@@ -1344,6 +1351,7 @@ const scenePanes = [
       { label: "With reads (another scene's captured read)", props: { scene: evictionItem },
         snippets: { reads: [{ component: SceneReads, props: { sceneHeading: sceneReadData.sceneHeading, takes: sceneReadTakes, chosenId: sceneReadTakes[0]?.id ?? '', canDownload: true, narrator: { status: 'usable' }, skipped: [] } }] } },
       { label: 'Eviction and a Call for Help (Engine capture)', props: { scene: evictionItem } },
+      { label: 'An object with no mention count (illustrative)', props: { scene: evictionNoMentions } },
       { label: 'A line selected', props: { scene: evictionItem },
         snippets: { line: [{ component: LineInspector, props: { event: evictionAction ? { elementType: 'action', text: evictionAction.text } : null, backLabel: 'Back to the scene' } }] } },
       { label: 'Empty', props: { scene: null } },

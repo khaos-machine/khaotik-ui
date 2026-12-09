@@ -245,28 +245,74 @@ describe('SceneSide', () => {
     for (const c of scene.characters) expect(speakers.getByText(c.name)).toBeInTheDocument()
   })
 
-  it("lists the item's objects and the places it names", () => {
-    const item = /** @type {typeof scene} */ (sceneItems.find((s) => s.locations.length && s.objects.length))
+  // #124, D-2: the objects leave "Also here" for their own "Objects" section, after it, counted;
+  // each object is one row, its name and its mentions with their unit, in Engine's order.
+  it("draws an Objects section after Also here, counting the item's objects, each with its mentions", () => {
+    const item = /** @type {typeof scene} */ (
+      sceneItems.find((s) => s.locations.length && s.objects.some((o) => o.mentions === 1) && s.objects.some((o) => o.mentions > 1))
+    )
     render(SceneSide, { props: { scene: item } })
-    const present = within(/** @type {HTMLElement} */ (document.querySelector('[data-ui-id^="story.inspector.present"]')))
-    for (const o of item.objects) expect(present.getAllByText(o.name).length).toBeGreaterThan(0)
-    for (const l of item.locations) expect(present.getAllByText(l.name).length).toBeGreaterThan(0)
+    const present = /** @type {HTMLElement} */ (document.querySelector('[data-ui-id="story.inspector.present"]'))
+    const objects = /** @type {HTMLElement} */ (document.querySelector('[data-ui-id="story.inspector.objects"]'))
+    expect(present.compareDocumentPosition(objects) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(objects).getByRole('button', { name: /Objects/ }).querySelector('.section__count')?.textContent).toBe(String(item.objects.length))
+    const rows = within(objects).getAllByRole('group').map((g) => [g.querySelector('.prop__label')?.textContent, g.querySelector('.prop__value')?.textContent])
+    expect(rows).toEqual(item.objects.map((o) => [o.name, o.mentions === 1 ? '1 mention' : `${o.mentions} mentions`]))
+    expect(rows.map(([, v]) => v)).toEqual(expect.arrayContaining(['1 mention', expect.stringMatching(/^[2-9]\d* mentions$/)]))
+    // "Also here" keeps only "Named here", and the read-only "Objects" TokenField is gone.
+    expect(within(present).getAllByRole('group').filter((g) => g.classList.contains('prop')).map((g) => g.querySelector('.prop__label')?.textContent)).toEqual(['Named here'])
+    expect(screen.queryAllByRole('group', { name: 'Objects' })).toEqual([])
   })
 
-  // B2 review, F2: the Also here section and its rows follow what the item sends.
-  it('shows Objects alone for an item that names objects and no places', () => {
+  // #124, D-2: every captured object carries `mentions`, so this item is illustrative (D62/D74):
+  // a captured item with its first object's `mentions` removed. No count is shown, never "0".
+  it('shows an object with no mentions with no count, never 0', () => {
+    const item = /** @type {typeof scene} */ (sceneItems.find((s) => s.objects.length))
+    const [first, ...rest] = item.objects
+    const { mentions: _m, ...uncounted } = /** @type {typeof first} */ (first)
+    render(SceneSide, { props: { scene: /** @type {typeof scene} */ (/** @type {unknown} */ ({ ...item, objects: [uncounted, ...rest] })) } })
+    const objects = within(/** @type {HTMLElement} */ (document.querySelector('[data-ui-id="story.inspector.objects"]')))
+    const row = objects.getAllByRole('group')[0]
+    expect(row?.querySelector('.prop__label')?.textContent).toBe(first?.name)
+    expect(row?.querySelector('.prop__value')?.textContent).toBe('')
+  })
+
+  // D-2: a 0 Engine sends is a count, and reads "0 mentions".
+  it('shows a sent 0 as 0 mentions', () => {
+    const item = /** @type {typeof scene} */ (sceneItems.find((s) => s.objects.length))
+    const [first] = item.objects
+    render(SceneSide, { props: { scene: { ...item, objects: [{ .../** @type {typeof first} */ (first), mentions: 0 }] } } })
+    const objects = within(/** @type {HTMLElement} */ (document.querySelector('[data-ui-id="story.inspector.objects"]')))
+    expect(objects.getAllByRole('group')[0]?.querySelector('.prop__value')?.textContent).toBe('0 mentions')
+  })
+
+  // F2 (H-6), the drawn branch of "Also here": an item that names places shows "Named here".
+  // The capture's one such item names no objects, so no Objects section is drawn.
+  it('shows Named here under Also here, and no Objects section, for an item that names places and no objects', () => {
+    const item = /** @type {typeof scene} */ (sceneItems.find((s) => s.locations.length && !s.objects.length))
+    render(SceneSide, { props: { scene: item } })
+    const present = within(/** @type {HTMLElement} */ (document.querySelector('[data-ui-id="story.inspector.present"]')))
+    const named = /** @type {HTMLElement} */ (present.getAllByRole('group', { name: 'Named here' }).find((g) => g.classList.contains('prop')))
+    for (const l of item.locations) expect(within(named).getAllByText(l.name).length).toBeGreaterThan(0)
+    expect(document.querySelector('[data-ui-id="story.inspector.objects"]')).toBeNull()
+    expect(screen.queryByText('Objects')).toBeNull()
+  })
+
+  // D-2: "Also here" is drawn only when the item names places.
+  it('leaves Also here out for an item that names objects and no places', () => {
     const item = /** @type {typeof scene} */ (sceneItems.find((s) => s.objects.length && !s.locations.length))
     render(SceneSide, { props: { scene: item } })
-    const present = within(/** @type {HTMLElement} */ (document.querySelector('[data-ui-id^="story.inspector.present"]')))
-    expect(present.getAllByRole('group', { name: 'Objects' }).length).toBeGreaterThan(0)
-    expect(present.queryAllByRole('group', { name: 'Named here' })).toEqual([])
+    expect(document.querySelector('[data-ui-id="story.inspector.present"]')).toBeNull()
+    expect(screen.queryByText('Also here')).toBeNull()
+    expect(document.querySelector('[data-ui-id="story.inspector.objects"]')).not.toBeNull()
   })
 
-  it('leaves Also here out for an item that names no places and no objects', () => {
+  it('leaves Also here and Objects out for an item that names no places and no objects', () => {
     const item = /** @type {typeof scene} */ (sceneItems.find((s) => !s.objects.length && !s.locations.length))
     render(SceneSide, { props: { scene: item } })
     expect(document.querySelector('[data-ui-id^="story.inspector.speakers"]')).not.toBeNull()
     expect(document.querySelector('[data-ui-id^="story.inspector.present"]')).toBeNull()
+    expect(document.querySelector('[data-ui-id^="story.inspector.objects"]')).toBeNull()
     expect(screen.queryByText('Also here')).toBeNull()
   })
 

@@ -146,7 +146,10 @@ describe("the scene item's helpers read Engine's item", () => {
     }
     // The empty-input guard: a run over nothing records nothing and would pass vacuously.
     expect(items.length).toBeGreaterThan(0)
+    expect(items.some((i) => i.objects.length)).toBe(true)
     expect(read.paths.size).toBeGreaterThan(0)
+    // #124: the inspector's Objects section reads each object's `mentions`.
+    expect([...read.paths]).toContain('objects[].mentions')
     expect(missingPaths(items, read.paths, 'scene-items[]', ENGINE_OPTIONAL)).toEqual([])
   })
 })
@@ -184,7 +187,7 @@ describe('the scene text', () => {
 })
 
 describe('a scene’s accounts', () => {
-  it("reads the item's number, place, setting, text lines, named places and objects, as sent", () => {
+  it("reads the item's number, place, setting, text lines, named places and objects with their mentions, as sent", () => {
     const item = /** @type {typeof items[number]} */ (items.find((s) => s.locations.length && s.objects.length))
     expect(sceneAccount(item)).toEqual({
       number: item.index + 1,
@@ -192,8 +195,18 @@ describe('a scene’s accounts', () => {
       setting: `${item.type} · ${item.timeOfDay}`,
       lines: item.textLines,
       named: item.locations.map((l) => ({ id: l.id, name: l.name })),
-      objects: item.objects.map((o) => ({ id: o.id, name: o.name })),
+      objects: item.objects.map((o) => ({ id: o.id, name: o.name, mentions: o.mentions })),
     })
+  })
+
+  // #124: every captured object carries `mentions`, so one is built from a captured object
+  // without it (D62/D74). A count the item does not carry is null, never 0; a sent 0 is kept.
+  it("gives an object with no mentions a null count, and keeps a sent 0", () => {
+    const item = /** @type {typeof items[number]} */ (items.find((s) => s.objects.length))
+    const [first, ...rest] = item.objects
+    const { mentions: _m, ...uncounted } = /** @type {typeof first} */ (first)
+    expect(sceneAccount({ ...item, objects: [uncounted, ...rest] }).objects[0]).toEqual({ id: first?.id, name: first?.name, mentions: null })
+    expect(sceneAccount({ ...item, objects: [{ ...first, mentions: 0 }] }).objects[0]?.mentions).toBe(0)
   })
 
   // Absent means hidden: `type` and `timeOfDay` are optional (`scenes.rs:42-45`).
