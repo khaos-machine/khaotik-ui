@@ -19,6 +19,21 @@ describe('PropertyRow', () => {
     expect(screen.getByRole('group', { name: 'Scene' })).toHaveAccessibleDescription(LONG)
   })
 
+  it('a long label truncates on one line and its full text is its tooltip (#130)', () => {
+    const name = 'stunning diamond engagement ring'
+    render(PropertyRow, { props: { label: name, value: 1 } })
+    const label = screen.getByText(name)
+    expect(label).toHaveClass('prop__label')
+    expect(label).toHaveAttribute('title', name)
+    expect(screen.getByRole('group', { name })).toBeInTheDocument()
+  })
+
+  it('the label keeps its tooltip when a control takes the value\'s place (#130)', () => {
+    const control = createRawSnippet(() => ({ render: () => '<input aria-label="Co-appearance weight" value="2" />' }))
+    render(PropertyRow, { props: { label: 'Co-appearance weight', children: control } })
+    expect(screen.getByText('Co-appearance weight')).toHaveAttribute('title', 'Co-appearance weight')
+  })
+
   it('renders its source column only when a source is given', () => {
     const { container, unmount } = render(PropertyRow, { props: { label: 'Voice', value: 'Desmond', source: 'cast' } })
     expect(container.querySelector('.prop__source')).toHaveTextContent('cast')

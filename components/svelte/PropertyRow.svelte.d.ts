@@ -5,7 +5,7 @@ type PropertyRow = {
 };
 declare const PropertyRow: import("svelte").Component<{
     /**
-     * The property's name; the row's accessible name.
+     * The property's name; the row's accessible name and the label's tooltip.
      */
     label?: string;
     /**
@@ -27,7 +27,7 @@ declare const PropertyRow: import("svelte").Component<{
 }, {}, "">;
 type Props = {
     /**
-     * The property's name; the row's accessible name.
+     * The property's name; the row's accessible name and the label's tooltip.
      */
     label?: string;
     /**
