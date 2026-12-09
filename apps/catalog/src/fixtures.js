@@ -182,6 +182,7 @@ import engineScenes from './data/engine-v0/scenes.json'
 import engineSceneItems from './data/engine-v0/scene-items.json'
 import engineCharacters from './data/engine-v0/characters.json'
 import engineLocations from './data/engine-v0/locations.json'
+import engineLocationItems from './data/engine-v0/location-items.json'
 import LocationHeadings from '@khaos-machine/khaotik-ui/components/svelte/LocationHeadings.svelte'
 import ObjectDetail from '@khaos-machine/khaotik-ui/components/svelte/ObjectDetail.svelte'
 import ObjectSide from '@khaos-machine/khaotik-ui/components/svelte/ObjectSide.svelte'
@@ -1320,12 +1321,12 @@ const scenePanes = [
 ]
 
 // The Places and Objects destinations' panes (catalog app-coverage plan, T4), on Broken in 4
-// Places as khaosd serves it: the place and object rows (scenes-destination.json), and for the
-// place with the most scenes its graph context and the project's headings
-// (places-destination.json). That place's analysis is Khaos Engine's (enginePlace, below). The
-// project has no heading decisions yet, so the merge and
-// kept-apart examples are built from its captured headings, and say so; designs have no
-// capture and use the illustrative figures the workbench fixtures use (D62).
+// Places. The place table and the place's detail are Khaos Engine's capture (enginePlaceItem,
+// below). As khaosd serves it: the object rows and the place's khaosd row, used by the design
+// and identity panes (scenes-destination.json), and the project's headings for the place with
+// the most scenes (places-destination.json). The project has no heading decisions yet, so the
+// merge and kept-apart examples are built from its captured headings, and say so; designs have
+// no capture and use the illustrative figures the workbench fixtures use (D62).
 const placeRecords = scenesDestination.locations
 const objectRecords = scenesDestination.objects
 const focusPlace = placeRecords.find((p) => p.id === placesDestination.focus.id) ?? null
@@ -1425,25 +1426,24 @@ const overviewStrip = {
   onnext: () => {},
 }
 
-// The focus place's analysis is Khaos Engine's (engine-v0/analysis.json, `GET
-// /v0/stories/{id}/analysis`, the `places[]` entry of the same name): the `analysis` and the
-// `madeBy` beside it. Engine's capture holds no standing for a place, so an example labelled as
-// its capture shows none.
-const enginePlace = engineAnalysis.places.find((p) => p.name === focusPlace?.name)
+// The focus place is Khaos Engine's location item of the same name (engine-v0/location-items.json,
+// `GET /v0/stories/{id}/locations/{id}`), and its analysis is the `/analysis` body's `places[]`
+// entry with the item's id (engine-v0/analysis.json): the `analysis` and the `madeBy` beside it.
+// Engine's capture holds no standing for a place, so an example labelled as its capture shows
+// none.
+const enginePlaceItem = engineLocationItems.find((i) => i.name === focusPlace?.name) ?? null
+const enginePlace = engineAnalysis.places.find((p) => p.id === enginePlaceItem?.id)
 // Every place in Engine's capture carries `facts` (D62): the record without them is its analysis
 // with `facts` removed, nothing else changed.
 const enginePlaceNoFacts = enginePlace && Object.fromEntries(Object.entries(enginePlace.analysis).filter(([key]) => key !== 'facts'))
-// ILLUSTRATIVE (D62, as D74 widened it), and every PlaceDetail example that spreads it: it mixes
-// sources. Engine's: the analysis and `madeBy` (enginePlace). NOT Engine's: the place's row
-// (scenes-destination.json), its cast (the graph context) and the headings
-// (places-destination.json), which are khaosd's captures. No standing is passed: Engine's
-// capture holds none.
+// Engine's capture alone: the place is the location item, its cast is the item's
+// `graph_context` and its analysis the `/analysis` body's entry for it. No headings or areas read
+// is passed, because Engine serves neither (frame §2b), so neither view is offered. No standing is
+// passed: Engine's capture holds none.
 const focusPlaceDetail = {
-  place: focusPlace,
-  detail: { kind: 'loaded', analysis: enginePlace?.analysis ?? null, madeBy: enginePlace?.madeBy ?? null, graphContext: placesDestination.focus.graphContext },
+  place: enginePlaceItem,
+  detail: { kind: 'loaded', analysis: enginePlace?.analysis ?? null, madeBy: enginePlace?.madeBy ?? null, graphContext: enginePlaceItem?.graph_context ?? null },
   placeList: engineAnalysis.places,
-  headings: { kind: 'loaded', read: placeHeadings },
-  images: { kind: 'loaded', rows: [] },
   onview: () => {},
 }
 const groupObject = objectRecords.find((o) => o.identityKind === 'group' && o.members?.length) ?? objectRecords[0] ?? null
@@ -1454,7 +1454,9 @@ const placePanes = [
   {
     id: 'place-table', name: 'PlaceTable', kind: 'component', section: 'screens', group: 'places', component: PlaceTable,
     examples: [
-      { label: 'Places and standings (captured)', props: { places: placeRecords, standings: placeStandings, selected: placesDestination.focus.id, onselect: () => {} } },
+      // Khaos Engine's location Rows (engine-v0/locations.json). Engine's capture holds no place
+      // standing, so the An column is empty.
+      { label: 'Places (Engine capture)', props: { places: engineLocations.locations, selected: enginePlaceItem?.id ?? '', onselect: () => {} } },
       { label: 'Empty', props: { places: [] } },
       { label: 'Reading', props: { places: [], status: { kind: 'loading' } } },
       // khaos-app: a failed story read (ATLAS_READ_FAILED on Brick & Steel) once read as an empty story. The message is illustrative.
@@ -1489,10 +1491,11 @@ const placePanes = [
   {
     id: 'place-detail', name: 'PlaceDetail', kind: 'component', section: 'screens', group: 'places', component: PlaceDetail,
     examples: [
-      { label: `${focusPlace?.name ?? 'Place'} (illustrative: Engine analysis, khaosd row, cast and headings)`, props: focusPlaceDetail },
-      // ILLUSTRATIVE, as focusPlaceDetail is, and the standing is NOT Engine's either: it is
-      // khaosd's captured standing of this place (staleness.json), stale for khaosd's analysis.
-      // Engine's capture holds no place standing, so no stale state can be drawn from it.
+      { label: `${enginePlaceItem?.name ?? 'Place'} (Engine capture)`, props: focusPlaceDetail },
+      // ILLUSTRATIVE (D62, as D74 widened it): the place, cast and analysis are Engine's capture,
+      // but the standing is NOT Engine's: it is khaosd's captured standing of this place
+      // (staleness.json), stale for khaosd's analysis. Engine's capture holds no place standing,
+      // so no stale state can be drawn from it.
       { label: 'Stale (illustrative: khaosd standing)', props: { ...focusPlaceDetail, standing: placeStandings[placesDestination.focus.id] } },
       { label: 'Reading the analysis', props: { ...focusPlaceDetail, detail: { kind: 'loading' } } },
       { label: 'Not analysed yet', props: { ...focusPlaceDetail, detail: { kind: 'idle' } } },

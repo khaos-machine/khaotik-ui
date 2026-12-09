@@ -1,7 +1,8 @@
 <script>
   // Places, as a table: Name, Scenes, Pages, Named, and Analysis, the engine's standing:
-  // current, stale, or nothing when there is none. Moved from Khaos App (catalog app-coverage
-  // plan, T4).
+  // current, stale, or nothing when there is none. The rows are Khaos Engine's location Rows: Sc is
+  // the Row's `scenes`. Pages and Named stay blank, because Engine sends neither count (D96).
+  // Moved from Khaos App (catalog app-coverage plan, T4).
   import DataTable from './DataTable.svelte'
   import RenderMark from './RenderMark.svelte'
   import { analysisMark } from './lib/characters.js'
@@ -12,7 +13,7 @@
 
   /**
    * @typedef {Object} Props
-   * @property {readonly PlaceRecord[]} [places] khaosd's place rows.
+   * @property {readonly PlaceRecord[]} [places] Khaos Engine's location Rows (`GET /v0/stories/{id}/locations`, `locations`, Engine 0.11.1), as sent.
    * @property {Readonly<Record<string, { state: string }>>} [standings] Each place's analysis standing by id.
    * @property {string} [selected] The selected row's id.
    * @property {string} [filter] Narrows the rows by text.
@@ -29,7 +30,7 @@
   const columns = [
     { key: 'name', label: 'Name', width: 'minmax(160px, 1fr)', value: (/** @type {PlaceRow} */ r) => r.name },
     { key: 'scenes', label: 'Sc', width: '44px', align: /** @type {const} */ ('end'), value: (/** @type {PlaceRow} */ r) => r.scenes },
-    { key: 'pages', label: 'Pages', width: '56px', align: /** @type {const} */ ('end'), value: (/** @type {PlaceRow} */ r) => (r.pages ? r.pages.toFixed(1) : r.pages) },
+    { key: 'pages', label: 'Pages', width: '56px', align: /** @type {const} */ ('end'), value: (/** @type {PlaceRow} */ r) => r.pages },
     { key: 'named', label: 'Named', width: '56px', align: /** @type {const} */ ('end'), value: (/** @type {PlaceRow} */ r) => r.named },
     { key: 'analysis', label: 'An', width: '36px', value: (/** @type {PlaceRow} */ r) => mark(r.id) ?? '', cell: analysisCell },
   ]

@@ -1,21 +1,31 @@
 /**
- * The fields of khaosd's place row (`/api/v1/dashboard/locations`) the destination reads.
+ * A place's row: Khaos Engine's `GET /v0/stories/{id}/locations` Row (Engine 0.11.1), as sent.
  * @typedef {Object} PlaceRecord
  * @property {string} id
  * @property {string} name
- * @property {number} [scene_count]
- * @property {number} [page_count]
- * @property {readonly string[]} [mentionedSceneIds] Scenes that only name the place (RFC 0102).
- * @property {string} [origin]
+ * @property {number} [scenes] The scenes set there.
+ */
+/**
+ * A place's item: Khaos Engine's `GET /v0/stories/{id}/locations/{id}` (Engine 0.11.1), as sent.
+ * `PlaceDetail` takes it as its `place`; the host passes its `graph_context` as the detail
+ * read's `graphContext`.
+ * @typedef {Object} PlaceItem
+ * @property {string} id
+ * @property {string} name
+ * @property {readonly { id: string, index: number, heading: string }[]} [scenes] The scenes set there. Not read.
+ * @property {readonly string[]} [aliases] Not read.
+ * @property {readonly Record<string, unknown>[]} [mentions] Where the screenplay names the place. Not read.
+ * @property {Record<string, unknown>} [graph_context] Who speaks in the place's scenes: `{scenes, characters}`.
+ * @property {string} [version] The story version read.
  */
 /**
  * @typedef {Object} PlaceRow
  * @property {string} id
  * @property {string} name
- * @property {number} scenes
- * @property {number} pages
- * @property {number} named Scenes that only name the place, apart from the scenes set there.
- * @property {string} origin
+ * @property {number | null} scenes The scenes set there; null when Engine sent no count. Never invented.
+ * @property {number | null} pages Null: Engine measures no page count, so the cell is blank (D96).
+ * @property {number | null} named Null: Engine sends no count of the scenes that only name the place, so the cell is blank (D96).
+ * @property {string} origin '': Engine's Row carries no origin.
  */
 /** @param {readonly PlaceRecord[]} places @returns {PlaceRow[]} */
 export function placeRows(places: readonly PlaceRecord[]): PlaceRow[];
@@ -107,28 +117,67 @@ export function placeCastBars(graphContext: Record<string, unknown> | null | und
 }[];
 export function headingsOtherThan(read: HeadingLocations, locationId: string): HeadingOccurrence[];
 /**
- * The fields of khaosd's place row (`/api/v1/dashboard/locations`) the destination reads.
+ * A place's row: Khaos Engine's `GET /v0/stories/{id}/locations` Row (Engine 0.11.1), as sent.
  */
 export type PlaceRecord = {
     id: string;
     name: string;
-    scene_count?: number;
-    page_count?: number;
     /**
-     * Scenes that only name the place (RFC 0102).
+     * The scenes set there.
      */
-    mentionedSceneIds?: readonly string[];
-    origin?: string;
+    scenes?: number;
+};
+/**
+ * A place's item: Khaos Engine's `GET /v0/stories/{id}/locations/{id}` (Engine 0.11.1), as sent.
+ * `PlaceDetail` takes it as its `place`; the host passes its `graph_context` as the detail
+ * read's `graphContext`.
+ */
+export type PlaceItem = {
+    id: string;
+    name: string;
+    /**
+     * The scenes set there. Not read.
+     */
+    scenes?: readonly {
+        id: string;
+        index: number;
+        heading: string;
+    }[];
+    /**
+     * Not read.
+     */
+    aliases?: readonly string[];
+    /**
+     * Where the screenplay names the place. Not read.
+     */
+    mentions?: readonly Record<string, unknown>[];
+    /**
+     * Who speaks in the place's scenes: `{scenes, characters}`.
+     */
+    graph_context?: Record<string, unknown>;
+    /**
+     * The story version read.
+     */
+    version?: string;
 };
 export type PlaceRow = {
     id: string;
     name: string;
-    scenes: number;
-    pages: number;
     /**
-     * Scenes that only name the place, apart from the scenes set there.
+     * The scenes set there; null when Engine sent no count. Never invented.
      */
-    named: number;
+    scenes: number | null;
+    /**
+     * Null: Engine measures no page count, so the cell is blank (D96).
+     */
+    pages: number | null;
+    /**
+     * Null: Engine sends no count of the scenes that only name the place, so the cell is blank (D96).
+     */
+    named: number | null;
+    /**
+     * '': Engine's Row carries no origin.
+     */
     origin: string;
 };
 /**

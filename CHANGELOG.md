@@ -42,6 +42,18 @@ current pin.
 - The catalog's `SceneDetail` and `SceneSide` examples draw Engine's scene item, and its "A read open" example is hidden,
   because its read pane is a recording, which Engine does not serve. The editor gains a `scene-items` dataset.
 
+## [0.199.0] — 2026-12-08
+
+### Changed
+
+- **Breaking: `PlaceTable` and `placeRows` read Khaos Engine's location rows** (D104), `GET /v0/stories/{id}/locations`. Sc shows the Row's `scenes` in place of khaosd's `scene_count`; a Row with no `scenes` shows a blank cell, never 0. Pages and Named stay blank (D96): `placeRows` no longer reads `page_count`, `mentionedSceneIds` or `origin`, which the Row does not carry. `PlaceRow`'s `scenes`, `pages` and `named` are `number | null`, and `origin` is `''`.
+- **Breaking: `PlaceDetail`'s `place` is Engine's location item** (`GET /v0/stories/{id}/locations/{id}`), typed `PlaceItem`. The host passes the item's `graph_context` as the detail read's `graphContext`; the Cast view draws its `characters` in Engine's order.
+- **Breaking: `PlaceDetail` offers the Headings view only with a `headings` read, and the Areas view only with an `areas` read.** Both default to undefined, because Engine serves no heading decisions and no place builder. A chosen view that is no longer offered falls back to Analysis.
+
+### Added
+
+- The `PlaceItem` typedef in `lib/places.js`.
+
 ## [0.198.0] — 2026-12-08
 
 ### Added

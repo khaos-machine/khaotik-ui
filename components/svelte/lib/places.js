@@ -1,29 +1,40 @@
-// The Places and Objects destinations, as data: khaosd's lists and headings in, the table rows,
-// a place's cast and its headings out. Pure. Moved from Khaos App's `src/app/places.ts`,
-// `locationCastBars` in `src/app/inspector-projections.ts` and the filters of
-// `src/app/location-headings.svelte.ts` (catalog app-coverage plan, T4).
+// The Places and Objects destinations, as data: Khaos Engine's location rows and khaosd's
+// object rows and headings in, the table rows, a place's cast and its headings out. Pure. Moved
+// from Khaos App's `src/app/places.ts`, `locationCastBars` in `src/app/inspector-projections.ts`
+// and the filters of `src/app/location-headings.svelte.ts` (catalog app-coverage plan, T4).
 
 import { frequencyBars } from './characters.js'
 
 /**
- * The fields of khaosd's place row (`/api/v1/dashboard/locations`) the destination reads.
+ * A place's row: Khaos Engine's `GET /v0/stories/{id}/locations` Row (Engine 0.11.1), as sent.
  * @typedef {Object} PlaceRecord
  * @property {string} id
  * @property {string} name
- * @property {number} [scene_count]
- * @property {number} [page_count]
- * @property {readonly string[]} [mentionedSceneIds] Scenes that only name the place (RFC 0102).
- * @property {string} [origin]
+ * @property {number} [scenes] The scenes set there.
+ */
+
+/**
+ * A place's item: Khaos Engine's `GET /v0/stories/{id}/locations/{id}` (Engine 0.11.1), as sent.
+ * `PlaceDetail` takes it as its `place`; the host passes its `graph_context` as the detail
+ * read's `graphContext`.
+ * @typedef {Object} PlaceItem
+ * @property {string} id
+ * @property {string} name
+ * @property {readonly { id: string, index: number, heading: string }[]} [scenes] The scenes set there. Not read.
+ * @property {readonly string[]} [aliases] Not read.
+ * @property {readonly Record<string, unknown>[]} [mentions] Where the screenplay names the place. Not read.
+ * @property {Record<string, unknown>} [graph_context] Who speaks in the place's scenes: `{scenes, characters}`.
+ * @property {string} [version] The story version read.
  */
 
 /**
  * @typedef {Object} PlaceRow
  * @property {string} id
  * @property {string} name
- * @property {number} scenes
- * @property {number} pages
- * @property {number} named Scenes that only name the place, apart from the scenes set there.
- * @property {string} origin
+ * @property {number | null} scenes The scenes set there; null when Engine sent no count. Never invented.
+ * @property {number | null} pages Null: Engine measures no page count, so the cell is blank (D96).
+ * @property {number | null} named Null: Engine sends no count of the scenes that only name the place, so the cell is blank (D96).
+ * @property {string} origin '': Engine's Row carries no origin.
  */
 
 /** @param {readonly PlaceRecord[]} places @returns {PlaceRow[]} */
@@ -31,10 +42,11 @@ export function placeRows(places) {
   return places.map((p) => ({
     id: p.id,
     name: p.name,
-    scenes: p.scene_count ?? 0,
-    pages: p.page_count ?? 0,
-    named: p.mentionedSceneIds?.length ?? 0,
-    origin: p.origin ?? '',
+    scenes: p.scenes ?? null,
+    // Engine measures no pages and sends no named-only count: blank cells, never 0 (D96).
+    pages: null,
+    named: null,
+    origin: '',
   }))
 }
 
