@@ -47,10 +47,8 @@ is the bug.
   `refactor:`, and `test:`.
 - Commit and PR text should explain the enduring change and its reason, not
   narrate the agent's process.
-- No emoji or exclamation marks in commit subjects, except the
-  conventional-commits `!:` breaking-change marker (`feat(x)!:`), which K kept
-  on 2026-12-08. Do not say "successfully" when the evidence can state the
-  result.
+- No emoji or exclamation marks in commit subjects. Do not say
+  "successfully" when the evidence can state the result.
 
 ## Names
 
