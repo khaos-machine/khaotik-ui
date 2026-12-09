@@ -59,7 +59,7 @@ chmod +x "$work/bin/khaos"
 # ---- a good story ----------------------------------------------------------
 good_bodies() { # good_bodies <dir>
   local d="$1"; rm -rf "$d"; mkdir -p "$d"
-  echo '{"cli":"0.9.0","server":"0.9.1","build":"abc1234"}' > "$d/version.json"
+  echo '{"cli":"0.11.1","server":"0.11.1","build":"abc1234"}' > "$d/version.json"
   echo '{"stories":[{"storyId":"story_other","title":"OTHER STORY","capturedAt":"2026-12-01T00:00:00Z","sourceBytes":10},{"storyId":"'"$SID"'","title":"TARGET STORY","capturedAt":"2026-12-02T00:00:00Z","sourceBytes":20}],"truncated":false}' > "$d/story-list.json"
   echo '{"storyId":"'"$SID"'","version":"'"$V"'","title":"TARGET STORY","capturedAt":"2026-12-02T00:00:00Z","counts":{"scenes":2,"characters":1,"locations":1,"events":4,"objects":0}}' > "$d/story-show.json"
   echo '{"version":"'"$V"'","scenes":[{"id":"scene_01","index":0,"heading":"INT. A - DAY"},{"id":"scene_02","index":1,"heading":"EXT. B - NIGHT"}]}' > "$d/story-scenes.json"
@@ -75,6 +75,8 @@ good_bodies() { # good_bodies <dir>
   echo '{"version":"'"$V"'","scenes":[],"candidates":[{"id":"c1"}],"relationCandidates":[]}' > "$d/story-candidates.json"
   echo '{"version":"'"$V"'","group":"story","groups":[],"merges":[]}' > "$d/review-list.json"
   echo '{"version":"'"$V"'","schemaVersion":1,"lenses":{"all":{"nodes":[{"id":"scene_01","kind":"scene","label":"H","number":1,"state":"current","reasons":[],"raw":{"scene_count":0,"dialogue_lines":0,"slugline":"H","kind":"","aliases":[]}}],"edges":[]},"character":{"nodes":[],"edges":[]},"location":{"nodes":[],"edges":[]},"scene":{"nodes":[],"edges":[]}},"neighborhoods":{},"locationGroups":[]}' > "$d/story-atlas.json"
+  echo '{"version":"'"$V"'","compositions":[{"id":"composition_01","name":"Main","current":true,"scenes":1,"sections":1,"events":2,"durationMs":0}]}' > "$d/story-compositions.json"
+  echo '{"version":"'"$V"'","id":"composition_01","name":"Main","current":true,"segments":[{"kind":"section","sectionId":"section_01","level":1,"title":"ACT ONE","events":[]},{"kind":"scene","sceneId":"scene_01","index":0,"heading":"INT. A - DAY","durationMs":0,"events":[{"id":"dialogue_01","kind":"dialogue","startMs":0,"durationMs":0,"timing":"estimated","characterId":"character_01"},{"id":"action_01","kind":"action","startMs":0,"durationMs":0,"timing":"estimated"}]}],"characters":{"character_01":"ADA"}}' > "$d/story-composition-composition_01.json"
 }
 
 # A committed capture that every refusal must leave byte-identical.
@@ -112,11 +114,11 @@ echo "fetch-engine.sh self-test"
 good_bodies "$BODIES"; seed_capture "$CAP"
 run "$SID"
 check "1: exits 0" "0" "$RC"
-expected="analysis.json atlas.json candidates.json capture.json character-items.json characters.json location-items.json locations.json object-items.json objects.json review.json scene-items.json scenes.json story-entry.json story.json"
-check "1: writes exactly the 15 files" "$expected" "$(ls "$CAP" | sort | tr '\n' ' ' | sed 's/ $//')"
-check "1: capture.json.engine is the stub's server" "0.9.1" "$(jq -r '.engine' "$CAP/capture.json")"
+expected="analysis.json atlas.json candidates.json capture.json character-items.json characters.json composition-items.json compositions.json location-items.json locations.json object-items.json objects.json review.json scene-items.json scenes.json story-entry.json story.json"
+check "1: writes exactly the 17 files" "$expected" "$(ls "$CAP" | sort | tr '\n' ' ' | sed 's/ $//')"
+check "1: capture.json.engine is the stub's server" "0.11.1" "$(jq -r '.engine' "$CAP/capture.json")"
 check "1: capture.json records cli, build, profile, baseUrl, storyId" \
-  '["0.9.0","abc1234","default",null,"story_target"]' \
+  '["0.11.1","abc1234","default",null,"story_target"]' \
   "$(jq -c '[.cli, .build, .profile, .baseUrl, .storyId]' "$CAP/capture.json")"
 check "1: capture.json has capturedAt" "true" "$(jq '.capturedAt | type == "string"' "$CAP/capture.json")"
 check "1: stderr never enters a file" "0" "$(grep -rl 'stub-stderr-line' "$CAP" | wc -l | tr -d ' ')"
@@ -125,6 +127,10 @@ check "1: one item per scene, in list order" '["scene_01","scene_02"]' "$(jq -c 
 check "1: character and location items" '["character_01","location_01"]' \
   "$(jq -cs '[.[0][0].id, .[1][0].id]' "$CAP/character-items.json" "$CAP/location-items.json")"
 check "1: atlas.json is story atlas's body" '["scene_01"]' "$(jq -c '[.lenses.all.nodes[].id]' "$CAP/atlas.json")"
+check "1: compositions.json is story compositions's body" '["composition_01"]' "$(jq -c '[.compositions[].id]' "$CAP/compositions.json")"
+check "1: one composition item per listed composition, in list order" '["composition_01"]' "$(jq -c 'map(.id)' "$CAP/composition-items.json")"
+check "1: the composition item is saved as sent" "$(jq -cS . "$BODIES/story-composition-composition_01.json")" "$(jq -cS '.[0]' "$CAP/composition-items.json")"
+check "1: an untimed composition (every durationMs 0) is kept, not refused" "0" "$(jq '[.[].segments[].events[].durationMs] | add' "$CAP/composition-items.json")"
 check "1: empty objects is kept, not refused" "[]" "$(jq -c '.' "$CAP/object-items.json")"
 check "1: summary names the story and its title" "1" "$(grep -c 'TARGET STORY' "$OUT" | awk '{print ($1>0)?1:0}')"
 check "1: summary reports the empty objects list" "1" "$(grep -ci 'objects.*empty\|empty.*objects' "$OUT" | awk '{print ($1>0)?1:0}')"
@@ -253,6 +259,54 @@ echo '{"outcome":"preparing","version":"'"$V"'"}' > "$BODIES/analyse-show.json"
 run "$SID"
 refused "12 (outcome body, exit 0)" "$before"
 check "12: names the outcome" "1" "$(grep -c 'preparing' "$OUT" | awk '{print ($1>0)?1:0}')"
+
+# ---- 13. the server must be Engine 0.11.0 or later (X1, M4) ----------------
+# Compositions carry real event times from Engine 0.11.0 (khaos-engine #180).
+# An older server refuses before any other call, as server null does.
+for old in 0.10.9 0.9.1 0.4.0; do
+  good_bodies "$BODIES"; seed_capture "$CAP"; before="$(digest "$CAP")"
+  echo '{"cli":"0.11.1","server":"'"$old"'","build":"abc1234"}' > "$BODIES/version.json"
+  run "$SID"
+  refused "13 (server $old)" "$before"
+  check "13 ($old): only khaos version was called" "1" "$(wc -l < "$LOG" | tr -d ' ')"
+  check "13 ($old): names the server's version and 0.11.0" "1" "$(grep "$old" "$OUT" | grep -c '0\.11\.0' | awk '{print ($1>0)?1:0}')"
+done
+good_bodies "$BODIES"; seed_capture "$CAP"; before="$(digest "$CAP")"
+echo '{"cli":"0.11.1","server":"dev","build":"abc1234"}' > "$BODIES/version.json"
+run "$SID"
+refused "13 (server version unreadable)" "$before"
+check "13 (unreadable): only khaos version was called" "1" "$(wc -l < "$LOG" | tr -d ' ')"
+check "13 (unreadable): says the version is not MAJOR.MINOR.PATCH" "1" "$(grep '"dev"' "$OUT" | grep -c 'MAJOR.MINOR.PATCH' | awk '{print ($1>0)?1:0}')"
+for ok in 0.11.0 0.12.0 1.0.0 0.11.1-rc.1; do
+  good_bodies "$BODIES"; seed_capture "$CAP"
+  echo '{"cli":"0.11.1","server":"'"$ok"'","build":"abc1234"}' > "$BODIES/version.json"
+  run "$SID"
+  check "13: server $ok is accepted" "0" "$RC"
+done
+
+# ---- 14. a composition item missing what playback reads refuses (X1) --------
+comp_case() { # comp_case <case name> <jq edit on the composition item> <expected message fragment>
+  good_bodies "$BODIES"; seed_capture "$CAP"; before="$(digest "$CAP")"
+  jq "$2" "$BODIES/story-composition-composition_01.json" > "$work/k" && mv "$work/k" "$BODIES/story-composition-composition_01.json"
+  run "$SID"
+  refused "14 ($1)" "$before"
+  check "14 ($1): says why" "1" "$(grep -c "$3" "$OUT" | awk '{print ($1>0)?1:0}')"
+}
+comp_case "no segments" 'del(.segments)' 'composition composition_01.*segments'
+comp_case "segments not a list" '.segments = {}' 'composition composition_01.*segments'
+comp_case "segment events not a list" '.segments[0].events = null' 'composition composition_01.*segments'
+for k in id kind startMs durationMs; do
+  comp_case "event without $k" "del(.segments[1].events[0].$k)" "composition composition_01.*id, kind, startMs and durationMs"
+done
+comp_case "event without timing" 'del(.segments[1].events[1].timing)' 'composition composition_01.*timing'
+
+# ---- 15. an empty compositions list is kept and reported, not refused --------
+good_bodies "$BODIES"; seed_capture "$CAP"
+echo '{"version":"'"$V"'","compositions":[]}' > "$BODIES/story-compositions.json"
+run "$SID"
+check "15: exits 0" "0" "$RC"
+check "15: composition-items.json is an empty list" "[]" "$(jq -c '.' "$CAP/composition-items.json")"
+check "15: summary reports the empty compositions list" "1" "$(grep -ci 'compositions 0 (empty)' "$OUT" | awk '{print ($1>0)?1:0}')"
 
 [ "$fails" -eq 0 ] && { echo "fetch-engine: all checks passed"; exit 0; }
 echo "fetch-engine: $fails check(s) failed"; exit 1

@@ -122,7 +122,7 @@ cd apps/catalog && npm run dev        # or: npm test, npm run build
 # regenerate demo data (requires the khaosd daemon on 127.0.0.1)
 apps/catalog/scripts/fetch-all.sh
 
-# capture Engine story data (K runs it, per release, with the khaos CLI signed in)
+# capture Engine story data (per release, by K or an agent: read-only calls, K 2026-12-08; khaos CLI signed in)
 bash apps/catalog/scripts/fetch-engine.sh STORY-ID [--profile NAME]
 
 # tokens

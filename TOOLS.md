@@ -129,7 +129,7 @@ scripts/fetch-kspd.sh    # KSPD captures from the khaosd API
 scripts/fetch-voices.sh  # voices and provider status
 scripts/fetch-all.sh     # both, in order
 
-scripts/fetch-engine.sh STORY-ID [--profile NAME]  # Engine /v0 captures into src/data/engine-v0/; K runs it, per release
+scripts/fetch-engine.sh STORY-ID [--profile NAME]  # Engine /v0 captures into src/data/engine-v0/; per release, by K or an agent (read-only calls; apps/catalog/AGENTS.md)
 ```
 
 The daemon port comes from `~/.khaos/runtime.json`. The khaosd scripts require

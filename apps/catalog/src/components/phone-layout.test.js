@@ -3,7 +3,7 @@ import { compile } from 'svelte/compiler'
 import { createRawSnippet } from 'svelte'
 import { describe, it, expect } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/svelte'
-import { fixtures } from '../fixtures.js'
+import { fixtures, playbackProps, timedComposition, timedCompositionDurationMs, engineSceneEvents } from '../fixtures.js'
 import FixtureView from './shell/FixtureView.svelte'
 import Toolbar from '@khaos-machine/khaotik-ui/components/svelte/Toolbar.svelte'
 
@@ -29,6 +29,17 @@ const example = (id) => {
   return { component: fixture.component, props: fixture.examples[0].props }
 }
 
+// StoryPlayback's khaosd snapshot examples are hidden (frame §2c, §6), so its phone sheets take
+// the snapshot's props directly. They reach no StoryPlayer: no snippets come with them.
+const playback = () => ({ component: fixtures.find((f) => f.id === 'story-playback').component, props: playbackProps })
+
+// StoryPlayer's phone cases run on the timed D62 composition (fixtures.js): the captured
+// composition is untimed, and shows its nothing-to-play line instead of a player.
+const timedPlayer = (segments = timedComposition.segments) => ({
+  component: fixtures.find((f) => f.id === 'story-player').component,
+  props: { segments, characters: timedComposition.characters, sceneEvents: engineSceneEvents, durationMs: timedCompositionDurationMs, currentTime: 0, playing: false, scale: 10 },
+})
+
 describe('ScreenplayEditor at phone width', () => {
   it('Scenes shows the outline, and choosing one goes back to the script', async () => {
     const { component, props } = example('screenplay-editor')
@@ -44,7 +55,7 @@ describe('ScreenplayEditor at phone width', () => {
 
 describe('StoryPlayback at phone width', () => {
   it('opens the scene list as a sheet, and choosing a scene closes it', async () => {
-    const { component, props } = example('story-playback')
+    const { component, props } = playback()
     const { container } = render(component, { props })
     const main = container.querySelector('.ui-story-playback')
     expect(main.dataset.sheet).toBeUndefined()
@@ -55,14 +66,14 @@ describe('StoryPlayback at phone width', () => {
   })
 
   it('says nothing under a scene with no readings to choose from', () => {
-    const { component, props } = example('story-playback')
+    const { component, props } = playback()
     const { container } = render(component, { props: { ...props, segments: [{ kind: 'scene', sceneId: 's1', label: 'INT. ROOM - DAY', reads: [] }, { kind: 'scene', sceneId: 's2', label: 'EXT. ROOF - NIGHT', audio: {} }] } })
     const rows = [...container.querySelectorAll('.ui-story-playback__scene-label')]
     expect(rows.map((r) => r.querySelector('small')?.textContent ?? '')).toEqual(['', 'Read ready'])
   })
 
   it('its sheets close with their own Close', async () => {
-    const { component, props } = example('story-playback')
+    const { component, props } = playback()
     const { container } = render(component, { props })
     await fireEvent.click(screen.getByRole('button', { name: 'Scenes', hidden: true }))
     await fireEvent.click(screen.getByRole('button', { name: 'Close scenes', hidden: true }))
@@ -75,10 +86,12 @@ describe('StoryPlayer at phone width', () => {
     const seeks = []
     let starts = 0
     let ends = 0
-    const { component, props } = example('story-player')
+    const { component, props } = timedPlayer()
     render(component, { props: { ...props, currentTime: 0, onSeek: (s) => seeks.push(s), onScrubStart: () => starts++, onScrubEnd: () => ends++ } })
     const bar = screen.getByRole('slider', { name: 'Position', hidden: true })
     const total = Number(bar.getAttribute('aria-valuemax'))
+    // Positive control: at a total of 0 every seek below would be 0 and still match.
+    expect(total).toBeGreaterThan(0)
     bar.getBoundingClientRect = () => ({ left: 0, width: 200, top: 0, height: 20, right: 200, bottom: 20, x: 0, y: 0, toJSON() {} })
     await fireEvent.pointerDown(bar, { button: 0, pointerId: 1, clientX: 50 })
     await fireEvent.pointerMove(bar, { pointerId: 1, clientX: 100 })
@@ -88,8 +101,14 @@ describe('StoryPlayer at phone width', () => {
   })
 
   it('opens upward into named scenes from one toggle', async () => {
-    const { component, props } = example('story-player')
-    const { container } = render(component, { props: { segments: props.segments.slice(0, 3) } })
+    const three = timedComposition.segments.filter((s) => s.kind === 'scene').slice(0, 3)
+    // Positive control: each scene has a positive extent and a non-empty label.
+    for (const scene of three) {
+      expect(scene.events.reduce((sum, e) => sum + e.durationMs, 0)).toBeGreaterThan(0)
+      expect(scene.heading).not.toBe('')
+    }
+    const { component, props } = timedPlayer(three)
+    const { container } = render(component, { props: { segments: props.segments, characters: props.characters, sceneEvents: props.sceneEvents } })
     const toggle = screen.getByRole('button', { name: 'Show timeline', hidden: true })
     expect(container.querySelector('.player__mini-scene').textContent).toBe('')
     await fireEvent.click(toggle)
@@ -341,7 +360,7 @@ describe('One toolbar row at phone width', () => {
   })
 
   it('StoryPlayback opens a sheet from the host, and draws no stage icons when told', () => {
-    const { component, props } = example('story-playback')
+    const { component, props } = playback()
     const { container } = render(component, { props: { ...props, sheet: 'scenes', sheetButtons: false } })
     expect(container.querySelector('.ui-story-playback').dataset.sheet).toBe('scenes')
     expect(container.querySelector('.ui-story-playback__phone-bar')).toBeNull()

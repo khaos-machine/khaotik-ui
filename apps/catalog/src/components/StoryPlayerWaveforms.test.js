@@ -6,8 +6,9 @@ import * as waveform from '@khaos-machine/khaotik-ui/components/svelte/lib/wavef
 import StoryPlayer from '@khaos-machine/khaotik-ui/components/svelte/StoryPlayer.svelte'
 
 const segments = [
-  { kind: 'scene', sceneId: 'first', label: 'First scene', startMs: 0, durationMs: 3000, events: [] },
-  { kind: 'scene', sceneId: 'second', label: 'Second scene', startMs: 3000, durationMs: 4000, events: [] },
+  // Khaos Engine's composition shape: each scene starts at its first event's absolute startMs.
+  { kind: 'scene', sceneId: 'first', index: 0, heading: 'First scene', durationMs: 3000, events: [{ id: 'a', kind: 'action', startMs: 0, durationMs: 3000 }] },
+  { kind: 'scene', sceneId: 'second', index: 1, heading: 'Second scene', durationMs: 4000, events: [{ id: 'b', kind: 'action', startMs: 3000, durationMs: 4000 }] },
 ]
 const peaks = { version: 2, channels: 1, sample_rate: 100, samples_per_pixel: 100, bits: 8, length: 4, data: [-10, 10, -20, 20, -40, 40, -60, 60] }
 afterEach(() => vi.restoreAllMocks())

@@ -90,49 +90,87 @@ declare const StoryPlayer: import("svelte").Component<{
      */
     audioEmphasis?: boolean;
     /**
-     * khaosd's enriched composition segments, verbatim, on the **0.11.0 wire**: `{ kind, sceneId?, sectionId?, level?, label, startMs, durationMs, events: [{ elementType, elementId, durationMs?, text?, … }] }`. Times are integer MILLISECONDS on the way in and seconds on the way out. `durationMs` and `startMs` are asserted for PRESENCE — a row missing either is reported to the operator, never sized zero.
+     * Khaos Engine's composition item's `segments`, verbatim (`GET /v0/stories/{id}/compositions/{id}`, Engine 0.11.2). Times are integer MILLISECONDS on the way in and seconds on the way out. A scene's `durationMs` is asserted for PRESENCE: a scene missing it is reported, never sized zero. None given, nothing is drawn and the host shows its own empty state.
      */
     segments?: readonly {
         /**
-         * `section` rows are STRUCTURE — an act or a sequence — and are partitioned out of the track into the band above the ruler. They are not scenes and they are not lanes.
+         * `section` rows are STRUCTURE — an act or a sequence — drawn on the band above the ruler. They are not scenes and they are not lanes.
          */
-        kind?: "scene" | "section";
+        kind: "scene" | "section";
+        /**
+         * A scene's id.
+         */
         sceneId?: string;
         /**
-         * Present on `kind: 'section'` rows; the id `onSelectSection` reports.
+         * A scene's place in the story; with an empty heading it is named "Scene {index + 1}". Null, with a null heading, for a scene the story no longer holds.
+         */
+        index?: number | null;
+        /**
+         * A scene's heading.
+         */
+        heading?: string | null;
+        /**
+         * A scene's length, Engine's sum of its own events. **Required on a scene**: an absent key is reported on the unreadable channel, never inferred. A section has none.
+         */
+        durationMs?: number | null;
+        /**
+         * A section's id; the id `onSelectSection` reports.
          */
         sectionId?: string;
         /**
-         * Section depth — 1 is an act, deeper is a sequence. One band row per level.
+         * A section's depth, as the section document holds it: 1 is an act, deeper is a sequence. Read as a number; null or non-numeric is 1.
          */
-        level?: number;
-        label?: string;
+        level?: number | string | null;
         /**
-         * Integer milliseconds. **Required.** Position has no second source since the cursor accumulator was deleted, so an absent `startMs` is reported rather than guessed.
+         * A section's title. Empty or null draws no text, and the band is named "Section at {start}".
          */
-        startMs?: number;
-        /**
-         * Integer milliseconds, or `null` for *not measured*. **Required by RFC 0069 §3.1.1** — an absent key is reported on the unreadable channel and never inferred from the plausibility of a value. `0` is a real measurement below the model's resolution and is NOT the same fact as `null`.
-         */
-        durationMs?: number | null;
-        events?: readonly {
-            elementType: string;
-            elementId?: string;
+        title?: string | null;
+        events: readonly {
             /**
-             * Integer milliseconds into its segment. A scene read's lines carry it (KSPD RFC 0085 amendment 3), so they sit where the joiner placed them, pauses kept. Without it an event follows the one before.
+             * The story graph's event id, shared with the Scene item's event.
              */
-            startMs?: number;
+            id: string;
             /**
-             * Integer milliseconds. Absent on every event of every composition the daemon serves today, which is why its absence is NOT reported as unreadable — it would fire the loud channel on healthy data. An event with no `durationMs` keeps its place in the order and draws as an unmeasured marker.
+             * `dialogue`, `action`, `transition`, `synopsis`…
              */
-            durationMs?: number;
-            text?: string;
-            characterName?: string;
-            parenthetical?: string;
-            audioUrl?: string;
-            hasAudio?: boolean;
+            kind: string;
+            /**
+             * Integer milliseconds from the composition's start.
+             */
+            startMs: number;
+            /**
+             * Integer milliseconds. `0` is a measurement shorter than the timeline can express, never "unknown".
+             */
+            durationMs: number;
+            /**
+             * `estimated` shows "· estimated" beside the beat's time and in its bar's title.
+             */
+            timing?: "estimated" | "set";
+            /**
+             * Dialogue only; named through `characters`.
+             */
+            characterId?: string;
         }[];
-    }[];
+    }[] | null;
+    /**
+     * The composition item's `characters` (`GET /v0/stories/{id}/compositions/{id}`, Engine 0.11.2), character id → name. A dialogue beat names its speaker from it; an id it lacks, or a name `""`, shows no speaker.
+     */
+    characters?: Readonly<Record<string, string>> | null;
+    /**
+     * The Scene items' events (`GET /v0/stories/{id}/scenes/{id}`, Engine 0.11.2), verbatim, which carry each beat's words under the same event id. May be partial (filled scene by scene): a beat not found shows no text.
+     */
+    sceneEvents?: readonly {
+        id: string;
+        kind?: string;
+        text?: string;
+        characterId?: string;
+        characterName?: string;
+        parenthetical?: string;
+    }[] | null;
+    /**
+     * The composition's length, the list row's `durationMs` (`GET /v0/stories/{id}/compositions`, Engine 0.11.2, the row whose `id` is the item's). Printed as the total, and as the last section's end. None given, neither prints: it is never derived.
+     */
+    durationMs?: number | null;
     /**
      * Playhead position in seconds. Controlled — the host owns the clock; this component never advances it.
      */
@@ -154,7 +192,7 @@ declare const StoryPlayer: import("svelte").Component<{
      */
     selectedSectionId?: string;
     /**
-     * Which typed lanes to draw, in order (#22) — `scenes`, `action`, `dialogue`, `transition`, `audio`. The ruler is always drawn. **Sections are not among them** — they are structure over the ruler, and they never reach this list. The lanes are **derived from `segments`**, not supplied: every one is already recoverable from the composition khaosd returns, so a lane prop carrying its own segment lists would be a second source for the same truth. This chooses and orders; it does not carry data. A lane with no content is omitted, and an element kind the engine adds later appears on its own lane rather than vanishing. **Values must be distinct** — this list is keyed on the lane name, so a duplicate throws `each_key_duplicate` and the timeline does not render. The same rule a `<select>` has always had. The one wrinkle its siblings do not have: empty lanes are dropped (`lib/timeline.js`), so a repeated lane only collides when it actually has content — which makes a duplicate render fine on one composition and abort on the next.
+     * Which typed lanes to draw, in order (#22) — `scenes`, `action`, `dialogue`, `transition`, `audio`. The ruler is always drawn. **Sections are not among them** — they are structure over the ruler, and they never reach this list. The lanes are **derived from `segments`**, not supplied: every one is already recoverable from the composition's beats, so a lane prop carrying its own segment lists would be a second source for the same truth. This chooses and orders; it does not carry data. A lane with no content is omitted, and an element kind the engine adds later appears on its own lane rather than vanishing. **Values must be distinct** — this list is keyed on the lane name, so a duplicate throws `each_key_duplicate` and the timeline does not render. The same rule a `<select>` has always had. The one wrinkle its siblings do not have: empty lanes are dropped (`lib/timeline.js`), so a repeated lane only collides when it actually has content — which makes a duplicate render fine on one composition and abort on the next.
      */
     lanes?: readonly ("scenes" | "action" | "dialogue" | "transition" | "audio")[];
     /**
@@ -313,49 +351,87 @@ type Props = {
      */
     audioEmphasis?: boolean;
     /**
-     * khaosd's enriched composition segments, verbatim, on the **0.11.0 wire**: `{ kind, sceneId?, sectionId?, level?, label, startMs, durationMs, events: [{ elementType, elementId, durationMs?, text?, … }] }`. Times are integer MILLISECONDS on the way in and seconds on the way out. `durationMs` and `startMs` are asserted for PRESENCE — a row missing either is reported to the operator, never sized zero.
+     * Khaos Engine's composition item's `segments`, verbatim (`GET /v0/stories/{id}/compositions/{id}`, Engine 0.11.2). Times are integer MILLISECONDS on the way in and seconds on the way out. A scene's `durationMs` is asserted for PRESENCE: a scene missing it is reported, never sized zero. None given, nothing is drawn and the host shows its own empty state.
      */
     segments?: readonly {
         /**
-         * `section` rows are STRUCTURE — an act or a sequence — and are partitioned out of the track into the band above the ruler. They are not scenes and they are not lanes.
+         * `section` rows are STRUCTURE — an act or a sequence — drawn on the band above the ruler. They are not scenes and they are not lanes.
          */
-        kind?: "scene" | "section";
+        kind: "scene" | "section";
+        /**
+         * A scene's id.
+         */
         sceneId?: string;
         /**
-         * Present on `kind: 'section'` rows; the id `onSelectSection` reports.
+         * A scene's place in the story; with an empty heading it is named "Scene {index + 1}". Null, with a null heading, for a scene the story no longer holds.
+         */
+        index?: number | null;
+        /**
+         * A scene's heading.
+         */
+        heading?: string | null;
+        /**
+         * A scene's length, Engine's sum of its own events. **Required on a scene**: an absent key is reported on the unreadable channel, never inferred. A section has none.
+         */
+        durationMs?: number | null;
+        /**
+         * A section's id; the id `onSelectSection` reports.
          */
         sectionId?: string;
         /**
-         * Section depth — 1 is an act, deeper is a sequence. One band row per level.
+         * A section's depth, as the section document holds it: 1 is an act, deeper is a sequence. Read as a number; null or non-numeric is 1.
          */
-        level?: number;
-        label?: string;
+        level?: number | string | null;
         /**
-         * Integer milliseconds. **Required.** Position has no second source since the cursor accumulator was deleted, so an absent `startMs` is reported rather than guessed.
+         * A section's title. Empty or null draws no text, and the band is named "Section at {start}".
          */
-        startMs?: number;
-        /**
-         * Integer milliseconds, or `null` for *not measured*. **Required by RFC 0069 §3.1.1** — an absent key is reported on the unreadable channel and never inferred from the plausibility of a value. `0` is a real measurement below the model's resolution and is NOT the same fact as `null`.
-         */
-        durationMs?: number | null;
-        events?: readonly {
-            elementType: string;
-            elementId?: string;
+        title?: string | null;
+        events: readonly {
             /**
-             * Integer milliseconds into its segment. A scene read's lines carry it (KSPD RFC 0085 amendment 3), so they sit where the joiner placed them, pauses kept. Without it an event follows the one before.
+             * The story graph's event id, shared with the Scene item's event.
              */
-            startMs?: number;
+            id: string;
             /**
-             * Integer milliseconds. Absent on every event of every composition the daemon serves today, which is why its absence is NOT reported as unreadable — it would fire the loud channel on healthy data. An event with no `durationMs` keeps its place in the order and draws as an unmeasured marker.
+             * `dialogue`, `action`, `transition`, `synopsis`…
              */
-            durationMs?: number;
-            text?: string;
-            characterName?: string;
-            parenthetical?: string;
-            audioUrl?: string;
-            hasAudio?: boolean;
+            kind: string;
+            /**
+             * Integer milliseconds from the composition's start.
+             */
+            startMs: number;
+            /**
+             * Integer milliseconds. `0` is a measurement shorter than the timeline can express, never "unknown".
+             */
+            durationMs: number;
+            /**
+             * `estimated` shows "· estimated" beside the beat's time and in its bar's title.
+             */
+            timing?: "estimated" | "set";
+            /**
+             * Dialogue only; named through `characters`.
+             */
+            characterId?: string;
         }[];
-    }[];
+    }[] | null;
+    /**
+     * The composition item's `characters` (`GET /v0/stories/{id}/compositions/{id}`, Engine 0.11.2), character id → name. A dialogue beat names its speaker from it; an id it lacks, or a name `""`, shows no speaker.
+     */
+    characters?: Readonly<Record<string, string>> | null;
+    /**
+     * The Scene items' events (`GET /v0/stories/{id}/scenes/{id}`, Engine 0.11.2), verbatim, which carry each beat's words under the same event id. May be partial (filled scene by scene): a beat not found shows no text.
+     */
+    sceneEvents?: readonly {
+        id: string;
+        kind?: string;
+        text?: string;
+        characterId?: string;
+        characterName?: string;
+        parenthetical?: string;
+    }[] | null;
+    /**
+     * The composition's length, the list row's `durationMs` (`GET /v0/stories/{id}/compositions`, Engine 0.11.2, the row whose `id` is the item's). Printed as the total, and as the last section's end. None given, neither prints: it is never derived.
+     */
+    durationMs?: number | null;
     /**
      * Playhead position in seconds. Controlled — the host owns the clock; this component never advances it.
      */
@@ -377,7 +453,7 @@ type Props = {
      */
     selectedSectionId?: string;
     /**
-     * Which typed lanes to draw, in order (#22) — `scenes`, `action`, `dialogue`, `transition`, `audio`. The ruler is always drawn. **Sections are not among them** — they are structure over the ruler, and they never reach this list. The lanes are **derived from `segments`**, not supplied: every one is already recoverable from the composition khaosd returns, so a lane prop carrying its own segment lists would be a second source for the same truth. This chooses and orders; it does not carry data. A lane with no content is omitted, and an element kind the engine adds later appears on its own lane rather than vanishing. **Values must be distinct** — this list is keyed on the lane name, so a duplicate throws `each_key_duplicate` and the timeline does not render. The same rule a `<select>` has always had. The one wrinkle its siblings do not have: empty lanes are dropped (`lib/timeline.js`), so a repeated lane only collides when it actually has content — which makes a duplicate render fine on one composition and abort on the next.
+     * Which typed lanes to draw, in order (#22) — `scenes`, `action`, `dialogue`, `transition`, `audio`. The ruler is always drawn. **Sections are not among them** — they are structure over the ruler, and they never reach this list. The lanes are **derived from `segments`**, not supplied: every one is already recoverable from the composition's beats, so a lane prop carrying its own segment lists would be a second source for the same truth. This chooses and orders; it does not carry data. A lane with no content is omitted, and an element kind the engine adds later appears on its own lane rather than vanishing. **Values must be distinct** — this list is keyed on the lane name, so a duplicate throws `each_key_duplicate` and the timeline does not render. The same rule a `<select>` has always had. The one wrinkle its siblings do not have: empty lanes are dropped (`lib/timeline.js`), so a repeated lane only collides when it actually has content — which makes a duplicate render fine on one composition and abort on the next.
      */
     lanes?: readonly ("scenes" | "action" | "dialogue" | "transition" | "audio")[];
     /**
