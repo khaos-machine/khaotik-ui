@@ -20,7 +20,7 @@ describe('StoryOverviewStrip', () => {
   // Operator, 2026-11-10: "Figures lead, step beside" — the figures first, the next step a
   // normal-size primary action at the row's end.
   it('leads with the figures and puts the next step last, as the primary action', () => {
-    render(StoryOverviewStrip, { props: { coverage: { verdict: 'consider' }, review: 2, next: { label: 'Find relationships' } } })
+    render(StoryOverviewStrip, { props: { coverage: { verdict: 'consider' }, review: 2, next: { label: 'Find relationships' }, oncoverage: () => {}, onreview: () => {} } })
     const buttons = screen.getAllByRole('button')
     expect(buttons[0]).toHaveAccessibleName('Coverage: Consider')
     const last = buttons.at(-1)
@@ -29,7 +29,7 @@ describe('StoryOverviewStrip', () => {
   })
 
   it('offers Set budget… when the story has none', () => {
-    const { container } = render(StoryOverviewStrip, { props: { budget: { kind: 'none' } } })
+    const { container } = render(StoryOverviewStrip, { props: { budget: { kind: 'none' }, onbudget: () => {} } })
     expect(screen.getByRole('button', { name: 'Budget: No budget set' })).toBeTruthy()
     expect(container.textContent).toContain('No budget set')
     expect(container.textContent).toContain('Set budget…')
@@ -42,10 +42,12 @@ describe('StoryOverviewStrip', () => {
   })
 
   it('says coverage is not made yet, and draws no budget, review or next step without them', () => {
-    render(StoryOverviewStrip, { props: {} })
-    expect(screen.getByRole('button', { name: 'Coverage: Not made' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /^Budget/ })).toBeNull()
-    expect(screen.getAllByRole('button')).toHaveLength(1)
+    // No handlers either, so the one figure is a group and the strip holds no control (#99).
+    const { container } = render(StoryOverviewStrip, { props: {} })
+    expect(screen.getByRole('group', { name: 'Coverage: Not made' })).toBeTruthy()
+    expect(screen.queryByRole('group', { name: /^Budget/ })).toBeNull()
+    expect(container.querySelectorAll('.ui-strip__figure')).toHaveLength(1)
+    expect(screen.queryAllByRole('button')).toHaveLength(0)
   })
 
   it('draws no review figure when nothing needs review', () => {
@@ -55,11 +57,50 @@ describe('StoryOverviewStrip', () => {
   })
 
   it('draws the review figure with its count, in the warning tone, from 1', () => {
-    const { container } = render(StoryOverviewStrip, { props: { review: 1 } })
+    const { container } = render(StoryOverviewStrip, { props: { review: 1, onreview: () => {} } })
     const figure = screen.getByRole('button', { name: 'Needs review: 1' })
     expect(figure.textContent).toContain('1')
     expect(figure.classList.contains('ui-strip__figure--none')).toBe(false)
     expect(figure.querySelector('.metric')?.getAttribute('data-tone')).toBe('warning')
     expect(container.textContent).toContain('Needs review')
+  })
+})
+
+// #99: a figure with a handler is the button it always was: named, in the tab order, and it calls
+// its handler. Guards the other side of the no-handler rule below.
+describe('StoryOverviewStrip: a figure with a handler', () => {
+  it.each([
+    ['Coverage: Consider', 'oncoverage'],
+    ['Budget: $3.20 of $10.00', 'onbudget'],
+    ['Needs review: 7', 'onreview'],
+  ])('draws %s as a button that calls %s', async (name, handler) => {
+    const open = vi.fn()
+    render(StoryOverviewStrip, { props: { coverage: { verdict: 'consider' }, budget: loaded, review: 7, [handler]: open } })
+    const button = screen.getByRole('button', { name })
+    expect(button.getAttribute('type')).toBe('button')
+    expect(button.tabIndex).toBe(0)
+    expect(screen.queryByRole('group', { name })).toBeNull()
+    expect(button.querySelector(':scope > span')?.getAttribute('aria-hidden')).toBe('true')
+    await fireEvent.click(button)
+    expect(open).toHaveBeenCalledTimes(1)
+  })
+})
+
+// #99: a figure with no handler opens nothing, so it is not a control. It draws as a group with the
+// same name, out of the tab order (khaos-alpine#18: Coverage while the analysis read is pending).
+describe('StoryOverviewStrip: a figure with no handler', () => {
+  it.each([
+    ['Coverage: Consider', 'oncoverage'],
+    ['Budget: $3.20 of $10.00', 'onbudget'],
+    ['Needs review: 7', 'onreview'],
+  ])('draws %s as a group, not a button, and out of the tab order, without %s', (name, handler) => {
+    const handlers = { oncoverage: () => {}, onbudget: () => {}, onreview: () => {} }
+    delete handlers[handler]
+    render(StoryOverviewStrip, { props: { coverage: { verdict: 'consider' }, budget: loaded, review: 7, ...handlers } })
+    expect(screen.queryByRole('button', { name })).toBeNull()
+    const group = screen.getByRole('group', { name })
+    expect(group.tabIndex).toBe(-1)
+    expect(group.querySelector('button, [tabindex]:not([tabindex="-1"])')).toBeNull()
+    expect(group.querySelector(':scope > span')?.getAttribute('aria-hidden')).toBe('true')
   })
 })

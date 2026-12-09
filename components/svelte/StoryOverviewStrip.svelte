@@ -3,8 +3,9 @@
   // the budget's spend and, only while something needs it, what needs review. The next step, when
   // there is one, is the primary action at the row's end (operator, 2026-11-10: "Figures lead,
   // step beside"). Figures, no
-  // sentences, no card chrome: one compact row split by hairlines, each figure a button named
-  // for what it opens (D52).
+  // sentences, no card chrome: one compact row split by hairlines. A figure with a handler is a
+  // button named for what it opens (D52). A figure with none opens nothing, so it is no control:
+  // a group with the same name, out of the tab order (#99).
   import Button from './Button.svelte'
   import MetricCard from './MetricCard.svelte'
   import { budgetSpent, budgetText } from './lib/budget.js'
@@ -42,9 +43,20 @@
 </script>
 
 {#snippet figure(/** @type {string} */ name, /** @type {(() => void) | undefined} */ open, /** @type {boolean} */ none, /** @type {import('svelte').ComponentProps<typeof MetricCard>} */ metric)}
-  <button type="button" class="ui-strip__figure" class:ui-strip__figure--none={none} aria-label={name} onclick={() => open?.()}>
+  <!-- A button only when it can act (#99), as SelectableRow (#193) and MeasureTable do. Without a
+       handler it is a `role="group"`, because a generic div's `aria-label` is ignored (#156), and a
+       group keeps the figure's name. Either way the MetricCard inside stays `aria-hidden` (D52). -->
+  <svelte:element
+    this={open ? 'button' : 'div'}
+    type={open ? 'button' : undefined}
+    role={open ? undefined : 'group'}
+    class="ui-strip__figure"
+    class:ui-strip__figure--none={none}
+    aria-label={name}
+    {...open ? { onclick: () => open() } : {}}
+  >
     <span aria-hidden="true"><MetricCard stacked {...metric} /></span>
-  </button>
+  </svelte:element>
 {/snippet}
 
 <div class="ui-strip__host"><div class="ui-strip" data-ui-id="overview.strip">
@@ -97,7 +109,8 @@
     display: flex;
     min-width: 0;
   }
-  /* Plain figures, split by a hairline. Hover and focus mark the one you are on. */
+  /* Plain figures, split by a hairline. Hover, focus and the pointer mark a figure you can press;
+     a figure with no handler is a group and takes none of them (#99). */
   .ui-strip__figure {
     display: flex;
     align-items: center;
@@ -109,16 +122,18 @@
     color: inherit;
     font: inherit;
     text-align: left;
+  }
+  button.ui-strip__figure {
     cursor: pointer;
   }
   .ui-strip__figure + .ui-strip__figure {
     border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
     box-shadow: inset var(--size-stroke-hairline) 0 0 var(--border-default);
   }
-  .ui-strip__figure:hover {
+  button.ui-strip__figure:hover {
     background: color-mix(in oklab, var(--text-primary) 6%, transparent);
   }
-  .ui-strip__figure:focus-visible {
+  button.ui-strip__figure:focus-visible {
     outline: var(--size-stroke-focus) solid var(--border-focus);
   }
   .ui-strip__figure > span {
@@ -132,7 +147,8 @@
     font-weight: 400;
   }
   /* Phone width: the figures share one row, each a 44pt target, and the next step takes the full
-     width under them. */
+     width under them. A group is no target, but keeps the same height so the row does not change
+     shape with which handlers a host passes (#99). */
   @container (max-width: 599px) {
     .ui-strip {
       flex-direction: column;

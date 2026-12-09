@@ -81,11 +81,10 @@ drifting out of date silently (issue #21).
 
 Two things to expect when you first turn it on:
 
-- **A prop with no default is required.** `onSelect`, `oninput`, `onSeek` and
-  the rest are declared without defaults in the components, so `<FilterField />`
-  now errors with *"Property 'oninput' is missing"*. That is the intended
-  reading — a filter with no `oninput` renders and does nothing — but it will
-  surface at adoption, not gradually.
+- **Handlers are optional, so the types will not catch a missing one.** Every
+  `on…` prop is declared optional (`oninput?:` in `FilterField.svelte.d.ts`), so
+  `<FilterField />` type-checks. What a component draws without its handler is
+  in "Callbacks are optional, and calling them is optional-chained", below.
 - **Object-shaped props are `any[]` / `any`.** The sources are JavaScript, so
   the inferred types are as specific as the defaults allow: `paginate?: boolean`
   and `selectedId?: string` are real, `scenes?: any[]` is not. Narrowing those
@@ -376,11 +375,20 @@ Both pass the row's id, never the row: the host looks the record up. An empty
 ### Callbacks are optional, and calling them is optional-chained
 
 Every handler is invoked as `onSelect?.(…)`, `onEditField?.(…)`,
-`onsave?.(…)`. A component rendered with no handler renders fine and does
-nothing — it will not throw. Convenient in a catalog fixture; a silent trap in an
-app.
-If a row highlights on hover but nothing happens on click, check that you
-passed the handler at all before you go looking for a bug.
+`onsave?.(…)`, so a component rendered with no handler will not throw. What it
+draws depends on whether the handler is what makes something a control:
+
+- **Where it is, no handler draws no control.** A `SelectableRow` with no
+  `onclick` is a `div`, not a `button`
+  ([khaos-studio/khaotik-ui#193](https://github.com/khaos-studio/khaotik-ui/issues/193)).
+  A `MeasureTable` with no `onSelect` has no interactive rows. A
+  `StoryOverviewStrip` figure with no `oncoverage`, `onbudget` or `onreview` is a
+  `role="group"` with the same name, out of the tab order (#99).
+- **Elsewhere the control is drawn and does nothing.** A `FilterField` with no
+  `oninput` still takes typing, and nothing hears it. Convenient in a catalog
+  fixture; a silent trap in an app. If a control responds on hover but nothing
+  happens on click, check that you passed the handler at all before you go
+  looking for a bug.
 
 ### Editable fields report the value
 

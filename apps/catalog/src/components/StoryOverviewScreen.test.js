@@ -25,7 +25,9 @@ afterEach(() => vi.restoreAllMocks())
 describe('StoryOverviewScreen', () => {
   it('draws the strip over the outline and the document, with no side pane until something is selected', () => {
     render(StoryOverviewScreen, { props: { ...reads, strip } })
-    expect(screen.getByRole('button', { name: 'Coverage: Consider' })).toBeVisible()
+    // The strip as passed has no oncoverage, so its Coverage figure is a group, not a button (#99).
+    expect(screen.getByRole('group', { name: 'Coverage: Consider' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Coverage: Consider' })).toBeNull()
     expect(screen.getByRole('group', { name: 'Overview' })).toBeVisible()
     expect(screen.getByRole('region', { name: 'Premise' })).toBeVisible()
     expect(screen.queryByText('Select a turning point, a character, a journey or a relationship to see more here.')).toBeNull()
@@ -106,7 +108,10 @@ describe('StoryOverviewScreen', () => {
   })
 
   it('draws no strip when the host passes none', () => {
-    render(StoryOverviewScreen, { props: reads })
+    const { container } = render(StoryOverviewScreen, { props: reads })
+    // A figure is a button or a group by whether it has a handler (#99): rule out both, and the strip.
     expect(screen.queryByRole('button', { name: /^Coverage:/ })).toBeNull()
+    expect(screen.queryByRole('group', { name: /^Coverage:/ })).toBeNull()
+    expect(container.querySelector('[data-ui-id="overview.strip"]')).toBeNull()
   })
 })
