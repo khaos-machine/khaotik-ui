@@ -133,6 +133,7 @@ export function buildTimeline(segments = [], { characters = null, sceneEvents = 
 
   const built = []
   const sections = []
+  /** @type {{ index: number, key: string, kind: any, label: string, sceneId: any, sectionId: any }[]} */
   const unreadable = []
   rows.forEach((segment, index) => {
     if (isSection(segment)) {

@@ -18,7 +18,7 @@ declare const Player: import("svelte").Component<{
         kind: "loaded";
     };
     /**
-     * Khaos Engine's composition item's `segments`, as StoryPlayer takes them.
+     * Khaos Engine's composition item's `segments` (`GET /v0/stories/{id}/compositions/{id}`, Engine 0.11.2), as StoryPlayer takes them.
      */
     segments?: readonly any[];
     /**
@@ -40,11 +40,11 @@ declare const Player: import("svelte").Component<{
         }[];
     };
     /**
-     * The composition item's `characters`, id → name; passed to the timeline.
+     * The composition item's `characters` (`GET /v0/stories/{id}/compositions/{id}`, Engine 0.11.2), id → name; passed to the timeline.
      */
     characters?: Readonly<Record<string, string>> | null;
     /**
-     * The Scene items' events, by event id; passed to the timeline. May be partial.
+     * The Scene items' events (`GET /v0/stories/{id}/scenes/{id}`, Engine 0.11.2), by event id; passed to the timeline. May be partial.
      */
     sceneEvents?: readonly {
         id: string;
@@ -52,7 +52,7 @@ declare const Player: import("svelte").Component<{
         parenthetical?: string;
     }[] | null;
     /**
-     * The composition list row's `durationMs`: printed as the total, and passed to the timeline. None given, only the elapsed time prints.
+     * The composition list row's `durationMs` (`GET /v0/stories/{id}/compositions`, Engine 0.11.2): printed as the total, and passed to the timeline. None given, only the elapsed time prints.
      */
     durationMs?: number | null;
     /**
@@ -208,7 +208,7 @@ type Props = {
         kind: "loaded";
     };
     /**
-     * Khaos Engine's composition item's `segments`, as StoryPlayer takes them.
+     * Khaos Engine's composition item's `segments` (`GET /v0/stories/{id}/compositions/{id}`, Engine 0.11.2), as StoryPlayer takes them.
      */
     segments?: readonly any[];
     /**
@@ -230,11 +230,11 @@ type Props = {
         }[];
     };
     /**
-     * The composition item's `characters`, id → name; passed to the timeline.
+     * The composition item's `characters` (`GET /v0/stories/{id}/compositions/{id}`, Engine 0.11.2), id → name; passed to the timeline.
      */
     characters?: Readonly<Record<string, string>> | null;
     /**
-     * The Scene items' events, by event id; passed to the timeline. May be partial.
+     * The Scene items' events (`GET /v0/stories/{id}/scenes/{id}`, Engine 0.11.2), by event id; passed to the timeline. May be partial.
      */
     sceneEvents?: readonly {
         id: string;
@@ -242,7 +242,7 @@ type Props = {
         parenthetical?: string;
     }[] | null;
     /**
-     * The composition list row's `durationMs`: printed as the total, and passed to the timeline. None given, only the elapsed time prints.
+     * The composition list row's `durationMs` (`GET /v0/stories/{id}/compositions`, Engine 0.11.2): printed as the total, and passed to the timeline. None given, only the elapsed time prints.
      */
     durationMs?: number | null;
     /**

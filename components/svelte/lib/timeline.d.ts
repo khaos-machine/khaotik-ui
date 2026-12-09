@@ -36,7 +36,14 @@ export function buildTimeline(segments?: readonly any[], { characters, sceneEven
     total: any;
     segments: any[];
     sections: any[];
-    unreadable: any[];
+    unreadable: {
+        index: number;
+        key: string;
+        kind: any;
+        label: string;
+        sceneId: any;
+        sectionId: any;
+    }[];
 };
 /**
  * The segment playing at `time`, or null.

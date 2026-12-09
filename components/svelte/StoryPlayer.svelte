@@ -36,7 +36,8 @@
    */
 
   /**
-   * One segment of Khaos Engine's composition item. Segments carry no `startMs`: a segment
+   * One segment of Khaos Engine's composition item (`GET /v0/stories/{id}/compositions/{id}`,
+   * Engine 0.11.2). Segments carry no `startMs`: a segment
    * starts at the first event placed at or after it (frame ruling (f)).
    * @typedef {Object} CompositionSegment
    * @property {'scene'|'section'} kind `section` rows are STRUCTURE — an act or a sequence — drawn on the band above the ruler. They are not scenes and they are not lanes.
@@ -51,7 +52,7 @@
    */
 
   /**
-   * One event of a Khaos Engine Scene item (`GET /v0/stories/{id}/scenes/{id}`), as sent. Only
+   * One event of a Khaos Engine Scene item (`GET /v0/stories/{id}/scenes/{id}`, Engine 0.11.2), as sent. Only
    * `id`, `text` and `parenthetical` are read.
    * @typedef {{ id: string, kind?: string, text?: string, characterId?: string, characterName?: string, parenthetical?: string }} SceneItemEvent
    */
@@ -84,10 +85,10 @@
    * @property {(id: string) => void} [onTogglePane] A pane toggle was pressed, with its id.
    * @property {Record<string, {state: 'loading'|'ready'|'failed', peaks?: {version: number, channels: number, sample_rate: number, samples_per_pixel: number, bits: number, length: number, data: number[]}, message?: string}>} [waveforms] Saved read waveforms keyed by scene id. Each recording starts at zero locally; its scene supplies its position on the story timeline. Pending and failed media keep a seekable read block.
    * @property {boolean} [audioEmphasis] Emphasize the recording track with neutral event bars and a brand playhead. Default false preserves the composition view.
-   * @property {readonly CompositionSegment[] | null} [segments] Khaos Engine's composition item's `segments`, verbatim (`GET /v0/stories/{id}/compositions/{id}`). Times are integer MILLISECONDS on the way in and seconds on the way out. A scene's `durationMs` is asserted for PRESENCE: a scene missing it is reported, never sized zero. None given, nothing is drawn and the host shows its own empty state.
-   * @property {Readonly<Record<string, string>> | null} [characters] The composition item's `characters`, character id → name. A dialogue beat names its speaker from it; an id it lacks, or a name `""`, shows no speaker.
-   * @property {readonly SceneItemEvent[] | null} [sceneEvents] The Scene items' events, verbatim, which carry each beat's words under the same event id. May be partial (filled scene by scene): a beat not found shows no text.
-   * @property {number | null} [durationMs] The composition's length, the list row's `durationMs` (`GET /v0/stories/{id}/compositions`, the row whose `id` is the item's). Printed as the total, and as the last section's end. None given, neither prints: it is never derived.
+   * @property {readonly CompositionSegment[] | null} [segments] Khaos Engine's composition item's `segments`, verbatim (`GET /v0/stories/{id}/compositions/{id}`, Engine 0.11.2). Times are integer MILLISECONDS on the way in and seconds on the way out. A scene's `durationMs` is asserted for PRESENCE: a scene missing it is reported, never sized zero. None given, nothing is drawn and the host shows its own empty state.
+   * @property {Readonly<Record<string, string>> | null} [characters] The composition item's `characters` (`GET /v0/stories/{id}/compositions/{id}`, Engine 0.11.2), character id → name. A dialogue beat names its speaker from it; an id it lacks, or a name `""`, shows no speaker.
+   * @property {readonly SceneItemEvent[] | null} [sceneEvents] The Scene items' events (`GET /v0/stories/{id}/scenes/{id}`, Engine 0.11.2), verbatim, which carry each beat's words under the same event id. May be partial (filled scene by scene): a beat not found shows no text.
+   * @property {number | null} [durationMs] The composition's length, the list row's `durationMs` (`GET /v0/stories/{id}/compositions`, Engine 0.11.2, the row whose `id` is the item's). Printed as the total, and as the last section's end. None given, neither prints: it is never derived.
    * @property {number} [currentTime] Playhead position in seconds. Controlled — the host owns the clock; this component never advances it.
    * @property {boolean} [playing] Whether the host is playing. Drives the transport icon only; playback itself is the host's.
    * @property {number} [scale] Pixels per second, and the timeline scrolls horizontally. NOT fit-to-width: fitting a feature-length composition to a viewport puts most beats under one pixel. At the default 10, a one-second beat is 10px and still exactly proportional.

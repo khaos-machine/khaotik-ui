@@ -32,11 +32,11 @@
   /**
    * @typedef {Object} Props
    * @property {{ kind: 'loading' } | { kind: 'uncomposed' } | { kind: 'failed', message: string } | { kind: 'loaded' }} [state] The composition read.
-   * @property {readonly any[]} [segments] Khaos Engine's composition item's `segments`, as StoryPlayer takes them.
+   * @property {readonly any[]} [segments] Khaos Engine's composition item's `segments` (`GET /v0/stories/{id}/compositions/{id}`, Engine 0.11.2), as StoryPlayer takes them.
    * @property {{ segments: readonly TimelineScene[] }} [timeline] The same segments as `buildTimeline(segments, { characters, sceneEvents })` builds them (lib/timeline.js).
-   * @property {Readonly<Record<string, string>> | null} [characters] The composition item's `characters`, id → name; passed to the timeline.
-   * @property {readonly { id: string, text?: string, parenthetical?: string }[] | null} [sceneEvents] The Scene items' events, by event id; passed to the timeline. May be partial.
-   * @property {number | null} [durationMs] The composition list row's `durationMs`: printed as the total, and passed to the timeline. None given, only the elapsed time prints.
+   * @property {Readonly<Record<string, string>> | null} [characters] The composition item's `characters` (`GET /v0/stories/{id}/compositions/{id}`, Engine 0.11.2), id → name; passed to the timeline.
+   * @property {readonly { id: string, text?: string, parenthetical?: string }[] | null} [sceneEvents] The Scene items' events (`GET /v0/stories/{id}/scenes/{id}`, Engine 0.11.2), by event id; passed to the timeline. May be partial.
+   * @property {number | null} [durationMs] The composition list row's `durationMs` (`GET /v0/stories/{id}/compositions`, Engine 0.11.2): printed as the total, and passed to the timeline. None given, only the elapsed time prints.
    * @property {number} [currentSceneIndex] The playing scene's position in the timeline, or -1.
    * @property {number} [selectedSceneIndex] The inspected scene's position, or -1.
    * @property {{ elementId: string, elementType: string, characterName?: string, text?: string } | null} [focus] The beat under the playhead, as the composition holds it.

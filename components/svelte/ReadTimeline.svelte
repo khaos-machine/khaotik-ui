@@ -12,7 +12,7 @@
   /**
    * @typedef {Object} Props
    * @property {ReadState} [state] Where the read is. A loaded read with no measured length is still opening.
-   * @property {readonly any[]} [segments] The read as StoryPlayer segments, in Khaos Engine's composition shape: one scene segment `{ kind: 'scene', sceneId, heading, durationMs, events }`, each line an event `{ id, kind, startMs, durationMs }` at its own `startMs` (frame §2c, A-X2). Lines carry no words.
+   * @property {readonly any[]} [segments] The read as StoryPlayer segments, in Khaos Engine's composition shape (`GET /v0/stories/{id}/compositions/{id}`, Engine 0.11.2): one scene segment `{ kind: 'scene', sceneId, heading, durationMs, events }`, each line an event `{ id, kind, startMs, durationMs }` at its own `startMs` (frame §2c, A-X2). Lines carry no words.
    * @property {any} [peaks] The read's waveform peaks, in khaosd's shape; null when not fetched.
    * @property {string} [peaksError] khaosd's words when the peaks failed. The read still plays; this shows under the timeline.
    * @property {number} [currentTime] The playhead, in seconds.
