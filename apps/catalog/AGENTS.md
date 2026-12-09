@@ -248,22 +248,26 @@ khaos version                                          # "server unknown": run k
 bash scripts/fetch-engine.sh STORY-ID [--profile NAME]
 ```
 
-It writes 15 files: `capture.json` (the Engine version, CLI version, build,
+It writes 17 files: `capture.json` (the Engine version, CLI version, build,
 profile, `baseUrl`, story ID and capture time), `story-entry.json` (the story's
 list entry only), `story.json`, `analysis.json`, `candidates.json`,
 `review.json`, `atlas.json` (the story atlas, `khaos story atlas`), and for
-scenes, characters, locations and objects the list (`scenes.json`) and its
-items (`scene-items.json`). The items in
+scenes, characters, locations, objects and compositions the list
+(`scenes.json`) and its items (`scene-items.json`). The items in
 `scene-items.json` are the route bodies: the `analysis`, `analysisState` and
 `analysisVersion` members `story scene --json` joins in are removed.
 
 It refuses, and leaves the committed capture byte-identical, on any call that
-exits non-zero, any body with a top-level `outcome`, an unknown server version,
+exits non-zero, any body with a top-level `outcome`, an unknown server version
+or one older than Engine 0.11.0,
 a story missing from the list, a scene whose analysis read failed or was taken
 at another version, any document whose `version` differs from `story.json`'s,
-an empty scenes, characters or locations list, or an atlas whose
-`lenses.all.nodes` is empty or not a list. An empty objects, candidates
-or review list is reported in its summary, not refused.
+an empty scenes, characters or locations list, an atlas whose
+`lenses.all.nodes` is empty or not a list, or a composition whose `segments`
+is not a list of segments with an `events` list, or whose events lack `id`,
+`kind`, `startMs`, `durationMs` or `timing`. An empty objects, compositions,
+candidates or review list is reported in its summary, not refused, and so is
+an untimed composition, every `durationMs` 0.
 
 The khaosd captures stay, and `fetch-kspd.sh` keeps regenerating them, while
 anything in `src/` reads them: helpers, fixtures and editor datasets alike.
