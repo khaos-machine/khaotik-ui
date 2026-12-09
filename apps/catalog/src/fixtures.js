@@ -1115,9 +1115,10 @@ const engineMadisonSide = {
   deletable: false,
 }
 // ILLUSTRATIVE (D62, as D74 widened it): every captured character is `origin: 'parsed'` with an
-// empty `absorbed` (#125, #126, #129), so "Added in review" and "Merged in" are drawn from captured
-// records with one field replaced. Madison's item, as a person added in review; Madison's item,
-// with two captured characters' `{id, name}` merged into her; and Madison's Row, added in review.
+// empty `absorbed` (#125, #126, #129), so "Added" (#143) and "Merged in" are drawn from captured
+// records with one field replaced. Madison's item, as a character a person added, in review or by
+// hand; Madison's item, with two captured characters' `{id, name}` merged into her; and Madison's
+// Row, as a character a person added.
 const absorbedIntoMadison = ['JASON', 'DESMOND'].flatMap((name) => engineCharacterItems.filter((c) => c.name === name).map((c) => ({ id: c.id, name: c.name })))
 const personMadisonSide = { ...engineMadisonSide, character: engineMadisonItem && { ...engineMadisonItem, origin: 'person' } }
 const mergedMadisonSide = { ...engineMadisonSide, character: engineMadisonItem && { ...engineMadisonItem, absorbed: absorbedIntoMadison } }
@@ -1188,7 +1189,7 @@ const characterPanes = [
     id: 'character-table', name: 'CharacterTable', kind: 'component', section: 'screens', group: 'characters', component: CharacterTable,
     examples: [
       { label: 'Engine capture', props: { characters: engineCharacterRows, onselect: () => {} } },
-      { label: 'Madison added in review (illustrative)', props: { characters: personCharacterRows, onselect: () => {} } },
+      { label: 'Madison, added by a person (illustrative)', props: { characters: personCharacterRows, onselect: () => {} } },
       { label: 'Cast, standings and appearance, selected (illustrative)', props: {
         characters: engineCharacterRows, castings: castingData, narratorCast: 'Not set', readiness: engineCastReadiness, standings: engineCharacterStandings,
         appearance: { [engineMadisonItem?.id ?? '']: 'portrait' }, portraits: { [engineMadisonItem?.id ?? '']: madisonFigure }, selected: engineMadisonItem?.id ?? '', onselect: () => {},
@@ -1246,7 +1247,7 @@ const characterPanes = [
       // Relations and Merge, built from the kit's InspectorSection as a host builds it.
       { label: "Host's sections, after Appears with (illustrative)", props: { ...mergedMadisonSide, deletable: true },
         snippets: { sections: [{ component: InspectorSection, props: { title: 'Merge', uiId: 'catalog.host.merge', children: buttonLabel('Merge another character into MADISON.') } }] } },
-      { label: 'Added in review (illustrative)', props: { ...personMadisonSide } },
+      { label: 'Added by a person (illustrative)', props: { ...personMadisonSide } },
       { label: 'Madison with cast, mentions and headshot (illustrative)', props: { ...madisonSide } },
       { label: 'Voice not locked (illustrative)', props: { ...madisonSide, castUnlocked: { name: madisonCast?.voiceProfileName ?? 'Madison', profileId: madisonCast?.voiceProfileId ?? '' } } },
       { label: 'Narrator', props: { narrator: true, castable: castableVoices, narratorLabel: 'Not set', onCast: () => {}, onDesignVoice: () => {} } },
