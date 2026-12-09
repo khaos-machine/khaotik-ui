@@ -119,6 +119,16 @@ describe('the pane toggles', () => {
     expect(rule).toMatch(/border:\s*0/)
     expect(source).toMatch(/\.player__panes > button\[aria-pressed='true'\]\s*\{[^}]*color:\s*var\(--text-primary\)/)
   })
+  // #110, D-11: with nothing to play, the line is the row's only text and sat flush against the
+  // frame's edge at 390px. It takes the inline inset of the row's first control, a pane toggle,
+  // whose icon sits inside its padding. Read as source: jsdom resolves no stylesheets.
+  it("insets the nothing-to-play line as the row's first control insets its icon", () => {
+    const source = fs.readFileSync(path.resolve(import.meta.dirname, '../../../../components/svelte/StoryPlayer.svelte'), 'utf8')
+    const toggle = source.match(/\.player__panes > button\s*\{[^}]*padding:\s*([^;]+);/)?.[1]?.trim()
+    const inset = source.match(/\.player__empty\s*\{[^}]*padding-inline:\s*([^;]+);/)?.[1]?.trim()
+    expect(toggle).toBe('5px')
+    expect(inset).toBe(toggle)
+  })
   // operator, 2026-11-10: "scenes should be clapper icon and moved to left end of the toolbar";
   // asked which: "Transport row, left end".
   it('draws a pane marked at start at the row\'s left end, before Go to beginning', () => {

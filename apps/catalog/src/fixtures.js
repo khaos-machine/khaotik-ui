@@ -3098,6 +3098,9 @@ export const fixtures = [
     // examples are hidden: their subject is a khaosd recording (frame §2c).
     examples: [
       { label: 'Captured composition (untimed)', props: { segments: engineComposition?.segments ?? [], characters: engineComposition?.characters ?? null, sceneEvents: engineSceneEvents, durationMs: engineCompositionRow?.durationMs ?? null, currentTime: 0, playing: false, scale: 10 } },
+      // #110, D-11: nothing to play draws no playback controls; the host's pane toggles stay.
+      // The toggles are the Toolbar fixture's panes, one at the row's start, as a host passes them.
+      { label: 'Untimed, with pane toggles (illustrative toggles)', props: { segments: engineComposition?.segments ?? [], characters: engineComposition?.characters ?? null, sceneEvents: engineSceneEvents, durationMs: engineCompositionRow?.durationMs ?? null, currentTime: 0, playing: false, scale: 10, panes: [{ ...toolbarPanes[0], at: 'start' }, toolbarPanes[1]] } },
       { label: 'Empty', props: { segments: [], currentTime: 0, playing: false, scale: 10 } },
     ],
   },
