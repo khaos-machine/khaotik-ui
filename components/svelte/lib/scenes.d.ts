@@ -37,7 +37,7 @@
  * @property {string} [parenthetical]
  */
 /**
- * A scene: Khaos Engine's `GET /v0/stories/{id}/scenes/{sceneId}` item (Engine 0.11.1), as sent.
+ * A scene: Khaos Engine's `GET /v0/stories/{id}/scenes/{sceneId}` item (Engine 0.11.2), as sent.
  * @typedef {Object} SceneItem
  * @property {string} id
  * @property {number} index 0-based place in the story.
@@ -67,7 +67,7 @@
  * @property {number} takes
  */
 /**
- * One row of the `/analysis` body's `scenes` (`GET /v0/stories/{id}/analysis`, Engine 0.11.1), as sent.
+ * One row of the `/analysis` body's `scenes` (`GET /v0/stories/{id}/analysis`, Engine 0.11.2), as sent.
  * @typedef {Object} SceneAnalysisRow
  * @property {string} sceneId
  * @property {{ title?: string } | null} [analysis] Null until the scene is analysed.
@@ -187,7 +187,7 @@ export type SceneEvent = {
     parenthetical?: string;
 };
 /**
- * A scene: Khaos Engine's `GET /v0/stories/{id}/scenes/{sceneId}` item (Engine 0.11.1), as sent.
+ * A scene: Khaos Engine's `GET /v0/stories/{id}/scenes/{sceneId}` item (Engine 0.11.2), as sent.
  */
 export type SceneItem = {
     id: string;
@@ -267,7 +267,7 @@ export type SceneRow = {
     takes: number;
 };
 /**
- * One row of the `/analysis` body's `scenes` (`GET /v0/stories/{id}/analysis`, Engine 0.11.1), as sent.
+ * One row of the `/analysis` body's `scenes` (`GET /v0/stories/{id}/analysis`, Engine 0.11.2), as sent.
  */
 export type SceneAnalysisRow = {
     sceneId: string;

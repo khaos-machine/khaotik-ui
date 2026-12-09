@@ -5,7 +5,7 @@ type PlaceTable = {
 };
 declare const PlaceTable: import("svelte").Component<{
     /**
-     * Khaos Engine's location Rows (`GET /v0/stories/{id}/locations`, `locations`, Engine 0.11.1), as sent.
+     * Khaos Engine's location Rows (`GET /v0/stories/{id}/locations`, `locations`, Engine 0.11.2), as sent.
      */
     places?: readonly import("./lib/places.js").PlaceRecord[];
     /**
@@ -44,7 +44,7 @@ declare const PlaceTable: import("svelte").Component<{
 }, {}, "">;
 type Props = {
     /**
-     * Khaos Engine's location Rows (`GET /v0/stories/{id}/locations`, `locations`, Engine 0.11.1), as sent.
+     * Khaos Engine's location Rows (`GET /v0/stories/{id}/locations`, `locations`, Engine 0.11.2), as sent.
      */
     places?: readonly import("./lib/places.js").PlaceRecord[];
     /**

@@ -6,7 +6,7 @@ import { atlas, missingPaths, recorder } from '../engine-capture.js'
 import { ENGINE_OPTIONAL } from '../engine-optional.js'
 
 // Khaos Engine's `GET /v0/stories/{id}/atlas`, captured as src/data/engine-v0/atlas.json
-// (Engine 0.11.1). jsdom runs StoryAtlas, its inspector and `lib/atlas/layout.js`; it does not
+// (Engine 0.11.2). jsdom runs StoryAtlas, its inspector and `lib/atlas/layout.js`; it does not
 // run Pixi, so `pixi-atlas.js`'s reads are not recorded here (the helpers in `appearance.js` that
 // feed it are tested on captured nodes instead).
 

@@ -5,7 +5,7 @@ type SceneDetail = {
 };
 declare const SceneDetail: import("svelte").Component<{
     /**
-     * The selected scene: Khaos Engine's `GET /v0/stories/{id}/scenes/{sceneId}` item (Engine 0.11.1), as sent; null when none is selected. Its heading and events are the screenplay, and its events quote the analysis's evidence.
+     * The selected scene: Khaos Engine's `GET /v0/stories/{id}/scenes/{sceneId}` item (Engine 0.11.2), as sent; null when none is selected. Its heading and events are the screenplay, and its events quote the analysis's evidence.
      */
     scene?: import("./lib/scenes.js").SceneItem | null;
     /**
@@ -64,7 +64,7 @@ declare const SceneDetail: import("svelte").Component<{
 }, {}, "">;
 type Props = {
     /**
-     * The selected scene: Khaos Engine's `GET /v0/stories/{id}/scenes/{sceneId}` item (Engine 0.11.1), as sent; null when none is selected. Its heading and events are the screenplay, and its events quote the analysis's evidence.
+     * The selected scene: Khaos Engine's `GET /v0/stories/{id}/scenes/{sceneId}` item (Engine 0.11.2), as sent; null when none is selected. Its heading and events are the screenplay, and its events quote the analysis's evidence.
      */
     scene?: import("./lib/scenes.js").SceneItem | null;
     /**

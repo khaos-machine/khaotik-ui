@@ -5,7 +5,7 @@ type StoryAtlas = {
 };
 declare const StoryAtlas: import("svelte").Component<{
     /**
-     * Khaos Engine's atlas, `GET /v0/stories/{id}/atlas` (Engine 0.11.1); null until it has been read.
+     * Khaos Engine's atlas, `GET /v0/stories/{id}/atlas` (Engine 0.11.2); null until it has been read.
      */
     atlas?: {
         lenses: Record<"scene" | "location" | "character" | "all", {
@@ -276,7 +276,7 @@ declare const StoryAtlas: import("svelte").Component<{
 }, {}, "">;
 type Props = {
     /**
-     * Khaos Engine's atlas, `GET /v0/stories/{id}/atlas` (Engine 0.11.1); null until it has been read.
+     * Khaos Engine's atlas, `GET /v0/stories/{id}/atlas` (Engine 0.11.2); null until it has been read.
      */
     atlas?: {
         lenses: Record<"scene" | "location" | "character" | "all", {

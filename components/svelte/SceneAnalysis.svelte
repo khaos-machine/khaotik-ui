@@ -20,7 +20,7 @@
    * @property {Record<string, unknown> | null} [analysis] The scene's analysis: Khaos Engine's `GET /v0/stories/{id}/analysis`, a `scenes[]` entry's `analysis` (Engine 0.4.0); null when there is none.
    * @property {import('./lib/scene-analysis.js').AnalysisMadeBy | null} [madeBy] What made it: the same entry's `madeBy`. The Made by section shows its model and provider, and is left out without it.
    * @property {readonly { id: string, name: string }[]} [names] Characters, objects and places, to name a suggestion's bind target.
-   * @property {readonly { id: string, text: string }[]} [events] The scene's events: Khaos Engine's scene item's `events` (`GET /v0/stories/{id}/scenes/{sceneId}`, Engine 0.11.1), keyed by `id`, to quote a suggestion's evidence.
+   * @property {readonly { id: string, text: string }[]} [events] The scene's events: Khaos Engine's scene item's `events` (`GET /v0/stories/{id}/scenes/{sceneId}`, Engine 0.11.2), keyed by `id`, to quote a suggestion's evidence.
    * @property {SceneStanding | undefined} [standing] The analysis's standing; undefined for a scene the engine has not analysed.
    */
 

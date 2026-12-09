@@ -32,7 +32,7 @@
 
   /**
    * @typedef {Object} Props
-   * @property {CharacterItem | null} [character] The selected character: Khaos Engine's item (`GET /v0/stories/{id}/characters/{characterId}`, Engine 0.11.1), or null.
+   * @property {CharacterItem | null} [character] The selected character: Khaos Engine's item (`GET /v0/stories/{id}/characters/{characterId}`, Engine 0.11.2), or null.
    * @property {boolean} [narrator] The narrator's row is selected.
    * @property {import('svelte').Snippet | undefined} [dialogue] The host's dialogue inspector, rendered in place of everything else while a line is selected; undefined while none is.
    * @property {string} [portrait] The character's resolved headshot URL.

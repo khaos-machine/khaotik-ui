@@ -1,12 +1,12 @@
 /**
- * A place's row: Khaos Engine's `GET /v0/stories/{id}/locations` Row (Engine 0.11.1), as sent.
+ * A place's row: Khaos Engine's `GET /v0/stories/{id}/locations` Row (Engine 0.11.2), as sent.
  * @typedef {Object} PlaceRecord
  * @property {string} id
  * @property {string} name
  * @property {number} [scenes] The scenes set there.
  */
 /**
- * A place's item: Khaos Engine's `GET /v0/stories/{id}/locations/{id}` (Engine 0.11.1), as sent.
+ * A place's item: Khaos Engine's `GET /v0/stories/{id}/locations/{id}` (Engine 0.11.2), as sent.
  * `PlaceDetail` takes it as its `place`; the host passes its `graph_context` as the detail
  * read's `graphContext`.
  * @typedef {Object} PlaceItem
@@ -134,7 +134,7 @@ export function placeCastBars(graphContext: Record<string, unknown> | null | und
 }[];
 export function headingsOtherThan(read: HeadingLocations, locationId: string): HeadingOccurrence[];
 /**
- * A place's row: Khaos Engine's `GET /v0/stories/{id}/locations` Row (Engine 0.11.1), as sent.
+ * A place's row: Khaos Engine's `GET /v0/stories/{id}/locations` Row (Engine 0.11.2), as sent.
  */
 export type PlaceRecord = {
     id: string;
@@ -145,7 +145,7 @@ export type PlaceRecord = {
     scenes?: number;
 };
 /**
- * A place's item: Khaos Engine's `GET /v0/stories/{id}/locations/{id}` (Engine 0.11.1), as sent.
+ * A place's item: Khaos Engine's `GET /v0/stories/{id}/locations/{id}` (Engine 0.11.2), as sent.
  * `PlaceDetail` takes it as its `place`; the host passes its `graph_context` as the detail
  * read's `graphContext`.
  */

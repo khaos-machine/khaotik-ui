@@ -5,7 +5,7 @@ type PlaceDetail = {
 };
 declare const PlaceDetail: import("svelte").Component<{
     /**
-     * The selected place: Khaos Engine's location item (`GET /v0/stories/{id}/locations/{id}`, Engine 0.11.1), as sent; null when none is selected. Its `graph_context` is passed as the detail read's `graphContext`.
+     * The selected place: Khaos Engine's location item (`GET /v0/stories/{id}/locations/{id}`, Engine 0.11.2), as sent; null when none is selected. Its `graph_context` is passed as the detail read's `graphContext`.
      */
     place?: import("./lib/places.js").PlaceItem | null;
     /**
@@ -86,7 +86,7 @@ declare const PlaceDetail: import("svelte").Component<{
 }, {}, "">;
 type Props = {
     /**
-     * The selected place: Khaos Engine's location item (`GET /v0/stories/{id}/locations/{id}`, Engine 0.11.1), as sent; null when none is selected. Its `graph_context` is passed as the detail read's `graphContext`.
+     * The selected place: Khaos Engine's location item (`GET /v0/stories/{id}/locations/{id}`, Engine 0.11.2), as sent; null when none is selected. Its `graph_context` is passed as the detail read's `graphContext`.
      */
     place?: import("./lib/places.js").PlaceItem | null;
     /**

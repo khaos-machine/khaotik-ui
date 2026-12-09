@@ -5,7 +5,7 @@ type CharacterSide = {
 };
 declare const CharacterSide: import("svelte").Component<{
     /**
-     * The selected character: Khaos Engine's item (`GET /v0/stories/{id}/characters/{characterId}`, Engine 0.11.1), or null.
+     * The selected character: Khaos Engine's item (`GET /v0/stories/{id}/characters/{characterId}`, Engine 0.11.2), or null.
      */
     character?: import("./lib/characters.js").CharacterItem | null;
     /**
@@ -155,7 +155,7 @@ declare const CharacterSide: import("svelte").Component<{
 }, {}, "">;
 type Props = {
     /**
-     * The selected character: Khaos Engine's item (`GET /v0/stories/{id}/characters/{characterId}`, Engine 0.11.1), or null.
+     * The selected character: Khaos Engine's item (`GET /v0/stories/{id}/characters/{characterId}`, Engine 0.11.2), or null.
      */
     character?: import("./lib/characters.js").CharacterItem | null;
     /**
