@@ -91,7 +91,7 @@ describe('ViewportPicker size', () => {
   // list would be mostly wrong at any moment.
   it('offers only the selected device own sizes', async () => {
     render(ViewportPicker, { props: { device: 'mobile', size: 'base' } })
-    // Menu's list renders through a Portal (#116), which mounts a flush later.
+    // Menu's list renders through BodyPortal (#116, #154). The waits date from Ark's Portal.
     await tick()
     await tick()
 
@@ -104,7 +104,7 @@ describe('ViewportPicker size', () => {
 
   it('offers the web breakpoints when web is selected', async () => {
     render(ViewportPicker, { props: base })
-    // Menu's list renders through a Portal (#116), which mounts a flush later.
+    // Menu's list renders through BodyPortal (#116, #154). The waits date from Ark's Portal.
     await tick()
     await tick()
 

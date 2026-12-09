@@ -3,6 +3,8 @@ import { flushSync, tick } from 'svelte'
 import { render, fireEvent } from '@testing-library/svelte'
 import AnchorHost from './body-portal/AnchorHost.test.svelte'
 import FocusHost from './body-portal/FocusHost.test.svelte'
+import ConfirmDialog from '@khaos-machine/khaotik-ui/components/svelte/ConfirmDialog.svelte'
+import Popover from '@khaos-machine/khaotik-ui/components/svelte/Popover.svelte'
 
 // #154: BodyPortal renders its content in place, in the host's effect tree, and moves
 // only the DOM: one wrapper under document.body. Two text anchors inside the primitive
@@ -120,4 +122,33 @@ describe('BodyPortal: the content lives under body and behaves as if in place (#
       expect(document.activeElement).toBe(document.querySelector('[data-focus]'))
     })
   }
+})
+
+// Guards, not red-first cases: Ark's Portal passed them too. They prove a kit overlay's
+// Ark context and its delegated events survive the move.
+describe('BodyPortal at the kit sites (#154, Acceptance C)', () => {
+  it('an open ConfirmDialog is a modal alertdialog outside the container, and Confirm reports', async () => {
+    const onConfirm = vi.fn()
+    const { container } = render(ConfirmDialog, { props: { open: true, target: 'Voice 6', onConfirm } })
+    await flush()
+    const dialog = /** @type {HTMLElement} */ (document.querySelector('.ui-confirm'))
+    expect(dialog.getAttribute('role')).toBe('alertdialog')
+    expect(dialog.getAttribute('aria-modal')).toBe('true')
+    expect(container.contains(dialog), 'outside the container').toBe(false)
+    await fireEvent.click(/** @type {Element} */ (document.querySelector('.ui-confirm__confirm')))
+    expect(onConfirm).toHaveBeenCalledTimes(1)
+  })
+
+  it('an open Popover option outside the container reports its pick', async () => {
+    const onpick = vi.fn()
+    const items = [{ id: 'a', label: 'Alice' }, { id: 'b', label: 'Bob' }]
+    const { container } = render(Popover, { props: { label: 'Voice', items, onpick } })
+    await fireEvent.click(/** @type {Element} */ (document.querySelector('[data-ui-id="popover.trigger"]')))
+    await flush()
+    const option = /** @type {HTMLElement} */ (document.querySelector('[data-ui-id="popover.option.b"]'))
+    expect(container.contains(option), 'outside the container').toBe(false)
+    await fireEvent.click(option)
+    expect(onpick).toHaveBeenCalledWith('b')
+    expect(onpick).toHaveBeenCalledTimes(1)
+  })
 })

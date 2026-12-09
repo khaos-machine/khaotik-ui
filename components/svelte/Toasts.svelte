@@ -8,7 +8,7 @@
   // A pointer over the stack, or the focus inside it, holds every timer, so a
   // toast cannot vanish while someone is reading or reaching for it.
 
-  import { Portal } from '@ark-ui/svelte/portal'
+  import BodyPortal from './internal/BodyPortal.svelte'
   import OutcomeBanner from './OutcomeBanner.svelte'
 
   /**
@@ -44,7 +44,7 @@
   }
 </script>
 
-<Portal>
+<BodyPortal>
   <section
     class="ui-toasts"
     aria-label={label}
@@ -59,7 +59,7 @@
       </div>
     {/each}
   </section>
-</Portal>
+</BodyPortal>
 
 <style>
   /* Out of the flow, so nothing under it moves. Only the toasts take the pointer. */

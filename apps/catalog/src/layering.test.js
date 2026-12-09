@@ -22,8 +22,8 @@ import { join } from 'node:path'
 //                   select the root element, here or through another component's
 //                   `:global()`, sets another isolation or `display: contents`;
 //   overlay: true   every own z-index is a literal integer at the overlay tier, >= 20,
-//                   and its floating layer renders through a bare <Portal>, so no
-//                   isolated root it is placed inside can cap it (rule 2);
+//                   and its floating layer renders through a bare <BodyPortal>, so
+//                   no isolated root it is placed inside can cap it (rule 2; #154);
 //   portalled: [p]  its z comes only from these parts, each portalled;
 //   partOf: parent  it renders inside `parent`, whose root isolates.
 
@@ -314,15 +314,16 @@ describe('root: the rules other components aim at a root', () => {
 })
 
 // The portal clauses, shared by PORTALLED_PARTS and the overlay tier: the source
-// imports Ark's Portal, its markup holds a bare <Portal>…</Portal>, and every class a
+// imports the kit's BodyPortal (#154), its markup holds a bare <BodyPortal>…</BodyPortal>,
+// and every class a
 // z-index rule names renders only between those tags.
 const portalCheck = (source) => {
-  expect(source).toMatch(/import\s*\{\s*Portal\s*\}\s*from\s*['"]@ark-ui\/svelte\/portal['"]/)
+  expect(source).toMatch(/import\s+BodyPortal\s+from\s*['"]\.\/(?:internal\/)?BodyPortal\.svelte['"]/)
   const markup = markupOf(source)
-  const open = markup.indexOf('<Portal>')
-  const close = markup.indexOf('</Portal>', open)
-  expect(open, 'a bare <Portal> open tag').toBeGreaterThan(-1)
-  expect(close, 'a </Portal> close tag').toBeGreaterThan(open)
+  const open = markup.indexOf('<BodyPortal>')
+  const close = markup.indexOf('</BodyPortal>', open)
+  expect(open, 'a bare <BodyPortal> open tag').toBeGreaterThan(-1)
+  expect(close, 'a </BodyPortal> close tag').toBeGreaterThan(open)
   const zRules = allRules(styleOf(source)).filter((r) => declared(r.body, 'z-index').length > 0)
   expect(zRules.length).toBeGreaterThan(0)
   for (const rule of zRules) {
@@ -332,7 +333,7 @@ const portalCheck = (source) => {
       const at = [...markup.matchAll(new RegExp(`(?<![\\w-])${cls}(?![\\w-])`, 'g'))].map((m) => m.index)
       expect(at.length, `${cls} appears in the markup`).toBeGreaterThan(0)
       for (const i of at) {
-        expect(i > open && i < close, `${cls} at ${i} renders inside <Portal> (${open}-${close})`).toBe(true)
+        expect(i > open && i < close, `${cls} at ${i} renders inside <BodyPortal> (${open}-${close})`).toBe(true)
       }
     }
   }
@@ -359,9 +360,37 @@ describe('portalled: the z comes only from portalled parts', () => {
   })
 })
 
-describe('PORTALLED_PARTS: every z-indexed class renders inside a bare <Portal>', () => {
+describe('PORTALLED_PARTS: every z-indexed class renders inside a bare <BodyPortal>', () => {
   it.each(PORTALLED_PARTS)('%s', (part) => {
     portalCheck(read(`internal/${part}.svelte`))
+  })
+})
+
+// #154: Ark's Portal mounts its content as a separate root effect, outside the host's
+// effect tree, so a host's prop getters could run against torn-down state. Every file,
+// internal/ included, so a site that is not z-bearing is caught too. BodyPortal is the one
+// place that moves a node under body by hand.
+describe('no kit component portals around BodyPortal (#154)', () => {
+  const files = readdirSync(LIB, { recursive: true })
+    .map(String)
+    .filter((f) => f.endsWith('.svelte'))
+    .sort()
+
+  it('walks the kit, internal/ included', () => {
+    expect(files).toContain('internal/BodyPortal.svelte')
+    expect(files).toContain('Popover.svelte')
+  })
+
+  it('no file imports Ark\'s Portal', () => {
+    const offenders = files.filter((f) => /from\s*['"]@ark-ui\/svelte\/portal['"]/.test(read(f)))
+    expect(offenders, 'files that import @ark-ui/svelte/portal').toEqual([])
+  })
+
+  it('no file but internal/BodyPortal.svelte moves a node under document.body', () => {
+    const offenders = files
+      .filter((f) => f !== 'internal/BodyPortal.svelte')
+      .filter((f) => /document\.body\.(?:append|appendChild|prepend|insertBefore)\b/.test(read(f)))
+    expect(offenders, 'files that append to document.body by hand').toEqual([])
   })
 })
 

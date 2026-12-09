@@ -8,7 +8,7 @@
   // Esc, a pick or a click outside closes it, and the focus returns to the trigger.
   // Picking ASKS the host through `onpick`; the trigger shows whatever `value` the host
   // passes back.
-  import { Portal } from '@ark-ui/svelte/portal'
+  import BodyPortal from './internal/BodyPortal.svelte'
   import { tick } from 'svelte'
   import { pickerOrder } from './lib/picker.js'
 
@@ -127,7 +127,7 @@
   <span class="pop__value">{value}</span><span class="pop__chevron" aria-hidden="true">▾</span>
 </button>
 
-<Portal>
+<BodyPortal>
   {#if open}
     <div
       class="pop__panel"
@@ -173,7 +173,7 @@
       {#if shown.length === 0}<p class="pop__empty">Nothing matches.</p>{/if}
     </div>
   {/if}
-</Portal>
+</BodyPortal>
 
 <style>
   .pop__trigger {
