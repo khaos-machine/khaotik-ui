@@ -330,6 +330,8 @@
 
 <style>
   .ui-story-atlas {
+    /* The inspector's content width, read by the inspector and by the banner that stops short of it. */
+    --ui-story-atlas-inspector-inline-size: 290px;
     height: 100dvh;
     position: relative;
     container-type: inline-size;
@@ -346,9 +348,9 @@
   .ui-story-atlas__inspector {
     position: absolute;
     z-index: 6;
-    top: calc(var(--shell-toolbar-height, 48px) + var(--spacing-md));
+    top: calc(var(--ui-shell-toolbar-height, 0px) + var(--spacing-md));
     right: var(--spacing-md);
-    width: 290px;
+    width: var(--ui-story-atlas-inspector-inline-size);
     max-height: calc(100% - 180px);
     overflow: auto;
     padding: var(--spacing-md);
@@ -410,12 +412,17 @@
   }
   .ui-story-atlas__feedback {
     position: absolute;
-    top: 80px;
+    /* On the inspector's top line below Shell's toolbar (#118, D-14). Its box, padding included,
+       stops --spacing-md short of the inspector's box: the inspector's width, its padding and its
+       1px border, and its --spacing-md from the right edge. 65ch measures the text line, so that
+       term adds the banner's own inline padding. */
+    top: calc(var(--ui-shell-toolbar-height, 0px) + var(--spacing-md));
     left: var(--spacing-md);
     z-index: 9;
     background: var(--surface-raised);
     padding: var(--spacing-sm);
-    max-width: 65ch;
+    box-sizing: border-box;
+    max-width: min(calc(65ch + 2 * var(--spacing-sm)), calc(100% - var(--ui-story-atlas-inspector-inline-size) - 2 * var(--spacing-md) - 2px - 3 * var(--spacing-md)));
   }
   .ui-story-atlas__empty {
     position: absolute;
@@ -437,13 +444,28 @@
     border-radius: var(--radius-sm);
   }
   /* Phone width: the picker leaves the bottom row to the zoom tools, and the inspector
-     becomes a sheet along the bottom with its own Close details. */
+     becomes a sheet along the bottom with its own Close details. The picker sits below
+     Shell's toolbar, which draws over the full-bleed atlas (#118), and the error banner sits
+     below the picker, on its left edge, so the picker stays reachable (D-14). */
   @container (max-width: 599px) {
+    /* The picker's block size, read by the picker and the banner. A container query never
+       matches its own container, so it is set on the root's children that hold them. */
+    .ui-story-atlas__canvas,
     .ui-story-atlas__arrangement {
-      top: var(--spacing-sm);
+      --ui-story-atlas-bar-block-size: 48px;
+    }
+    .ui-story-atlas__arrangement {
+      box-sizing: border-box;
+      block-size: var(--ui-story-atlas-bar-block-size);
+      top: calc(var(--ui-shell-toolbar-height, 0px) + var(--spacing-sm));
       bottom: auto;
       left: var(--spacing-sm);
       transform: none;
+      max-width: calc(100% - 2 * var(--spacing-sm));
+    }
+    .ui-story-atlas__feedback {
+      top: calc(var(--ui-shell-toolbar-height, 0px) + var(--spacing-sm) + var(--ui-story-atlas-bar-block-size) + var(--spacing-sm));
+      left: var(--spacing-sm);
       max-width: calc(100% - 2 * var(--spacing-sm));
     }
     .ui-story-atlas__inspector {

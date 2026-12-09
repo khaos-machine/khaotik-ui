@@ -20,6 +20,27 @@ current pin.
 
 ## [Unreleased]
 
+## [0.211.1] — 2026-12-09
+
+### Fixed
+
+- **`StoryAtlas`: the phone-width arrangement bar sits below `Shell`'s toolbar** (#118). Shell draws the atlas full-bleed
+  under its toolbar, and the bar's top was `var(--spacing-sm)` (since 0.171.0), so at 390px the toolbar (z 10) covered it
+  (z 7) and its trigger could not be reached. The bar's top is now `calc(var(--ui-shell-toolbar-height, 0px) +
+  var(--spacing-sm))`: 64px under Shell's 52px toolbar.
+- **`StoryAtlas` reads the toolbar height under the name `Shell` publishes** (#118): `--ui-shell-toolbar-height`, where it
+  read `--shell-toolbar-height`, which nothing sets. Inside Shell the desktop inspector's top is now 68px (52 + 16), where
+  it fell back to 64px (48 + 16). Outside Shell there is no toolbar, so the fallback is `0px`: the inspector's top there
+  moves from 64px to 16px, and the phone-width bar's is unchanged. A host that set `--shell-toolbar-height` itself must
+  set `--ui-shell-toolbar-height` instead.
+- **`StoryAtlas`'s error banner follows the same contract** (#118, D-14). Its top was a fixed `80px`. On the desktop
+  it now shares the inspector's top line, `calc(var(--ui-shell-toolbar-height, 0px) + var(--spacing-md))` (68px in
+  Shell, 16px outside). Its box stops `--spacing-md` short of the inspector's box at any width: the inspector's width
+  is declared once, as `--ui-story-atlas-inspector-inline-size` (290px), and the banner's border-box cap subtracts it
+  with the inspector's padding and border. At phone width it sits below the arrangement bar on the bar's left edge
+  (124px in Shell, 72px outside), so the bar stays reachable while an error shows. The bar's block size is declared
+  once, as `--ui-story-atlas-bar-block-size`.
+
 ## [0.211.0] — 2026-12-09
 
 ### Changed
