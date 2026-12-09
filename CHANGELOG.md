@@ -46,6 +46,16 @@ current pin.
 - **`Toolbar`'s status floor counts only in-flow children** (#87, D120). An open popover in the status group, such as
   `AccountMenu`'s panel, is in the top layer and takes no room in the row, but its width entered the floor and stayed
   there after it closed, squeezing the row at phone width.
+- **`Toolbar`'s status floor re-measures when a status child resizes** (#87, D120), such as a late font or a host
+  cell's image, and does so a frame later, raising no ResizeObserver loop error. Since 0.212.0 a status held at its
+  floor kept the floor it measured before the change.
+- **`Toolbar` gives way in one order at every width** (#87, D120). Above 600px, a short row used to take the whole
+  shortfall out of the title, down to nothing, while a failure message showed in full. Now, as on a phone, commands
+  move into More, the filter narrows to its floor, the marked message truncates (down to nothing), and only then does
+  the title go below 96px, by the shortfall alone. The presentations switcher becomes its pop-up whenever the bar is
+  short, failure or not, before the title goes below 96, and returns when the room does. Host cells and every control
+  stay whole, and a status with no marked message keeps exactly its natural width. Where the row fits, nothing
+  changes.
 
 ## [0.212.1] — 2026-12-09
 
