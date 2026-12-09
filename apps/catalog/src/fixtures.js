@@ -1228,13 +1228,10 @@ const characterPanes = [
 ]
 
 // The Scenes destination's panes (catalog app-coverage plan, T3), on the first scene, "Eviction
-// Notice", as khaosd serves it (scenes-destination.json, composition.json, staleness.json): its
-// row, text and standing, and the places and objects its accounts name. Its analysis is Khaos
-// Engine's (below). The read
-// timeline, the line inspector and the reads are those panes' own fixtures, passed as snippets.
-// The one captured read (scene-read.json) is of another scene, so the examples that show it say so.
-const sceneRecords = scenesDestination.scenes
-const evictionRecord = sceneRecords.find((s) => s.id === scenesDestination.focus.id) ?? null
+// Notice". Its item and analysis are Khaos Engine's (below); the illustrative stale standing is
+// khaosd's (staleness.json). The line inspector and the reads are those panes' own fixtures,
+// passed as snippets. The one captured read (scene-read.json) is of another scene, so the example
+// that shows it says so.
 // The scene table is Khaos Engine's (B1, #78): the `GET /v0/stories/{id}/scenes` Rows
 // (engine-v0/scenes.json), titled from the `/analysis` body's `scenes`, each standing that row's
 // own `state`. Every Row carries `textLines`, and Engine measures no word count, so Words is
@@ -1247,14 +1244,23 @@ const sceneStandings = Object.fromEntries(stalenessData.scenes.map((s) => [s.sce
 // its first scene, INT. INDUSTRIAL ARTIST SPACE - DAY, the scene khaosd's capture calls Eviction
 // Notice and Engine titles Eviction and a Call for Help, with the `madeBy` beside it. A suggestion
 // binds to a character or a place, so Engine's character and location lists name the target.
-// Its standing is Engine's own, the entry's `state` (current). Until the scene item moves to Engine, the composition's events carry khaosd's ids, which
-// Engine's evidence does not cite, so an evidence line shows its event id.
+// Its standing is Engine's own, the entry's `state` (current).
 const engineEviction = engineAnalysis.scenes[0]
 const engineNames = [...engineCharacters.characters, ...engineLocations.locations]
-const sceneLists = { characters: charactersDestination.characters, locations: scenesDestination.locations, objects: scenesDestination.objects }
+// The same scene's item (B2): Khaos Engine's `GET /v0/stories/{id}/scenes/{sceneId}`
+// (engine-v0/scene-items.json), found by the analysis entry's `sceneId`. Its events are the
+// screenplay, and Engine's evidence cites their ids, so an evidence line quotes the event.
+const evictionItem = engineSceneItems.find((s) => s.id === engineEviction.sceneId) ?? null
+const evictionItemLine = evictionItem?.events.find((e) => e.kind === 'dialogue')
+// ILLUSTRATIVE (D62, as D74 widened it): every captured item has events, so the raw-text
+// fallback is shown on this item with its events left out. The raw text is its own events' words.
+// Engine's analysis cites the events left out, so these examples carry no analysis: its evidence
+// would quote raw event ids, a pairing Engine never serves (B2 review, F1).
+const evictionNoEvents = evictionItem && { ...evictionItem, events: [] }
+const evictionNoEventsDetail = { scene: evictionNoEvents, onselectline: () => {} }
+const evictionItemText = (evictionItem?.events ?? []).map((e) => e.text).join('\n\n')
 const evictionDetail = {
-  scene: evictionRecord,
-  segment: evictionSegment ?? null,
+  scene: evictionItem,
   analysis: engineEviction.analysis,
   madeBy: engineEviction.madeBy,
   names: engineNames,
@@ -1276,16 +1282,16 @@ const scenePanes = [
   {
     id: 'scene-analysis', name: 'SceneAnalysis', kind: 'component', section: 'screens', group: 'scenes', component: SceneAnalysis,
     examples: [
-      { label: 'Eviction and a Call for Help (Engine capture)', props: { analysis: engineEviction.analysis, madeBy: engineEviction.madeBy, names: engineNames, standing: engineEviction.state } },
+      { label: 'Eviction and a Call for Help (Engine capture)', props: { analysis: engineEviction.analysis, events: evictionItem?.events ?? [], madeBy: engineEviction.madeBy, names: engineNames, standing: engineEviction.state } },
       // ILLUSTRATIVE (D62, as D74 widened it): every scene in Engine's capture is current, so no
       // Engine standing is stale. The analysis, `madeBy` and names are Engine's; the standing is
       // NOT: it is khaosd's captured standing of this same scene (staleness.json), which khaosd
       // marks stale and Engine's capture marks current.
-      { label: 'Stale (illustrative: khaosd standing)', props: { analysis: engineEviction.analysis, madeBy: engineEviction.madeBy, names: engineNames, standing: sceneStandings[scenesDestination.focus.id] } },
+      { label: 'Stale (illustrative: khaosd standing)', props: { analysis: engineEviction.analysis, events: evictionItem?.events ?? [], madeBy: engineEviction.madeBy, names: engineNames, standing: sceneStandings[scenesDestination.focus.id] } },
       // ILLUSTRATIVE (D62, as D74 widened it): every scene in Engine's capture carries a
       // `madeBy`, so a host that passes none is shown by leaving it out: no Made by section.
       // Everything else is Engine's capture, the standing included.
-      { label: 'No madeBy (illustrative)', props: { analysis: engineEviction.analysis, names: engineNames, standing: engineEviction.state } },
+      { label: 'No madeBy (illustrative)', props: { analysis: engineEviction.analysis, events: evictionItem?.events ?? [], names: engineNames, standing: engineEviction.state } },
       { label: 'Refused (illustrative)', props: { analysis: null, standing: { state: 'none', refusal: 'scene 2 is not analysed: the nth scene process is not approved; scene analysis stops after scene 1' } } },
       { label: 'Empty', props: { analysis: null } },
     ],
@@ -1293,19 +1299,20 @@ const scenePanes = [
   {
     id: 'scene-detail', name: 'SceneDetail', kind: 'component', section: 'screens', group: 'scenes', component: SceneDetail,
     examples: [
-      { label: 'Eviction Notice (captured)', props: { ...evictionDetail, selectedLine: evictionLine?.elementId ?? '' } },
-      { label: 'No composition', props: { ...evictionDetail, segment: null, sceneText: { kind: 'text', text: evictionEvents.map((e) => e.text ?? '').join('\n\n') } } },
-      { label: 'Reading the text', props: { ...evictionDetail, segment: null, sceneText: { kind: 'loading' } } },
+      { label: 'Eviction and a Call for Help (Engine capture)', props: { ...evictionDetail, selectedLine: evictionItemLine?.id ?? '' } },
+      // "A read open" is hidden (frame §2c): its read pane is a recording, which has no Engine source.
+      { label: 'No events (illustrative)', props: { ...evictionNoEventsDetail, sceneText: { kind: 'text', text: evictionItemText } } },
+      { label: 'Reading the text (illustrative)', props: { ...evictionNoEventsDetail, sceneText: { kind: 'loading' } } },
       { label: 'Empty', props: { scene: null } },
     ],
   },
   {
     id: 'scene-side', name: 'SceneSide', kind: 'component', section: 'screens', group: 'scenes', component: SceneSide,
     examples: [
-      { label: "With reads (another scene's captured read)", props: { scene: evictionRecord, ...sceneLists },
+      { label: "With reads (another scene's captured read)", props: { scene: evictionItem },
         snippets: { reads: [{ component: SceneReads, props: { sceneHeading: sceneReadData.sceneHeading, takes: sceneReadTakes, chosenId: sceneReadTakes[0]?.id ?? '', canDownload: true, narrator: { status: 'usable' }, skipped: [] } }] } },
-      { label: 'Eviction Notice (captured)', props: { scene: evictionRecord, ...sceneLists } },
-      { label: 'A line selected', props: { scene: evictionRecord, ...sceneLists },
+      { label: 'Eviction and a Call for Help (Engine capture)', props: { scene: evictionItem } },
+      { label: 'A line selected', props: { scene: evictionItem },
         snippets: { line: [{ component: LineInspector, props: { event: evictionAction ? { elementType: 'action', text: evictionAction.text } : null, backLabel: 'Back to the scene' } }] } },
       { label: 'Empty', props: { scene: null } },
     ],

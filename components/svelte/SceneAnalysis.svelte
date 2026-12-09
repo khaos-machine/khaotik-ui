@@ -20,14 +20,14 @@
    * @property {Record<string, unknown> | null} [analysis] The scene's analysis: Khaos Engine's `GET /v0/stories/{id}/analysis`, a `scenes[]` entry's `analysis` (Engine 0.4.0); null when there is none.
    * @property {import('./lib/scene-analysis.js').AnalysisMadeBy | null} [madeBy] What made it: the same entry's `madeBy`. The Made by section shows its model and provider, and is left out without it.
    * @property {readonly { id: string, name: string }[]} [names] Characters, objects and places, to name a suggestion's bind target.
-   * @property {readonly { elementId: string, text?: string }[]} [events] The scene's composition events, to quote a suggestion's evidence.
+   * @property {readonly { id: string, text: string }[]} [events] The scene's events: Khaos Engine's scene item's `events` (`GET /v0/stories/{id}/scenes/{sceneId}`, Engine 0.11.1), keyed by `id`, to quote a suggestion's evidence.
    * @property {SceneStanding | undefined} [standing] The analysis's standing; undefined for a scene the engine has not analysed.
    */
 
   /** @type {Props} */
   let { analysis = null, madeBy = null, names = [], events = [], standing = undefined } = $props()
 
-  const view = $derived(sceneAnalysisView(analysis, { names, lines: new Map(events.map((e) => [e.elementId, e.text ?? ''])) }, madeBy))
+  const view = $derived(sceneAnalysisView(analysis, { names, lines: new Map(events.map((e) => [e.id, e.text])) }, madeBy))
   const stale = $derived(
     standing ? { state: standing.state, reasons: standing.reasons ?? [], details: standing.details ?? [] } : undefined,
   )

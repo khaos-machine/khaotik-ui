@@ -20,6 +20,28 @@ current pin.
 
 ## [Unreleased]
 
+## [0.201.0] — 2026-12-08
+
+### Changed
+
+- **Breaking: `SceneDetail`, `SceneSide`, `SceneAnalysis` and the scene helpers take Khaos Engine's scene item** (D106). The
+  input is Engine's `GET /v0/stories/{id}/scenes/{sceneId}` item, typed as the new `SceneItem` (Engine 0.11.1). `SceneRecord`
+  is now the scenes Row alone, which `SceneTable` takes; it no longer carries khaosd's keys.
+  - `SceneDetail` loses its `segment` prop. The screenplay is the item's `heading`, then its `events`, keyed by `id` and kinded
+    by `kind` (khaosd's `elementId` and `elementType`). The raw `sceneText` shows when the item has no events.
+  - `SceneAnalysis`'s `events` are the item's events, `{ id, text }`, and `SceneDetail` passes them. A suggestion's evidence
+    now quotes the event's words, where it showed the event id.
+  - `SceneSide` loses its `characters`, `locations` and `objects` props: the item names its own speakers, place, places and
+    objects. Setting shows the item's `type` and `timeOfDay` again, and is left out when it sends neither. Lines is the
+    item's `textLines`. There is no Words row, and no "Present, silent" or "Mentioned" row, because Engine sends no word
+    count and no silent or mentioned characters. "Named here" lists the item's `locations`; "Objects" lists its `objects`,
+    which Engine does not split into present and mentioned.
+  - `screenplayElements(scene)`, `sceneAccount(scene)` and `sceneDialogueBars(scene)` take the item, and the last two take
+    no lists. `SceneAccount` is `{ number, location, setting, lines, named, objects }`. `CompositionSegment` and
+    `CompositionEvent` leave `lib/scenes.js`.
+- The catalog's `SceneDetail` and `SceneSide` examples draw Engine's scene item, and its "A read open" example is hidden,
+  because its read pane is a recording, which Engine does not serve. The editor gains a `scene-items` dataset.
+
 ## [0.200.0] — 2026-12-08
 
 ### Changed

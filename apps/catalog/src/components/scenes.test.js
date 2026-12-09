@@ -6,7 +6,7 @@ import SceneDetail from '@khaos-machine/khaotik-ui/components/svelte/SceneDetail
 import SceneSide from '@khaos-machine/khaotik-ui/components/svelte/SceneSide.svelte'
 import SceneTable from '@khaos-machine/khaotik-ui/components/svelte/SceneTable.svelte'
 import destination from '../data/scenes-destination.json'
-import { analysis as engineAnalysis, scenes as engineScenes } from '../engine-capture.js'
+import { analysis as engineAnalysis, sceneItems, scenes as engineScenes } from '../engine-capture.js'
 
 // Khaos App's Scenes panes, moved into the kit (catalog app-coverage plan, T3). Each is checked
 // for what it reports and for its empty state; the host's models stay in the app. The
@@ -165,49 +165,55 @@ describe('SceneTable', () => {
   })
 })
 
-const scene = { id: 'scn_1', index: 0, slugline: 'INT. LOFT - DAY', type: 'INT', timeOfDay: 'DAY', locationId: 'loc_1', dialogue_counts: { c1: 2, c2: 1 }, nonSpeaking: ['c3'] }
-const segment = {
-  kind: 'scene',
-  sceneId: 'scn_1',
-  label: 'INT. LOFT - DAY',
-  events: [
-    { elementType: 'action', elementId: 'act_1', text: 'Madison paints.' },
-    { elementType: 'dialogue', elementId: 'dia_1', text: 'Hello', characterId: 'c1', characterName: 'MADISON' },
-  ],
-}
-const lists = {
-  characters: [{ id: 'c1', name: 'MADISON' }, { id: 'c2', name: 'FIFTH' }, { id: 'c3', name: 'JETTA' }],
-  locations: [{ id: 'loc_1', name: 'THE LOFT' }],
-  objects: [],
-}
+// B2: Khaos Engine's scene item (`GET /v0/stories/{id}/scenes/{sceneId}`, engine-v0/scene-items.json),
+// as sent. The first is the scene `engineScene` analyses.
+const scene = sceneItems[0]
+const action = /** @type {typeof scene.events[number]} */ (scene.events.find((e) => e.kind === 'action'))
 /** @param {string} text */
 const snippet = (text) => createRawSnippet(() => ({ render: () => `<p>${text}</p>` }))
+/** @param {string} label */
+const valueOf = (label) => screen.getByRole('group', { name: label }).querySelector('.prop__value')?.textContent?.trim()
 
 describe('SceneDetail', () => {
-  it('shows the scene as selectable lines and reports the one chosen', async () => {
+  it("shows the item's heading and events as selectable lines and reports the one chosen", async () => {
     const onselectline = vi.fn()
-    render(SceneDetail, { props: { scene, segment, onselectline } })
-    await fireEvent.click(screen.getByText('Madison paints.'))
-    expect(onselectline).toHaveBeenCalledWith('act_1')
+    render(SceneDetail, { props: { scene, onselectline } })
+    expect(screen.getByText(scene.heading)).toBeInTheDocument()
+    await fireEvent.click(screen.getByText(action.text))
+    expect(onselectline).toHaveBeenCalledWith(action.id)
   })
 
   it('offers a Read view only while a read is open, and opens it when the read does', () => {
-    const { unmount } = render(SceneDetail, { props: { scene, segment } })
+    const { unmount } = render(SceneDetail, { props: { scene } })
     expect(screen.queryByRole('radio', { name: 'Read' })).toBeNull()
     unmount()
-    render(SceneDetail, { props: { scene, segment, readOpen: true, readOpening: true, read: snippet('the read timeline') } })
+    render(SceneDetail, { props: { scene, readOpen: true, readOpening: true, read: snippet('the read timeline') } })
     expect(screen.getByRole('radio', { name: 'Read' })).toBeInTheDocument()
     expect(screen.getByText('the read timeline')).toBeInTheDocument()
   })
 
   it("passes the analysis's madeBy through to its Analysis view", async () => {
-    render(SceneDetail, { props: { scene, segment, analysis: engineScene.analysis, madeBy: engineScene.madeBy } })
+    render(SceneDetail, { props: { scene, analysis: engineScene.analysis, madeBy: engineScene.madeBy } })
     await fireEvent.click(screen.getByRole('radio', { name: 'Analysis' }))
     expect(screen.getByText('deepseek/deepseek-v4.1-flash · Fireworks')).toBeInTheDocument()
   })
 
-  it("shows the engine's raw text when the scene has no composition", () => {
-    render(SceneDetail, { props: { scene, segment: null, sceneText: { kind: 'text', text: 'FADE IN.' } } })
+  // H-3: Engine's evidence cites the item's event ids, so a quote is the event's words, never its id.
+  it("quotes a suggestion's evidence from the item's events", async () => {
+    const cited = engineScene.analysis._pending_suggestions.flatMap((p) => p.evidence_event_ids)
+    expect(cited.length).toBeGreaterThan(0)
+    render(SceneDetail, { props: { scene, analysis: engineScene.analysis } })
+    await fireEvent.click(screen.getByRole('radio', { name: 'Analysis' }))
+    const quotes = [...document.querySelectorAll('.ui-scene-analysis__evidence')].map((q) => q.textContent)
+    expect(quotes.length).toBe(cited.length)
+    for (const id of cited) {
+      expect(quotes).not.toContain(id)
+      expect(quotes).toContain(scene.events.find((e) => e.id === id)?.text)
+    }
+  })
+
+  it("shows the engine's raw text when the item has no events", () => {
+    render(SceneDetail, { props: { scene: { ...scene, events: [] }, sceneText: { kind: 'text', text: 'FADE IN.' } } })
     expect(screen.getByText('FADE IN.')).toBeInTheDocument()
   })
 
@@ -218,39 +224,80 @@ describe('SceneDetail', () => {
 })
 
 describe('SceneSide', () => {
-  it('names the location, who speaks most-first and who is present, silent', () => {
-    render(SceneSide, { props: { scene, ...lists } })
-    expect(screen.getByText('THE LOFT')).toBeInTheDocument()
+  it("reads the item: its number, place, setting, text lines, and who speaks, as Engine names them", () => {
+    render(SceneSide, { props: { scene } })
+    expect(valueOf('Number')).toBe(String(scene.index + 1))
+    expect(valueOf('Location')).toBe(scene.location?.name)
+    expect(valueOf('Setting')).toBe(`${scene.type} · ${scene.timeOfDay}`)
+    expect(valueOf('Lines')).toBe(String(scene.textLines))
     const speakers = within(/** @type {HTMLElement} */ (document.querySelector('[data-ui-id^="story.inspector.speakers"]')))
-    expect(speakers.getByText('MADISON')).toBeInTheDocument()
-    expect(speakers.getByText('FIFTH')).toBeInTheDocument()
-    expect(screen.getByText('JETTA')).toBeInTheDocument()
+    for (const c of scene.characters) expect(speakers.getByText(c.name)).toBeInTheDocument()
+  })
+
+  it("lists the item's objects and the places it names", () => {
+    const item = /** @type {typeof scene} */ (sceneItems.find((s) => s.locations.length && s.objects.length))
+    render(SceneSide, { props: { scene: item } })
+    const present = within(/** @type {HTMLElement} */ (document.querySelector('[data-ui-id^="story.inspector.present"]')))
+    for (const o of item.objects) expect(present.getAllByText(o.name).length).toBeGreaterThan(0)
+    for (const l of item.locations) expect(present.getAllByText(l.name).length).toBeGreaterThan(0)
+  })
+
+  // B2 review, F2: the Also here section and its rows follow what the item sends.
+  it('shows Objects alone for an item that names objects and no places', () => {
+    const item = /** @type {typeof scene} */ (sceneItems.find((s) => s.objects.length && !s.locations.length))
+    render(SceneSide, { props: { scene: item } })
+    const present = within(/** @type {HTMLElement} */ (document.querySelector('[data-ui-id^="story.inspector.present"]')))
+    expect(present.getAllByRole('group', { name: 'Objects' }).length).toBeGreaterThan(0)
+    expect(present.queryAllByRole('group', { name: 'Named here' })).toEqual([])
+  })
+
+  it('leaves Also here out for an item that names no places and no objects', () => {
+    const item = /** @type {typeof scene} */ (sceneItems.find((s) => !s.objects.length && !s.locations.length))
+    render(SceneSide, { props: { scene: item } })
+    expect(document.querySelector('[data-ui-id^="story.inspector.speakers"]')).not.toBeNull()
+    expect(document.querySelector('[data-ui-id^="story.inspector.present"]')).toBeNull()
+    expect(screen.queryByText('Also here')).toBeNull()
+  })
+
+  // B2 review, N1: a heading that names no place draws no Location row.
+  it('leaves the Location row out for an item whose heading names no place', () => {
+    render(SceneSide, { props: { scene: { ...scene, location: null } } })
+    expect(screen.queryByRole('group', { name: 'Location' })).toBeNull()
+    expect(screen.getByRole('group', { name: 'Number' })).toBeInTheDocument()
+  })
+
+  // Absent means hidden: `type` and `timeOfDay` are optional (`scenes.rs:42-45`).
+  it('leaves the Setting row out for an item that sends neither type nor time of day', () => {
+    const { type: _t, timeOfDay: _d, ...bare } = scene
+    render(SceneSide, { props: { scene: bare } })
+    expect(screen.queryByText('Setting')).toBeNull()
+  })
+
+  // Engine measures no word count and sends no silent or mentioned characters: nothing is invented.
+  it('has no Words, Present, silent or Mentioned row', () => {
+    render(SceneSide, { props: { scene } })
+    expect(screen.queryByText('Words')).toBeNull()
+    expect(screen.queryByText('Present, silent')).toBeNull()
+    expect(screen.queryByText('Mentioned')).toBeNull()
   })
 
   it("shows the host's line inspector in place of the scene while a line is selected", () => {
-    render(SceneSide, { props: { scene, ...lists, line: snippet('the line inspector') } })
+    render(SceneSide, { props: { scene, line: snippet('the line inspector') } })
     expect(screen.getByText('the line inspector')).toBeInTheDocument()
-    expect(screen.queryByText('THE LOFT')).toBeNull()
+    expect(screen.queryByText(String(scene.location?.name))).toBeNull()
   })
 
   it("puts the host's reads under Scene reads, and leaves the section out without them", () => {
-    const { unmount } = render(SceneSide, { props: { scene, ...lists, reads: snippet('the reads') } })
+    const { unmount } = render(SceneSide, { props: { scene, reads: snippet('the reads') } })
     expect(screen.getByText('the reads')).toBeInTheDocument()
     unmount()
-    render(SceneSide, { props: { scene, ...lists } })
+    render(SceneSide, { props: { scene } })
     expect(screen.queryByText('Scene reads')).toBeNull()
   })
 
-  // #77, D75: no Words or Lines row for a count the engine did not send; a real 0 is shown.
-  // Lines is the scene's `textLines`; no word count is read (D96).
-  it('has no Words row, no Lines row without a text-line count, and shows a real zero', () => {
-    const { unmount } = render(SceneSide, { props: { scene, ...lists } })
-    expect(screen.queryByText('Words')).toBeNull()
-    expect(screen.queryByText('Lines')).toBeNull()
-    unmount()
-    render(SceneSide, { props: { scene: { ...scene, textLines: 0 }, ...lists } })
-    expect(screen.queryByText('Words')).toBeNull()
-    expect(screen.getByText('Lines')).toBeInTheDocument()
+  it('shows a real zero text-line count', () => {
+    render(SceneSide, { props: { scene: { ...scene, textLines: 0 } } })
+    expect(valueOf('Lines')).toBe('0')
   })
 
   it('is empty with nothing selected', () => {

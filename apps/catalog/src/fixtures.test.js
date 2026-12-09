@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/svelte'
+import { fireEvent, render, screen, within } from '@testing-library/svelte'
 import {
   fixtures,
   resolveFlowSteps,
@@ -456,6 +456,26 @@ describe('a view that changes with the setup path shows each state', () => {
     }
     // SceneAnalysis's captured example and SceneDetail's captured examples, at least.
     expect(checked).toBeGreaterThanOrEqual(2)
+  })
+
+  // B2 review, F1: Engine's evidence cites the scene item's event ids, so an example that draws
+  // Engine's analysis beside an item without those events would quote raw ids. No example may.
+  it('quotes no evidence as a raw event id in any SceneDetail or SceneAnalysis example', async () => {
+    const rawId = /^(action|dialogue|transition|lyric|synopsis)_[0-9A-Z]+$/
+    let quoted = 0
+    for (const f of fixtures.filter((x) => x.name === 'SceneAnalysis' || x.name === 'SceneDetail')) {
+      for (const e of f.examples) {
+        const { unmount } = render(f.component, { props: e.props })
+        const analysisTab = screen.queryByRole('radio', { name: 'Analysis' })
+        if (analysisTab) await fireEvent.click(analysisTab)
+        const quotes = [...document.querySelectorAll('.ui-scene-analysis__evidence')].map((q) => q.textContent?.trim() ?? '')
+        expect(quotes.filter((q) => rawId.test(q)), `${f.name}: ${e.label}`).toEqual([])
+        quoted += quotes.length
+        unmount()
+      }
+    }
+    // Not vacuous: the captured examples quote evidence.
+    expect(quoted).toBeGreaterThan(0)
   })
 
   // The A1 review's lesson, for places and characters: an example that is not declared
