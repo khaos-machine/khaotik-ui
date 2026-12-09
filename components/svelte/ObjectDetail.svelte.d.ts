@@ -5,20 +5,9 @@ type ObjectDetail = {
 };
 declare const ObjectDetail: import("svelte").Component<{
     /**
-     * The selected object's row; null when none is selected.
+     * The selected object: Khaos Engine's item (`GET /v0/stories/{id}/objects/{objectId}`, Engine 0.11.2), whose `scenes` the Scenes view lists; null when none is selected.
      */
-    object?: import("./lib/places.js").ObjectRecord | null;
-    /**
-     * The story's scenes, to list the ones the object appears in.
-     */
-    scenes?: readonly {
-        id: string;
-        /**
-         * 0-based place in the story.
-         */
-        index?: number;
-        slugline?: string;
-    }[];
+    object?: import("./lib/places.js").ObjectItem | null;
     /**
      * Reports a scene to open.
      */
@@ -42,20 +31,9 @@ declare const ObjectDetail: import("svelte").Component<{
 }, {}, "">;
 type Props = {
     /**
-     * The selected object's row; null when none is selected.
+     * The selected object: Khaos Engine's item (`GET /v0/stories/{id}/objects/{objectId}`, Engine 0.11.2), whose `scenes` the Scenes view lists; null when none is selected.
      */
-    object?: import("./lib/places.js").ObjectRecord | null;
-    /**
-     * The story's scenes, to list the ones the object appears in.
-     */
-    scenes?: readonly {
-        id: string;
-        /**
-         * 0-based place in the story.
-         */
-        index?: number;
-        slugline?: string;
-    }[];
+    object?: import("./lib/places.js").ObjectItem | null;
     /**
      * Reports a scene to open.
      */

@@ -29,24 +29,41 @@
 /** @param {readonly PlaceRecord[]} places @returns {PlaceRow[]} */
 export function placeRows(places: readonly PlaceRecord[]): PlaceRow[];
 /**
- * The fields of khaosd's object row (`/api/v1/dashboard/objects`) the destination reads.
+ * An object's row: Khaos Engine's `GET /v0/stories/{id}/objects` Row (Engine 0.11.2), as sent.
  * @typedef {Object} ObjectRecord
  * @property {string} id
  * @property {string} name
- * @property {number} [scene_count]
- * @property {readonly string[]} [mentionedSceneIds]
- * @property {'individual' | 'group' | string} [identityKind]
- * @property {readonly string[]} [members] A group's members, by id.
- * @property {readonly string[]} [memberOf] The groups an object belongs to, by id.
- * @property {readonly { sceneId: string }[]} [appearances]
+ * @property {number} [scenes] The scenes the object appears in.
+ * @property {number} [mentions] The times the screenplay mentions it.
+ * @property {string} [status] Its review: `pending`, `bound`, `refused`, `unresolved` or a value Engine stored.
  */
 /**
+ * A scene an object appears in, as its item lists it.
+ * @typedef {Object} ObjectSceneRef
+ * @property {string} id
+ * @property {number} [index] 0-based place in the story.
+ * @property {string} [heading]
+ */
+/**
+ * An object's item: Khaos Engine's `GET /v0/stories/{id}/objects/{objectId}` (Engine 0.11.2), as
+ * sent. `ObjectDetail` takes it as its `object`.
+ * @typedef {Object} ObjectItem
+ * @property {string} id
+ * @property {string} name
+ * @property {readonly ObjectSceneRef[]} [scenes] The scenes it appears in, in Engine's order.
+ * @property {readonly string[]} [aliases] Not read.
+ * @property {readonly Record<string, unknown>[]} [appearances] Each mention in the screenplay. Not read.
+ * @property {string} [status] Its review. Not read.
+ * @property {string} [version] The story version read.
+ */
+/**
+ * One Objects table row, from Khaos Engine's `GET /v0/stories/{id}/objects` Row (Engine 0.11.2).
  * @typedef {Object} ObjectRow
  * @property {string} id
  * @property {string} name
- * @property {number} scenes
- * @property {number} named
- * @property {string} group "group of 2", "one of glasses" (RFC 0078 §3.1), or '' for a plain object.
+ * @property {number | null} scenes The scenes it appears in; null when Engine sent no count. Never invented.
+ * @property {number | null} mentions Its mentions; null when Engine sent no count. Never invented.
+ * @property {string | null} status Its review, as sent; null when Engine sent none. `reviewLabel` words it.
  */
 /** @param {readonly ObjectRecord[]} objects @returns {ObjectRow[]} */
 export function objectRows(objects: readonly ObjectRecord[]): ObjectRow[];
@@ -110,6 +127,7 @@ export function objectRows(objects: readonly ObjectRecord[]): ObjectRow[];
 /** @typedef {{ kind: 'loading' } | { kind: 'failed', message: string } | { kind: 'loaded', areas?: readonly PlaceArea[] }} PlaceAreasRead */
 /** @param {HeadingLocations} read @param {string} locationId @returns {PlaceHeadings} */
 export function headingsFor(read: HeadingLocations, locationId: string): PlaceHeadings;
+export function reviewLabel(status: unknown): string;
 export function placeCastBars(graphContext: Record<string, unknown> | null | undefined): {
     label: string;
     value: number;
@@ -175,35 +193,81 @@ export type PlaceRow = {
     origin: string;
 };
 /**
- * The fields of khaosd's object row (`/api/v1/dashboard/objects`) the destination reads.
+ * An object's row: Khaos Engine's `GET /v0/stories/{id}/objects` Row (Engine 0.11.2), as sent.
  */
 export type ObjectRecord = {
     id: string;
     name: string;
-    scene_count?: number;
-    mentionedSceneIds?: readonly string[];
-    identityKind?: "individual" | "group" | string;
     /**
-     * A group's members, by id.
+     * The scenes the object appears in.
      */
-    members?: readonly string[];
+    scenes?: number;
     /**
-     * The groups an object belongs to, by id.
+     * The times the screenplay mentions it.
      */
-    memberOf?: readonly string[];
-    appearances?: readonly {
-        sceneId: string;
-    }[];
+    mentions?: number;
+    /**
+     * Its review: `pending`, `bound`, `refused`, `unresolved` or a value Engine stored.
+     */
+    status?: string;
 };
+/**
+ * A scene an object appears in, as its item lists it.
+ */
+export type ObjectSceneRef = {
+    id: string;
+    /**
+     * 0-based place in the story.
+     */
+    index?: number;
+    heading?: string;
+};
+/**
+ * An object's item: Khaos Engine's `GET /v0/stories/{id}/objects/{objectId}` (Engine 0.11.2), as
+ * sent. `ObjectDetail` takes it as its `object`.
+ */
+export type ObjectItem = {
+    id: string;
+    name: string;
+    /**
+     * The scenes it appears in, in Engine's order.
+     */
+    scenes?: readonly ObjectSceneRef[];
+    /**
+     * Not read.
+     */
+    aliases?: readonly string[];
+    /**
+     * Each mention in the screenplay. Not read.
+     */
+    appearances?: readonly Record<string, unknown>[];
+    /**
+     * Its review. Not read.
+     */
+    status?: string;
+    /**
+     * The story version read.
+     */
+    version?: string;
+};
+/**
+ * One Objects table row, from Khaos Engine's `GET /v0/stories/{id}/objects` Row (Engine 0.11.2).
+ */
 export type ObjectRow = {
     id: string;
     name: string;
-    scenes: number;
-    named: number;
     /**
-     * "group of 2", "one of glasses" (RFC 0078 §3.1), or '' for a plain object.
+     * The scenes it appears in; null when Engine sent no count. Never invented.
      */
-    group: string;
+    scenes: number | null;
+    /**
+     * Its mentions; null when Engine sent no count. Never invented.
+     */
+    mentions: number | null;
+    /**
+     * Its review, as sent; null when Engine sent none. `reviewLabel` words it.
+     */
+    status: string | null;
 };
 /**
  * Where a heading sits in the screenplay, as khaosd read it.

@@ -186,6 +186,8 @@ import engineCompositions from './data/engine-v0/compositions.json'
 import engineCompositionItems from './data/engine-v0/composition-items.json'
 import engineSceneItems from './data/engine-v0/scene-items.json'
 import engineLocationItems from './data/engine-v0/location-items.json'
+import engineObjects from './data/engine-v0/objects.json'
+import engineObjectItems from './data/engine-v0/object-items.json'
 import engineStoryEntry from './data/engine-v0/story-entry.json'
 import engineStory from './data/engine-v0/story.json'
 import LocationHeadings from '@khaos-machine/khaotik-ui/components/svelte/LocationHeadings.svelte'
@@ -1486,6 +1488,19 @@ const focusPlaceDetail = {
   onview: () => {},
 }
 const groupObject = objectRecords.find((o) => o.identityKind === 'group' && o.members?.length) ?? objectRecords[0] ?? null
+// The Objects table and an object's detail are Khaos Engine's capture: engine-v0/objects.json
+// (`GET /v0/stories/{id}/objects`) and engine-v0/object-items.json
+// (`GET /v0/stories/{id}/objects/{objectId}`). The focus object is the item that lists the most
+// scenes.
+const engineObjectItem = engineObjectItems.reduce((most, i) => (most && most.scenes.length >= i.scenes.length ? most : i), null)
+// ILLUSTRATIVE (D62): every captured Row is `pending`, so the other review states, an unknown
+// status and an unsent one are the first captured Rows with only `status` replaced or removed.
+// The last of them also lacks its counts, which every captured Row carries.
+const objectReviewStates = ['pending', 'bound', 'refused', 'unresolved', 'deferred']
+const engineObjectReviews = [
+  ...objectReviewStates.map((status, i) => ({ ...engineObjects.objects[i], status })),
+  (({ status: _status, scenes: _scenes, mentions: _mentions, ...row }) => row)(engineObjects.objects[objectReviewStates.length]),
+]
 const placeDirection = { spatialDescription: 'A narrow one-bedroom over a corner store: a galley kitchen, a couch facing the window, a door to the fire escape.', lighting: 'Street light through blinds', fixedFeatures: ['fire escape', 'galley kitchen'] }
 const objectDirection = { form: 'A canvas tote holding three paint tins and brushes.', materials: 'canvas, tin', distinguishingDetails: ['paint-spattered handles'] }
 const identitySnippet = (kind, item) => ({ identity: [{ component: IdentitySide, props: { kind, item, named: [], deletable: false } }] })
@@ -1752,7 +1767,8 @@ const placePanes = [
   {
     id: 'object-table', name: 'ObjectTable', kind: 'component', section: 'screens', group: 'objects', component: ObjectTable,
     examples: [
-      { label: 'Objects (captured)', props: { objects: objectRecords, selected: groupObject?.id ?? '', onselect: () => {} } },
+      { label: 'Objects (Engine capture)', props: { objects: engineObjects.objects, selected: engineObjectItem?.id ?? '', onselect: () => {} } },
+      { label: 'Each review state, an unsent one and no counts (illustrative)', props: { objects: engineObjectReviews, onselect: () => {} } },
       { label: 'Empty', props: { objects: [] } },
       { label: 'Reading', props: { objects: [], status: { kind: 'loading' } } },
       // khaos-app: a failed story read (ATLAS_READ_FAILED on Brick & Steel) once read as an empty story. The message is illustrative.
@@ -1762,7 +1778,7 @@ const placePanes = [
   {
     id: 'object-detail', name: 'ObjectDetail', kind: 'component', section: 'screens', group: 'objects', component: ObjectDetail,
     examples: [
-      { label: `${groupObject?.name ?? 'Object'} (captured)`, props: { object: groupObject, scenes: storyScenes, onRevealScene: () => {}, images: { kind: 'loaded', rows: [] }, onview: () => {} } },
+      { label: `${engineObjectItem?.name ?? 'Object'} (Engine capture)`, props: { object: engineObjectItem, onRevealScene: () => {}, images: { kind: 'loaded', rows: [] }, onview: () => {} } },
       { label: 'Empty', props: { object: null } },
     ],
   },
