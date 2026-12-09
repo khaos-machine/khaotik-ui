@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { sceneAccount, sceneRows, screenplayElements } from '@khaos-machine/khaotik-ui/components/svelte/lib/scenes.js'
-import { analysis, missingPaths, recorder, scenes as engineScenes } from './engine-capture.js'
+import { sceneAccount, sceneDialogueBars, sceneRows, screenplayElements } from '@khaos-machine/khaotik-ui/components/svelte/lib/scenes.js'
+import { analysis, missingPaths, recorder, sceneItems, scenes as engineScenes } from './engine-capture.js'
 import { ENGINE_OPTIONAL } from './engine-optional.js'
 
 // Khaos Engine's `GET /v0/stories/{id}/scenes` Rows (engine-v0/scenes.json) and, for each
@@ -104,53 +104,93 @@ describe('the scene rows', () => {
   })
 })
 
-describe('the scene text', () => {
-  const segment = {
-    kind: 'scene',
-    sceneId: 'scn_48',
-    label: "INT. DESMOND'S APARTMENT - NIGHT",
-    startMs: 0,
-    durationMs: 8000,
-    events: [
-      { elementType: 'action', elementId: 'act_1', text: 'Des is watching a late movie.' },
-      { elementType: 'dialogue', elementId: 'dia_1', text: 'Hello', characterId: 'chr_des', characterName: 'DESMOND', parenthetical: '(sleepy)' },
-      { elementType: 'transition', elementId: 'tr_1', text: 'JUMP CUT TO:' },
-    ],
-  }
+// B2: Khaos Engine's scene items (`GET /v0/stories/{id}/scenes/{sceneId}`, engine-v0/scene-items.json).
+const items = sceneItems
 
-  it('is the slugline, then each element as written, with a cue and a parenthetical before a line', () => {
-    expect(screenplayElements(segment).map((e) => [e.kind, e.text])).toEqual([
-      ['slugline', "INT. DESMOND'S APARTMENT - NIGHT"],
-      ['action', 'Des is watching a late movie.'],
-      ['character', 'DESMOND'],
-      ['parenthetical', '(sleepy)'],
-      ['dialogue', 'Hello'],
-      ['transition', 'JUMP CUT TO:'],
+describe("the scene item's helpers read Engine's item", () => {
+  it('reads only keys the captured scene items hold', () => {
+    const read = recorder()
+    for (const item of items) {
+      const wrapped = read.wrap(item)
+      screenplayElements(wrapped)
+      sceneAccount(wrapped)
+      sceneDialogueBars(wrapped)
+    }
+    // The empty-input guard: a run over nothing records nothing and would pass vacuously.
+    expect(items.length).toBeGreaterThan(0)
+    expect(read.paths.size).toBeGreaterThan(0)
+    expect(missingPaths(items, read.paths, 'scene-items[]', ENGINE_OPTIONAL)).toEqual([])
+  })
+})
+
+describe('the scene text', () => {
+  const [item] = items
+
+  it("is the item's heading, then each event as written, with a cue and a parenthetical before a line", () => {
+    const withParenthetical = /** @type {typeof item} */ (items.find((s) => s.events.some((e) => e.parenthetical)))
+    const event = /** @type {typeof item.events[number]} */ (withParenthetical.events.find((e) => e.parenthetical))
+    const lines = screenplayElements(withParenthetical)
+    expect(lines[0]).toEqual({ id: `${withParenthetical.id}:slugline`, kind: 'slugline', text: withParenthetical.heading })
+    const at = lines.findIndex((l) => l.id === event.id)
+    expect(lines.slice(at - 2, at + 1)).toEqual([
+      { id: `${event.id}:cue`, kind: 'character', text: event.characterName },
+      { id: `${event.id}:paren`, kind: 'parenthetical', text: event.parenthetical },
+      { id: event.id, kind: 'dialogue', text: event.text, characterId: event.characterId },
     ])
   })
 
-  it('keeps the engine’s element id on each line, so a selection names a real element', () => {
-    const ids = screenplayElements(segment).map((e) => e.id)
-    expect(ids).toContain('act_1')
-    expect(ids).toContain('dia_1')
+  // `characterId` and `characterName` are optional on an event (Engine's `Event`, skip_serializing_if);
+  // every captured dialogue line carries both, so one is built from a captured line without them.
+  it('gives a dialogue line with no speaker no cue and no speaker id', () => {
+    const line = /** @type {typeof item.events[number]} */ (item?.events.find((e) => e.kind === 'dialogue'))
+    const { characterId: _i, characterName: _n, ...unnamed } = line
+    expect(screenplayElements({ ...item, events: [unnamed] }).slice(1)).toStrictEqual([{ id: line.id, kind: 'dialogue', text: line.text }])
+  })
+
+  it("keeps Engine's event id and kind on each line, so a selection names a real event", () => {
+    const lines = screenplayElements(/** @type {typeof item} */ (item))
+    for (const e of item?.events ?? []) expect(lines.find((l) => l.id === e.id), e.id).toMatchObject({ kind: e.kind, text: e.text })
+    const ids = lines.map((l) => l.id)
     expect(new Set(ids).size).toBe(ids.length)
   })
 })
 
 describe('a scene’s accounts', () => {
-  it('joins the ids the row serves to names, and drops one the lists do not hold', () => {
-    const s = scene(4, { locationId: 'loc_1', nonSpeaking: ['c2'], mentioned: ['c3', 'gone'], objects: ['o1'], mentionedObjects: ['o2'], mentionedLocations: ['loc_2'] })
-    const account = sceneAccount(s, {
-      characters: [{ id: 'c2', name: 'JETTA' }, { id: 'c3', name: 'MADISON' }],
-      locations: [{ id: 'loc_1', name: "DESMOND'S APARTMENT" }, { id: 'loc_2', name: 'AIRPORT' }],
-      objects: [{ id: 'o1', name: 'phone' }, { id: 'o2', name: 'car' }],
+  it("reads the item's number, place, setting, text lines, named places and objects, as sent", () => {
+    const item = /** @type {typeof items[number]} */ (items.find((s) => s.locations.length && s.objects.length))
+    expect(sceneAccount(item)).toEqual({
+      number: item.index + 1,
+      location: item.location?.name,
+      setting: `${item.type} · ${item.timeOfDay}`,
+      lines: item.textLines,
+      named: item.locations.map((l) => ({ id: l.id, name: l.name })),
+      objects: item.objects.map((o) => ({ id: o.id, name: o.name })),
     })
-    expect(account).toEqual({
-      location: "DESMOND'S APARTMENT",
-      nonSpeaking: [{ id: 'c2', name: 'JETTA' }],
-      mentioned: [{ id: 'c3', name: 'MADISON' }],
-      named: [{ id: 'o2', name: 'car' }, { id: 'loc_2', name: 'AIRPORT' }],
-      objects: [{ id: 'o1', name: 'phone' }],
-    })
+  })
+
+  // Absent means hidden: `type` and `timeOfDay` are optional (`scenes.rs:42-45`).
+  it("shows only the setting the item sends, and none when it sends neither", () => {
+    const untyped = /** @type {typeof items[number]} */ (items.find((s) => !('type' in s)))
+    expect(sceneAccount(untyped).setting).toBe(untyped.timeOfDay)
+    const { type: _t, timeOfDay: _d, ...bare } = /** @type {typeof items[number]} */ (items[0])
+    expect(sceneAccount(bare).setting).toBe('')
+  })
+
+  it('has no place for a scene whose heading names none', () => {
+    expect(sceneAccount({ ...items[0], location: null }).location).toBeNull()
+  })
+})
+
+describe('who speaks', () => {
+  it("is the item's speakers, as Engine names and counts them, most lines first", () => {
+    const item = /** @type {typeof items[number]} */ (items.find((s) => s.characters.length > 2))
+    const bars = sceneDialogueBars(item)
+    expect(bars).toHaveLength(item.characters.length)
+    for (const c of item.characters) expect(bars).toContainEqual({ label: c.name, value: c.lines, id: c.id })
+    expect(bars.map((b) => b.value)).toEqual([...bars.map((b) => b.value)].sort((a, b) => b - a))
+  })
+
+  it('keeps the id of a speaker Engine sent no name for', () => {
+    expect(sceneDialogueBars({ ...items[0], characters: [{ id: 'character_x', name: '', lines: 3 }] })).toEqual([{ label: 'character_x', value: 3, id: 'character_x' }])
   })
 })

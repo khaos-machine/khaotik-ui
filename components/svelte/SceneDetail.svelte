@@ -1,7 +1,7 @@
 <script>
   // A scene's working document: a Screenplay | Analysis switch, and a Read view while a read of
-  // this scene is open. Screenplay is the scene's elements as the composition serves them, each
-  // a selectable line; without a composition, the engine's raw text. The Read view is the
+  // this scene is open. Screenplay is the heading and events of Khaos Engine's scene item, each
+  // a selectable line; for an item with no events, the engine's raw text. The Read view is the
   // host's read timeline, passed as the `read` snippet, and opens itself when the read does.
   // Moved from Khaos App (catalog app-coverage plan, T3).
   import { untrack } from 'svelte'
@@ -11,21 +11,19 @@
   import SegmentedControl from './SegmentedControl.svelte'
   import { screenplayElements } from './lib/scenes.js'
 
-  /** @typedef {import('./lib/scenes.js').SceneRecord} SceneRecord */
-  /** @typedef {import('./lib/scenes.js').CompositionSegment} CompositionSegment */
+  /** @typedef {import('./lib/scenes.js').SceneItem} SceneItem */
   /** @typedef {'screenplay' | 'analysis' | 'read'} SceneView */
 
   /**
-   * The scene's raw text, read when it has no composition.
+   * The scene's raw text, read when its item has no events.
    * @typedef {{ kind: 'none' } | { kind: 'loading' } | { kind: 'failed', message: string } | { kind: 'text', text: string }} SceneTextRead
    */
 
   /**
    * @typedef {Object} Props
-   * @property {SceneRecord | null} [scene] The selected scene's row; null when none is selected.
-   * @property {CompositionSegment | null} [segment] The scene's composition segment; null when it has none.
-   * @property {SceneTextRead} [sceneText] The scene's raw text, shown when there is no segment.
-   * @property {string} [selectedLine] The selected element's id.
+   * @property {SceneItem | null} [scene] The selected scene: Khaos Engine's `GET /v0/stories/{id}/scenes/{sceneId}` item (Engine 0.11.1), as sent; null when none is selected. Its heading and events are the screenplay, and its events quote the analysis's evidence.
+   * @property {SceneTextRead} [sceneText] The scene's raw text, shown when the item has no events.
+   * @property {string} [selectedLine] The selected line's id: an event's `id`.
    * @property {(elementId: string) => void} [onselectline] Reports a selected line.
    * @property {Record<string, unknown> | null} [analysis] The scene's analysis: Khaos Engine's `/analysis` read, the scene's `scenes[]` entry's `analysis`, as `SceneAnalysis` takes it.
    * @property {import('./lib/scene-analysis.js').AnalysisMadeBy | null} [madeBy] The same entry's `madeBy`, passed to `SceneAnalysis`.
@@ -39,7 +37,6 @@
   /** @type {Props} */
   let {
     scene = null,
-    segment = null,
     sceneText = { kind: 'none' },
     selectedLine = '',
     onselectline = undefined,
@@ -61,7 +58,7 @@
     if (readOpening) untrack(() => (tab = 'read'))
   })
 
-  const elements = $derived(segment ? screenplayElements(segment) : [])
+  const elements = $derived(scene?.events.length ? screenplayElements(scene) : [])
 </script>
 
 {#if !scene}
@@ -84,9 +81,9 @@
         {@render read?.()}
       {:else if view === 'screenplay'}
         {#if elements.length}
-          <ScreenplayText {elements} selected={selectedLine} onselect={onselectline} label={scene.slugline ?? 'Scene'} uiId="story.scene.text" />
+          <ScreenplayText {elements} selected={selectedLine} onselect={onselectline} label={scene.heading} uiId="story.scene.text" />
         {:else if sceneText.kind === 'text'}
-          <!-- No composition for this scene: the engine's raw text. -->
+          <!-- No events in this scene's item: the engine's raw text. -->
           <pre class="ui-scene-detail__raw">{sceneText.text}</pre>
         {:else if sceneText.kind === 'loading'}
           <EmptyState title="Loading scene text…" icon="circle-notch" />
@@ -96,7 +93,7 @@
           <EmptyState title="No scene text" description="The engine has no screenplay text for this scene." icon="text-align-left" />
         {/if}
       {:else}
-        <SceneAnalysis {analysis} {madeBy} {names} events={segment?.events ?? []} {standing} />
+        <SceneAnalysis {analysis} {madeBy} {names} events={scene.events} {standing} />
       {/if}
     </div>
   </div>

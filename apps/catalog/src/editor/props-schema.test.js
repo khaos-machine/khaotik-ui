@@ -143,6 +143,8 @@ describe('the props schema, read out of the components', () => {
       'PlaceStructure.areaKinds',
       'PlaceTable.standings',
       'PlaceViewer.definition',
+      // The composition item's character id → name map: a map, never typed in.
+      'Player.characters',
       // A job is a host's object — kind, phase, counts and clocks together —
       // and a control for one prop of it would demo half a state. The catalog
       // shows every job state as its own fixture instead.
@@ -184,7 +186,7 @@ describe('the props schema, read out of the components', () => {
       'StoryOverview.coverage', 'StoryOverview.journeys', 'StoryOverview.premise', 'StoryOverview.relationships', 'StoryOverview.structure', 'StoryOverview.structureMadeBy',
       'StoryOverviewOutline.coverage', 'StoryOverviewOutline.journeys', 'StoryOverviewOutline.premise', 'StoryOverviewOutline.relationships', 'StoryOverviewOutline.structure', 'StoryOverviewScreen.coverage', 'StoryOverviewScreen.journeys', 'StoryOverviewScreen.premise', 'StoryOverviewScreen.relationships', 'StoryOverviewScreen.strip', 'StoryOverviewScreen.structure', 'StoryOverviewScreen.structureMadeBy',
       'StoryOverviewSide.coverage', 'StoryOverviewSide.journeys', 'StoryOverviewSide.relationships', 'StoryOverviewSide.selected', 'StoryOverviewSide.structure',
-      'StoryPlayback.portraits', 'StoryPlayer.waveforms',
+      'StoryPlayback.portraits', 'StoryPlayer.characters', 'StoryPlayer.waveforms',
       // Resolved image URLs keyed by the host's reference ids: no literal control.
       'SubjectImages.urls',
     ])

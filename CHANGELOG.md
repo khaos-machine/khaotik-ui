@@ -34,6 +34,42 @@ current pin.
 
 - `originLabel`, and the `CharacterItem` and `SceneRef` typedefs, in `lib/characters.js`.
 
+## [0.201.0] — 2026-12-08
+
+### Changed
+
+- **Breaking: `SceneDetail`, `SceneSide`, `SceneAnalysis` and the scene helpers take Khaos Engine's scene item** (D106). The
+  input is Engine's `GET /v0/stories/{id}/scenes/{sceneId}` item, typed as the new `SceneItem` (Engine 0.11.1). `SceneRecord`
+  is now the scenes Row alone, which `SceneTable` takes; it no longer carries khaosd's keys.
+  - `SceneDetail` loses its `segment` prop. The screenplay is the item's `heading`, then its `events`, keyed by `id` and kinded
+    by `kind` (khaosd's `elementId` and `elementType`). The raw `sceneText` shows when the item has no events.
+  - `SceneAnalysis`'s `events` are the item's events, `{ id, text }`, and `SceneDetail` passes them. A suggestion's evidence
+    now quotes the event's words, where it showed the event id.
+  - `SceneSide` loses its `characters`, `locations` and `objects` props: the item names its own speakers, place, places and
+    objects. Setting shows the item's `type` and `timeOfDay` again, and is left out when it sends neither. Lines is the
+    item's `textLines`. There is no Words row, and no "Present, silent" or "Mentioned" row, because Engine sends no word
+    count and no silent or mentioned characters. "Named here" lists the item's `locations`; "Objects" lists its `objects`,
+    which Engine does not split into present and mentioned.
+  - `screenplayElements(scene)`, `sceneAccount(scene)` and `sceneDialogueBars(scene)` take the item, and the last two take
+    no lists. `SceneAccount` is `{ number, location, setting, lines, named, objects }`. `CompositionSegment` and
+    `CompositionEvent` leave `lib/scenes.js`.
+- The catalog's `SceneDetail` and `SceneSide` examples draw Engine's scene item, and its "A read open" example is hidden,
+  because its read pane is a recording, which Engine does not serve. The editor gains a `scene-items` dataset.
+
+## [0.200.0] — 2026-12-08
+
+### Changed
+
+- **Breaking: playback takes Khaos Engine's composition** (D105), `GET /v0/stories/{id}/compositions/{id}`. `buildTimeline`, `StoryPlayer`, `Player` and `ReadTimeline` take its `segments`: scene rows `{ kind: 'scene', sceneId, index, heading, durationMs, events }` and section rows `{ kind: 'section', sectionId, level, title, events }`, each event `{ id, kind, startMs, durationMs, timing, characterId? }` with a composition-absolute `startMs`. On input, `elementId` is `id`, `elementType` is `kind`, and a segment's `label` is its `heading` or `title`; a segment has no `startMs`. `buildTimeline(segments, { characters, sceneEvents })` takes the speakers and the words.
+- **Breaking: `Player`'s `total` is removed.** The transport prints the `durationMs` prop as the total, and without it prints the elapsed time alone; a section's end is the next same-or-shallower section's start, or `durationMs` for the last, or hidden. The extent places beats and is never printed.
+- **Breaking: `ReadTimeline`'s `segments`** take one scene segment in Engine's shape; a read's lines carry no words.
+- A composition where no event has a length reads "This composition has nothing to play yet.". An estimated beat shows " · estimated" beside its time and in its bar's title. A scene with no heading reads "Scene {n}", and one with neither heading nor index "A scene no longer in this story". An untitled section's band is named "Section at {start}". A beat lasting 0 is 4px wide, says "Shorter than the timeline can express." and shows its start alone. The unreadable line names the missing key and no counts.
+- A selected section shows no synopsis and no "There is no synopsis" line (pending khaos-engine #200). The audio lane and the panel's speaker icon do not render: Engine's composition carries no recordings. `Player`'s Scenes pane shows no segment count.
+
+### Added
+
+- `StoryPlayer` and `Player` take `characters` (the composition item's id → name map), `sceneEvents` (the Scene items' events, by event id; partial is allowed) and `durationMs` (the composition list row's). `Player` forwards them to its timeline.
+
 ## [0.199.0] — 2026-12-08
 
 ### Changed

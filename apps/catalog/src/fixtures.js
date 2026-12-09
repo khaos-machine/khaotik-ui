@@ -182,6 +182,9 @@ import engineScenes from './data/engine-v0/scenes.json'
 import engineCharacters from './data/engine-v0/characters.json'
 import engineCharacterItems from './data/engine-v0/character-items.json'
 import engineLocations from './data/engine-v0/locations.json'
+import engineCompositions from './data/engine-v0/compositions.json'
+import engineCompositionItems from './data/engine-v0/composition-items.json'
+import engineSceneItems from './data/engine-v0/scene-items.json'
 import engineLocationItems from './data/engine-v0/location-items.json'
 import LocationHeadings from '@khaos-machine/khaotik-ui/components/svelte/LocationHeadings.svelte'
 import ObjectDetail from '@khaos-machine/khaotik-ui/components/svelte/ObjectDetail.svelte'
@@ -999,16 +1002,13 @@ const timecode = (seconds) => {
   return h ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`
 }
 
-// A captured scene read (data/scene-read.json) as StoryPlayer takes it: one scene segment,
-// one event per line, each carrying the engine's startMs and durationMs.
+// A captured scene read's lines (data/scene-read.json). Its StoryPlayer segment is gone: the read
+// is khaosd's, and an example whose subject is a recording may not render on a reshaped read (frame
+// §2c). The Waveform example reads readSeconds.
 const peakSeconds = (peaks) => (peaks.length * peaks.samples_per_pixel) / peaks.sample_rate
 const readLines = sceneReadData.read.lines
 const readEndMs = readLines.at(-1).startMs + readLines.at(-1).durationMs
 const readSeconds = readEndMs / 1000
-const sceneReadSegment = {
-  kind: 'scene', sceneId: sceneReadData.read.sceneId, label: sceneReadData.sceneHeading, startMs: 0, durationMs: readEndMs,
-  events: readLines.map((l) => ({ elementType: l.elementType, elementId: l.eventId, startMs: l.startMs, durationMs: l.durationMs, text: l.text })),
-}
 
 // The launcher with its engine and routing ready. Shared by every example so
 // they differ only in their stories and their setup path.
@@ -1272,13 +1272,10 @@ const characterPanes = [
 ]
 
 // The Scenes destination's panes (catalog app-coverage plan, T3), on the first scene, "Eviction
-// Notice", as khaosd serves it (scenes-destination.json, composition.json, staleness.json): its
-// row, text and standing, and the places and objects its accounts name. Its analysis is Khaos
-// Engine's (below). The read
-// timeline, the line inspector and the reads are those panes' own fixtures, passed as snippets.
-// The one captured read (scene-read.json) is of another scene, so the examples that show it say so.
-const sceneRecords = scenesDestination.scenes
-const evictionRecord = sceneRecords.find((s) => s.id === scenesDestination.focus.id) ?? null
+// Notice". Its item and analysis are Khaos Engine's (below); the illustrative stale standing is
+// khaosd's (staleness.json). The line inspector and the reads are those panes' own fixtures,
+// passed as snippets. The one captured read (scene-read.json) is of another scene, so the example
+// that shows it says so.
 // The scene table is Khaos Engine's (B1, #78): the `GET /v0/stories/{id}/scenes` Rows
 // (engine-v0/scenes.json), titled from the `/analysis` body's `scenes`, each standing that row's
 // own `state`. Every Row carries `textLines`, and Engine measures no word count, so Words is
@@ -1291,14 +1288,23 @@ const sceneStandings = Object.fromEntries(stalenessData.scenes.map((s) => [s.sce
 // its first scene, INT. INDUSTRIAL ARTIST SPACE - DAY, the scene khaosd's capture calls Eviction
 // Notice and Engine titles Eviction and a Call for Help, with the `madeBy` beside it. A suggestion
 // binds to a character or a place, so Engine's character and location lists name the target.
-// Its standing is Engine's own, the entry's `state` (current). Until the scene item moves to Engine, the composition's events carry khaosd's ids, which
-// Engine's evidence does not cite, so an evidence line shows its event id.
+// Its standing is Engine's own, the entry's `state` (current).
 const engineEviction = engineAnalysis.scenes[0]
 const engineNames = [...engineCharacters.characters, ...engineLocations.locations]
-const sceneLists = { characters: charactersDestination.characters, locations: scenesDestination.locations, objects: scenesDestination.objects }
+// The same scene's item (B2): Khaos Engine's `GET /v0/stories/{id}/scenes/{sceneId}`
+// (engine-v0/scene-items.json), found by the analysis entry's `sceneId`. Its events are the
+// screenplay, and Engine's evidence cites their ids, so an evidence line quotes the event.
+const evictionItem = engineSceneItems.find((s) => s.id === engineEviction.sceneId) ?? null
+const evictionItemLine = evictionItem?.events.find((e) => e.kind === 'dialogue')
+// ILLUSTRATIVE (D62, as D74 widened it): every captured item has events, so the raw-text
+// fallback is shown on this item with its events left out. The raw text is its own events' words.
+// Engine's analysis cites the events left out, so these examples carry no analysis: its evidence
+// would quote raw event ids, a pairing Engine never serves (B2 review, F1).
+const evictionNoEvents = evictionItem && { ...evictionItem, events: [] }
+const evictionNoEventsDetail = { scene: evictionNoEvents, onselectline: () => {} }
+const evictionItemText = (evictionItem?.events ?? []).map((e) => e.text).join('\n\n')
 const evictionDetail = {
-  scene: evictionRecord,
-  segment: evictionSegment ?? null,
+  scene: evictionItem,
   analysis: engineEviction.analysis,
   madeBy: engineEviction.madeBy,
   names: engineNames,
@@ -1320,16 +1326,16 @@ const scenePanes = [
   {
     id: 'scene-analysis', name: 'SceneAnalysis', kind: 'component', section: 'screens', group: 'scenes', component: SceneAnalysis,
     examples: [
-      { label: 'Eviction and a Call for Help (Engine capture)', props: { analysis: engineEviction.analysis, madeBy: engineEviction.madeBy, names: engineNames, standing: engineEviction.state } },
+      { label: 'Eviction and a Call for Help (Engine capture)', props: { analysis: engineEviction.analysis, events: evictionItem?.events ?? [], madeBy: engineEviction.madeBy, names: engineNames, standing: engineEviction.state } },
       // ILLUSTRATIVE (D62, as D74 widened it): every scene in Engine's capture is current, so no
       // Engine standing is stale. The analysis, `madeBy` and names are Engine's; the standing is
       // NOT: it is khaosd's captured standing of this same scene (staleness.json), which khaosd
       // marks stale and Engine's capture marks current.
-      { label: 'Stale (illustrative: khaosd standing)', props: { analysis: engineEviction.analysis, madeBy: engineEviction.madeBy, names: engineNames, standing: sceneStandings[scenesDestination.focus.id] } },
+      { label: 'Stale (illustrative: khaosd standing)', props: { analysis: engineEviction.analysis, events: evictionItem?.events ?? [], madeBy: engineEviction.madeBy, names: engineNames, standing: sceneStandings[scenesDestination.focus.id] } },
       // ILLUSTRATIVE (D62, as D74 widened it): every scene in Engine's capture carries a
       // `madeBy`, so a host that passes none is shown by leaving it out: no Made by section.
       // Everything else is Engine's capture, the standing included.
-      { label: 'No madeBy (illustrative)', props: { analysis: engineEviction.analysis, names: engineNames, standing: engineEviction.state } },
+      { label: 'No madeBy (illustrative)', props: { analysis: engineEviction.analysis, events: evictionItem?.events ?? [], names: engineNames, standing: engineEviction.state } },
       { label: 'Refused (illustrative)', props: { analysis: null, standing: { state: 'none', refusal: 'scene 2 is not analysed: the nth scene process is not approved; scene analysis stops after scene 1' } } },
       { label: 'Empty', props: { analysis: null } },
     ],
@@ -1337,21 +1343,20 @@ const scenePanes = [
   {
     id: 'scene-detail', name: 'SceneDetail', kind: 'component', section: 'screens', group: 'scenes', component: SceneDetail,
     examples: [
-      { label: 'Eviction Notice (captured)', props: { ...evictionDetail, selectedLine: evictionLine?.elementId ?? '' } },
-      { label: "A read open (another scene's captured read)", props: { ...evictionDetail, readOpen: true, readOpening: true },
-        snippets: { read: [{ component: ReadTimeline, props: { state: { kind: 'loaded' }, segments: [sceneReadSegment], peaks: sceneReadData.readPeaks ?? null, currentTime: 0, selectedElementId: readLines[0]?.eventId ?? '' } }] } },
-      { label: 'No composition', props: { ...evictionDetail, segment: null, sceneText: { kind: 'text', text: evictionEvents.map((e) => e.text ?? '').join('\n\n') } } },
-      { label: 'Reading the text', props: { ...evictionDetail, segment: null, sceneText: { kind: 'loading' } } },
+      { label: 'Eviction and a Call for Help (Engine capture)', props: { ...evictionDetail, selectedLine: evictionItemLine?.id ?? '' } },
+      // "A read open" is hidden (frame §2c): its read pane is a recording, which has no Engine source.
+      { label: 'No events (illustrative)', props: { ...evictionNoEventsDetail, sceneText: { kind: 'text', text: evictionItemText } } },
+      { label: 'Reading the text (illustrative)', props: { ...evictionNoEventsDetail, sceneText: { kind: 'loading' } } },
       { label: 'Empty', props: { scene: null } },
     ],
   },
   {
     id: 'scene-side', name: 'SceneSide', kind: 'component', section: 'screens', group: 'scenes', component: SceneSide,
     examples: [
-      { label: "With reads (another scene's captured read)", props: { scene: evictionRecord, ...sceneLists },
+      { label: "With reads (another scene's captured read)", props: { scene: evictionItem },
         snippets: { reads: [{ component: SceneReads, props: { sceneHeading: sceneReadData.sceneHeading, takes: sceneReadTakes, chosenId: sceneReadTakes[0]?.id ?? '', canDownload: true, narrator: { status: 'usable' }, skipped: [] } }] } },
-      { label: 'Eviction Notice (captured)', props: { scene: evictionRecord, ...sceneLists } },
-      { label: 'A line selected', props: { scene: evictionRecord, ...sceneLists },
+      { label: 'Eviction and a Call for Help (Engine capture)', props: { scene: evictionItem } },
+      { label: 'A line selected', props: { scene: evictionItem },
         snippets: { line: [{ component: LineInspector, props: { event: evictionAction ? { elementType: 'action', text: evictionAction.text } : null, backLabel: 'Back to the scene' } }] } },
       { label: 'Empty', props: { scene: null } },
     ],
@@ -1795,7 +1800,6 @@ const assembledRead = sceneRead && {
   ...sceneRead,
   media: { format: sceneRead.media.format, sizeBytes: sceneRead.media.sizeBytes, assembledFrom: sceneRecordings.filter((r) => r.kind === 'line').slice(0, 3).map((r) => r.id) },
 }
-const sceneReadSnippets = { read: [{ component: ReadTimeline, props: { state: { kind: 'loaded' }, segments: [sceneReadSegment], peaks: sceneReadData.readPeaks ?? null, currentTime: 0, selectedElementId: readLines[0]?.eventId ?? '' } }] }
 const takePeaks = { [imagesAudio.peaks.recordingId]: { kind: 'loaded', peaks: imagesAudio.peaks.value } }
 const refusedFrom = (r, code, reason) => ({ kind: r.kind, id: r.id, scene: r.scene, code, reason })
 const illustrativeRefused = lineTake ? [
@@ -1838,8 +1842,8 @@ const mediaPanes = [
     id: 'audio-detail', name: 'AudioDetail', kind: 'component', section: 'screens', group: 'audio', component: AudioDetail,
     examples: [
       { label: 'A line take (captured, silent)', props: { recording: lineTake, playback: { kind: 'ready', url: '' }, peaks: takePeaks[imagesAudio.peaks.recordingId], onRevealScene: () => {}, onRevealCharacter: () => {}, onOpenVoice: () => {} } },
-      { label: "A scene read (another scene's captured read)", props: { recording: sceneRead, onRevealScene: () => {}, onOpenVoice: () => {} }, snippets: sceneReadSnippets },
-      { label: 'A scene read assembled from takes (illustrative media)', props: { recording: assembledRead, onRevealScene: () => {}, onOpenVoice: () => {} }, snippets: sceneReadSnippets },
+      { label: "A scene read (another scene's captured read)", props: { recording: sceneRead, onRevealScene: () => {}, onOpenVoice: () => {} } },
+      { label: 'A scene read assembled from takes (illustrative media)', props: { recording: assembledRead, onRevealScene: () => {}, onOpenVoice: () => {} } },
       { label: 'Reading the recording', props: { recording: lineTake, playback: { kind: 'loading' } } },
       { label: 'Recording not read', props: { recording: lineTake, playback: { kind: 'failed', message: 'NOT_FOUND: take audio missing' } } },
       { label: 'Empty', props: { recording: null } },
@@ -2264,43 +2268,63 @@ const reviewPanes = [
   },
 ]
 
-// The text-preview Player on the captured composition (composition.json), timed by the kit's own
-// buildTimeline, as Khaos App's player model times it. The playhead sits on the opening scene's
-// first spoken beat; its scene text is that scene's beats, as the composition holds them.
-const playerTimeline = buildTimeline(compositionData.segments)
-const playerOpening = playerTimeline.segments[0] ?? null
+// Khaos Engine's composition (engine-v0/composition-items.json, `GET
+// /v0/stories/{id}/compositions/{id}`), its list row (compositions.json, found by the item's id),
+// and the Scene items' events (scene-items.json), which carry each beat's words by event id.
+const engineComposition = engineCompositionItems[0] ?? null
+const engineCompositionRow = engineCompositions.compositions.find((c) => c.id === engineComposition?.id) ?? null
+const engineSceneEvents = engineSceneItems.flatMap((s) => s.events)
+
+// D62, declared: the captured composition's first four segments (three scenes and a section, with
+// their ids, kinds, headings, speakers and order as captured) with every event's TIME REPLACED:
+// 2 s each, back to back from 0. The capture is untimed (its story predates engine.capture.v4, so
+// every durationMs is 0), and this is the timed state it cannot reach. A scene's durationMs is the
+// sum of its own events, as Engine computes it; the list row's durationMs is the sum of them all.
+const D62_EVENT_MS = 2000
+const timedSegments = (() => {
+  let at = 0
+  return (engineComposition?.segments ?? []).slice(0, 4).map((segment) => {
+    const events = segment.events.map((event) => {
+      const placed = { ...event, startMs: at, durationMs: D62_EVENT_MS }
+      at += D62_EVENT_MS
+      return placed
+    })
+    return segment.kind === 'scene' ? { ...segment, events, durationMs: events.length * D62_EVENT_MS } : { ...segment, events }
+  })
+})()
+export const timedComposition = engineComposition && { ...engineComposition, segments: timedSegments }
+export const timedCompositionDurationMs = timedSegments.reduce((sum, s) => sum + s.events.length * D62_EVENT_MS, 0)
+export { engineComposition, engineCompositionRow, engineSceneEvents }
+
+// The Player on Khaos Engine's captured composition, placed by the kit's own buildTimeline with
+// the item's characters and the Scene items' words. The playhead sits on the opening scene's first
+// spoken beat; its scene text is that scene's beats. The total is the list row's durationMs.
+const playerTimeline = buildTimeline(engineComposition?.segments ?? [], { characters: engineComposition?.characters ?? null, sceneEvents: engineSceneEvents })
+const playerOpening = playerTimeline.segments.find((s) => s.kind === 'scene') ?? null
 const playerFocus = playerOpening?.events.find((e) => e.elementType === 'dialogue') ?? null
 const playerProps = {
-  state: { kind: 'loaded' }, segments: compositionData.segments, timeline: playerTimeline,
+  state: { kind: 'loaded' }, segments: engineComposition?.segments ?? [], timeline: playerTimeline,
+  characters: engineComposition?.characters ?? null, sceneEvents: engineSceneEvents, durationMs: engineCompositionRow?.durationMs ?? null,
   currentSceneIndex: 0, selectedSceneIndex: 0, playingScene: playerOpening, inspected: playerOpening, focus: playerFocus,
-  activeCharacterName: playerFocus?.characterName ?? '', currentTime: playerFocus?.start ?? 0, total: playerTimeline.total,
+  activeCharacterName: playerFocus?.characterName ?? '', currentTime: playerFocus?.start ?? 0,
   playing: false, scale: 10, selectedElementId: playerFocus?.elementId ?? '',
   sceneText: { kind: 'text', text: (playerOpening?.events ?? []).map((e) => e.text ?? '').join('\n\n') },
   onSelectScene: () => {}, onGoToScene: () => {}, onSelect: () => {}, onSeek: () => {}, onTogglePlay: () => {}, onScaleChange: () => {},
 }
 
 // The story player on khaosd's playback snapshot (story-playback.json): the opening scene, read,
-// with its first spoken line under the playhead. The inspector shows that line, the timeline the
-// opening two scenes; Madison's portrait is the catalog's figure, since image bytes are not captured.
+// with its first spoken line under the playhead; Madison's portrait is the catalog's figure, since
+// image bytes are not captured. Its examples are hidden (frame §2c, §6); phone-layout.test.js
+// reads these props for StoryPlayback's own phone sheets.
 const playbackSegments = storyPlaybackData.segments
 const playbackOpening = playbackSegments[0] ?? null
 const playbackLine = playbackOpening?.events.find((e) => e.elementType === 'dialogue') ?? null
 const playbackSpeaker = playbackOpening?.context?.characters.find((c) => c.id === playbackLine?.characterId) ?? null
-const unreadScene = playbackSegments.find((s) => s.kind === 'scene' && !s.audio && !s.reads.length) ?? null
-const playbackProps = {
+export const playbackProps = {
   state: { kind: 'loaded' }, segments: playbackSegments, current: playbackOpening, focus: playbackLine,
   portraits: playbackSpeaker ? { [playbackSpeaker.portraitReferenceId]: { state: 'ready', url: madisonFigure } } : {},
   playing: false, time: (playbackLine?.startMs ?? 0) / 1000, inspectorOpen: true,
   onNavigate: () => {}, onOpenReadings: () => {}, onFocusModeChange: () => {}, onTogglePlay: () => {}, onPreviewText: () => {}, onLeavePreview: () => {},
-}
-const playbackSnippets = {
-  inspector: [{ component: PlaybackEventInspector, props: {
-    scene: playbackOpening,
-    event: playbackLine ? { elementType: playbackLine.elementType, characterName: playbackLine.characterName, text: playbackLine.text, start: (playbackLine.startMs ?? 0) / 1000, duration: playbackLine.durationMs ? playbackLine.durationMs / 1000 : null } : null,
-    character: playbackSpeaker ? { id: playbackSpeaker.id, name: playbackSpeaker.name } : undefined,
-    portrait: madisonFigure,
-  } }],
-  timeline: [{ component: StoryPlayer, props: { segments: playbackSegments.slice(0, 2), lanes: ['action', 'dialogue'], currentTime: (playbackLine?.startMs ?? 0) / 1000, playing: false, scale: 10, showContext: false, onSeek: () => {}, onTogglePlay: () => {}, onPreviousScene: () => {}, onNextScene: () => {}, onPreviousBeat: () => {}, onNextBeat: () => {} } }],
 }
 
 // The Story Atlas as Khaos Engine serves it (engine-v0/atlas.json, `GET /v0/stories/{id}/atlas`),
@@ -3190,28 +3214,20 @@ export const fixtures = [
     // only when the daemon returns segments — which is what let it upgrade to
     // the real thing on the next run rather than being blanked on the first one.
     id: 'story-player', name: 'StoryPlayer', kind: 'screen', section: 'screens', group: 'storyPlayer', component: StoryPlayer,
-    // The committed capture predates RFC 0069, so its screen-time values were migrated
-    // mechanically: seconds became integer milliseconds and cumulative startMs was added.
-    // No story content was authored; durationMs and startMs are now the only screen-time
-    // keys, and StoryPlayer performs the one projection into playback seconds.
+    // Khaos Engine's composition (engine-v0/composition-items.json) with its list row's durationMs,
+    // its characters and the Scene items' words. The capture is untimed, so it shows the
+    // nothing-to-play line (P4); the timed example waits for a timed capture. The scene-read
+    // examples are hidden: their subject is a khaosd recording (frame §2c).
     examples: [
-      { label: 'Captured composition', props: { segments: compositionData.segments, currentTime: 0, playing: false, scale: 10 } },
+      { label: 'Captured composition (untimed)', props: { segments: engineComposition?.segments ?? [], characters: engineComposition?.characters ?? null, sceneEvents: engineSceneEvents, durationMs: engineCompositionRow?.durationMs ?? null, currentTime: 0, playing: false, scale: 10 } },
       { label: 'Empty', props: { segments: [], currentTime: 0, playing: false, scale: 10 } },
-      // P1-U3: one captured scene read (data/scene-read.json) — each line at the startMs the
-      // joiner recorded, pauses kept, each block drawing its stretch of the read's peaks.
-      { label: 'Scene read (captured)', props: { segments: [sceneReadSegment], peaks: sceneReadData.readPeaks, lanes: ['action', 'dialogue'], currentTime: 0, playing: false, scale: 100, minScale: 20, maxScale: 400 } },
-      { label: 'Audio-led read track (captured)', props: { segments: [sceneReadSegment], waveforms: { [sceneReadSegment.sceneId]: { state: 'ready', peaks: sceneReadData.readPeaks } }, audioEmphasis: true, lanes: ['action', 'dialogue'], currentTime: 0, playing: false, scale: 40 } },
-      { label: 'Scene read at 400 px/s', props: { segments: [sceneReadSegment], peaks: sceneReadData.readPeaks, lanes: ['action', 'dialogue'], currentTime: 0, playing: false, scale: 400, minScale: 20, maxScale: 400 } },
     ],
   },
   {
     id: 'story-playback', name: 'StoryPlayback', kind: 'screen', section: 'screens', group: 'storyPlayer', component: StoryPlayback,
     examples: [
-      { label: 'The opening read, a line on the stage (captured)', props: { ...playbackProps }, snippets: playbackSnippets },
-      { label: 'Between lines (captured)', props: { ...playbackProps, focus: null }, snippets: playbackSnippets },
-      { label: 'A scene with no reading chosen (captured)', props: { ...playbackProps, current: unreadScene, focus: null }, snippets: playbackSnippets },
-      { label: 'Focus mode', props: { ...playbackProps, focusMode: true }, snippets: playbackSnippets },
-      { label: 'Text preview', props: { ...playbackProps, textPreview: true }, snippets: { preview: [{ component: Player, props: { ...playerProps, active: false } }] } },
+      // The five khaosd snapshot examples are hidden (frame §2c, §6): their subject is a
+      // recording, on a playback snapshot Khaos Engine does not serve.
       { label: 'Could not open (illustrative message)', props: { state: { kind: 'failed', message: 'Some scenes have no resolved playback time yet. Text preview is still available.' }, onPreviewText: () => {} } },
       { label: 'Opening', props: { state: { kind: 'loading' } } },
       { label: 'Empty', props: { state: { kind: 'loaded' }, segments: [] } },
@@ -4152,8 +4168,7 @@ export const fixtures = [
     // The captured scene read on its own timeline: scene-read.json's lines and peaks.
     id: 'read-timeline', name: 'ReadTimeline', kind: 'component', section: 'screens', group: 'scenes', component: ReadTimeline,
     examples: [
-      { label: 'A captured read', props: { state: { kind: 'loaded' }, segments: [sceneReadSegment], peaks: sceneReadData.readPeaks ?? null, currentTime: 0, selectedElementId: readLines[0]?.eventId ?? '' } },
-      { label: 'Peaks failed', props: { state: { kind: 'loaded' }, segments: [sceneReadSegment], peaks: null, peaksError: 'peaks unavailable: the audio file could not be decoded' } },
+      // The captured-read examples are hidden (frame §2c, §6): their subject is a khaosd recording.
       { label: 'Opening', props: { state: { kind: 'loading' } } },
       { label: 'Empty', props: { state: { kind: 'failed', message: 'scene take not found' } } },
     ],
