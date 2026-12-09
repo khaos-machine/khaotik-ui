@@ -79,16 +79,46 @@ describe('LocationHeadings', () => {
 })
 
 describe('PlaceTable', () => {
-  it('has an Analysis column and says when a story has no places', () => {
+  /** The header cells' text, in order. */
+  const headerCells = () => screen.getAllByRole('columnheader').map((h) => h.textContent?.trim() ?? '')
+
+  it('says when a story has no places', () => {
     render(PlaceTable, { props: { places: [] } })
-    expect(screen.getByRole('columnheader', { name: 'An' })).toBeInTheDocument()
     expect(screen.getByText('This story has no places.')).toBeInTheDocument()
   })
 
   // #121, Q1 "Drop never-sent columns": Engine sends no page count and no named-only count.
-  it('has exactly the Name, Sc and An columns', () => {
-    render(PlaceTable, { props: { places: [] } })
-    expect(screen.getAllByRole('columnheader').map((h) => h.textContent?.trim())).toEqual(['Name', 'Sc', 'An'])
+  // #139, D-7: nor a standing for a place, so An is drawn only when the host passes `standings`,
+  // as CharacterTable draws Voice only with `readiness`.
+  it('has exactly the Name and Sc columns without standings', () => {
+    const { container } = render(PlaceTable, { props: { places: [{ id: 'l1', name: 'THE BRONX', scenes: 3 }] } })
+    expect(headerCells()).toEqual(['Name', 'Sc'])
+    expect(container.querySelector('.mark')).toBeNull()
+  })
+
+  it('has exactly the Name, Sc and An columns when the host passes standings, even an empty map', () => {
+    render(PlaceTable, { props: { places: [], standings: {} } })
+    expect(headerCells()).toEqual(['Name', 'Sc', 'An'])
+  })
+
+  it("marks each place's standing the host passes under An", () => {
+    const { container } = render(PlaceTable, { props: { places: [{ id: 'l1', name: 'THE BRONX', scenes: 3 }], standings: { l1: { state: 'current' } } } })
+    const row = /** @type {HTMLElement} */ (container.querySelector('[data-ui-id="story.places.row.l1"]'))
+    const mark = within(row).getAllByRole('gridcell')[headerCells().indexOf('An')]?.querySelector('.mark')
+    expect(mark?.getAttribute('data-state')).toBe('ready')
+    expect(mark?.textContent?.trim()).toBe('Analysis current')
+  })
+
+  it('sorts by An, a place with no standing reading as blank', async () => {
+    const places = [{ id: 'l1', name: 'THE BRONX', scenes: 3 }, { id: 'l2', name: 'AIRPORT', scenes: 1 }]
+    const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400)
+    const { container } = render(PlaceTable, { props: { places, standings: { l1: { state: 'current' } } } })
+    height.mockRestore()
+    const order = () => [...container.querySelectorAll('.table__body [data-ui-id^="story.places.row."]')].map((r) => r.getAttribute('data-ui-id')?.split('.').pop())
+    await fireEvent.click(/** @type {HTMLElement} */ (screen.getByRole('columnheader', { name: 'An' }).querySelector('button')))
+    expect(order()).toEqual(['l2', 'l1'])
+    await fireEvent.click(/** @type {HTMLElement} */ (screen.getByRole('columnheader', { name: 'An' }).querySelector('button')))
+    expect(order()).toEqual(['l1', 'l2'])
   })
 })
 

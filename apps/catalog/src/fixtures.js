@@ -1181,6 +1181,8 @@ const characterPanes = [
     // illustrative: khaosd's cast (casting.json) and standings (staleness.json) on Engine's Rows by
     // name (onEngineIds). Voice readiness needs the voices' lock state, which has no capture: a
     // cast voice reads as ready there. Madison's headshot is the illustrative figure (D62).
+    // Engine serves no standing and no cast, so the Engine capture draws no An column and no
+    // Narrator row (#139, #111); the examples of a host that casts pass `narratorCast`.
     id: 'character-table', name: 'CharacterTable', kind: 'component', section: 'screens', group: 'characters', component: CharacterTable,
     examples: [
       { label: 'Engine capture', props: { characters: engineCharacterRows, onselect: () => {} } },
@@ -1189,7 +1191,8 @@ const characterPanes = [
         characters: engineCharacterRows, castings: castingData, narratorCast: 'Not set', readiness: engineCastReadiness, standings: engineCharacterStandings,
         appearance: { [engineMadisonItem?.id ?? '']: 'portrait' }, portraits: { [engineMadisonItem?.id ?? '']: madisonFigure }, selected: engineMadisonItem?.id ?? '', onselect: () => {},
       } },
-      { label: 'Reading the cast', props: { characters: engineCharacterRows, castings: null } },
+      // A host that casts passes `narratorCast` (#111), so the Narrator row is drawn while it reads the cast.
+      { label: 'Reading the cast', props: { characters: engineCharacterRows, castings: null, narratorCast: '' } },
       { label: 'Empty', props: { characters: [], castings: [] } },
       { label: 'Reading', props: { characters: [], castings: [], status: { kind: 'loading' } } },
       // khaos-app: a failed story read (ATLAS_READ_FAILED on Brick & Steel) once read as an empty story. The message is illustrative.
@@ -1494,8 +1497,18 @@ const placePanes = [
     id: 'place-table', name: 'PlaceTable', kind: 'component', section: 'screens', group: 'places', component: PlaceTable,
     examples: [
       // Khaos Engine's location Rows (engine-v0/locations.json). Engine's capture holds no place
-      // standing, so the An column is empty.
+      // standing, so no An column is drawn (#139).
       { label: 'Places (Engine capture)', props: { places: engineLocations.locations, selected: enginePlaceItem?.id ?? '', onselect: () => {} } },
+      // ILLUSTRATIVE (D62, as D74 widened it): khaosd's captured standings (staleness.json) put on
+      // Engine's Rows, each found by the place's name, which both captures share. Engine serves
+      // none; a host that reads them from khaosd passes them, and the An column is drawn.
+      { label: 'Standings (illustrative: khaosd standing)', props: {
+        places: engineLocations.locations, onselect: () => {},
+        standings: Object.fromEntries(engineLocations.locations.flatMap((r) => {
+          const standing = stalenessData.locations.find((l) => l.name.toUpperCase() === r.name.toUpperCase())
+          return standing ? [[r.id, { state: standing.state }]] : []
+        })),
+      } },
       { label: 'Empty', props: { places: [] } },
       { label: 'Reading', props: { places: [], status: { kind: 'loading' } } },
       // khaos-app: a failed story read (ATLAS_READ_FAILED on Brick & Steel) once read as an empty story. The message is illustrative.

@@ -233,31 +233,95 @@ describe('CharacterAnalysis', () => {
 const desmond = { id: 'chr_des', name: 'DESMOND', dialogue_lines: 299, scene_count: 31, percentage: 28.4, mentionedSceneIds: ['s1', 's2'], scenes: ['s1'], origin: 'parsed' }
 
 describe('CharacterTable', () => {
-  it('keeps labels wrapping in a narrow pane, and has an Analysis column', () => {
-    render(CharacterTable, { props: { characters: [desmond], castings: [] } })
+  /** The header cells' text, in order. */
+  const headerCells = () => screen.getAllByRole('columnheader').map((h) => h.textContent?.trim() ?? '')
+
+  // #139, D-7: An is drawn only when the host passes `standings`, as Voice is drawn only with
+  // `readiness`. Engine sends no standing for a character.
+  it('keeps labels wrapping in a narrow pane, and draws no An column without standings', () => {
+    const { container } = render(CharacterTable, { props: { characters: [desmond], castings: [] } })
     expect(screen.getByRole('grid', { name: 'Characters' })).toHaveClass('table--wrap')
-    expect(screen.getByRole('columnheader', { name: 'An' })).toBeInTheDocument()
+    expect(headerCells()).toEqual(['Name', 'Lines', 'In or named in', 'Found'])
+    expect(container.querySelector('.mark')).toBeNull()
   })
 
-  // khaos-app#617: a story with no characters (Parallel Lives) says so in the body, under the
-  // header, with the Narrator pinned above it rather than filling the body.
-  it('shows the empty state in the body, under the pinned Narrator, for a story with no characters', () => {
+  it('draws the An column when the host passes standings, even an empty map', () => {
+    render(CharacterTable, { props: { characters: [desmond], castings: [], standings: {} } })
+    expect(headerCells()).toEqual(['Name', 'Lines', 'In or named in', 'Found', 'An'])
+  })
+
+  it("marks each character's standing the host passes under An", () => {
+    // jsdom lays nothing out; give the body room for the row, so it is not windowed away.
+    const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400)
+    const { container } = render(CharacterTable, { props: { characters: [desmond], castings: [], standings: { [desmond.id]: { state: 'stale' } } } })
+    height.mockRestore()
+    const row = /** @type {HTMLElement} */ (container.querySelector(`[data-ui-id="story.characters.row.${desmond.id}"]`))
+    const at = headerCells().indexOf('An')
+    const mark = within(row).getAllByRole('gridcell')[at]?.querySelector('.mark')
+    expect(mark?.getAttribute('data-state')).toBe('stale')
+    expect(mark?.textContent?.trim()).toBe('Analysis stale')
+  })
+
+  it('sorts by An, a character with no standing reading as blank', async () => {
+    const alma = { id: 'chr_alma', name: 'ALMA', lines: 2, scenes: 1, origin: 'parsed' }
+    const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400)
+    const { container } = render(CharacterTable, { props: { characters: [desmond, alma], castings: [], standings: { [desmond.id]: { state: 'stale' } } } })
+    height.mockRestore()
+    const order = () => [...container.querySelectorAll('.table__body [data-ui-id^="story.characters.row."]')].map((r) => r.getAttribute('data-ui-id')?.split('.').pop())
+    await fireEvent.click(/** @type {HTMLElement} */ (screen.getByRole('columnheader', { name: 'An' }).querySelector('button')))
+    expect(order()).toEqual([alma.id, desmond.id])
+    await fireEvent.click(/** @type {HTMLElement} */ (screen.getByRole('columnheader', { name: 'An' }).querySelector('button')))
+    expect(order()).toEqual([desmond.id, alma.id])
+  })
+
+  // #111, D-8: the Narrator row is pinned only for a host that casts, which passes
+  // `narratorCast`. Without it the row would lead to an inspector with nothing to do.
+  it('pins no Narrator row without narratorCast, so a story with no characters shows the empty state alone', () => {
     const { container } = render(CharacterTable, { props: { characters: [], castings: [] } })
+    expect(container.querySelector('.table__body')?.textContent).toBe('This story has no characters.')
+    expect(container.querySelector('[data-ui-id="story.characters.row.@narrator"]')).toBeNull()
+    expect(container.querySelector('.table__pinned [role="row"]')).toBeNull()
+  })
+
+  it('never reports the Narrator without narratorCast, by key or by filter', async () => {
+    const onselect = vi.fn()
+    const props = { characters: [desmond], castings: [], selected: desmond.id, onselect }
+    const { container, rerender } = render(CharacterTable, { props })
+    const grid = screen.getByRole('grid', { name: 'Characters' })
+    await fireEvent.keyDown(grid, { key: 'ArrowUp' })
+    await fireEvent.keyDown(grid, { key: 'Home' })
+    expect(onselect).not.toHaveBeenCalledWith('@narrator')
+    await rerender({ ...props, filter: 'narr' })
+    expect(container.querySelector('[data-ui-id="story.characters.row.@narrator"]')).toBeNull()
+  })
+
+  // khaos-studio/khaos-app#617: a story with no characters (Parallel Lives) says so in the body,
+  // under the header, with the Narrator pinned above it rather than filling the body.
+  it('shows the empty state in the body, under the pinned Narrator, for a story with no characters', () => {
+    const { container } = render(CharacterTable, { props: { characters: [], castings: [], narratorCast: '' } })
     expect(container.querySelector('.table__body')?.textContent).toBe('This story has no characters.')
     expect(container.querySelector('.table__pinned [data-ui-id="story.characters.row.@narrator"]')).not.toBeNull()
   })
 
   it('pins the Narrator above the header, outside the rows the table counts', () => {
-    const { container } = render(CharacterTable, { props: { characters: [desmond], castings: [] } })
+    const { container } = render(CharacterTable, { props: { characters: [desmond], castings: [], narratorCast: '' } })
     const narrator = /** @type {HTMLElement} */ (container.querySelector('[data-ui-id="story.characters.row.@narrator"]'))
     expect(narrator.closest('.table__pinned')).not.toBeNull()
     expect(narrator.compareDocumentPosition(screen.getByRole('columnheader', { name: 'Name' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(container.querySelector('.table__body [data-ui-id="story.characters.row.@narrator"]')).toBeNull()
   })
 
+  it('keeps the pinned Narrator only while the filter matches "narrator"', async () => {
+    const props = { characters: [desmond], castings: [], narratorCast: 'Not set' }
+    const { container, rerender } = render(CharacterTable, { props: { ...props, filter: 'NARR ' } })
+    expect(container.querySelector('[data-ui-id="story.characters.row.@narrator"]')).not.toBeNull()
+    await rerender({ ...props, filter: 'des' })
+    expect(container.querySelector('[data-ui-id="story.characters.row.@narrator"]')).toBeNull()
+  })
+
   it('selects the Narrator by click, and walks up into it from the first row', async () => {
     const onselect = vi.fn()
-    const { container } = render(CharacterTable, { props: { characters: [desmond], castings: [], selected: desmond.id, onselect } })
+    const { container } = render(CharacterTable, { props: { characters: [desmond], castings: [], narratorCast: '', selected: desmond.id, onselect } })
     await fireEvent.keyDown(screen.getByRole('grid', { name: 'Characters' }), { key: 'ArrowUp' })
     expect(onselect).toHaveBeenLastCalledWith('@narrator')
     await fireEvent.click(/** @type {HTMLElement} */ (container.querySelector('[data-ui-id="story.characters.row.@narrator"]')))
@@ -302,7 +366,7 @@ describe('CharacterTable', () => {
     })
 
     it("leaves the pinned Narrator row's Found cell blank", () => {
-      const { container } = renderTable({ characters: [madisonRow] })
+      const { container } = renderTable({ characters: [madisonRow], narratorCast: '' })
       expect(found(container, '@narrator')).toBe('')
     })
   })

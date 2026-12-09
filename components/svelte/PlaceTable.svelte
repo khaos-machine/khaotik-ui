@@ -1,7 +1,8 @@
 <script>
-  // Places, as a table: Name, Scenes and Analysis, the engine's standing: current, stale, or
-  // nothing when there is none. The rows are Khaos Engine's location Rows: Sc is the Row's
-  // `scenes`. Engine sends no page count and no named-only count, so neither has a column.
+  // Places, as a table: Name, Scenes and Analysis, the standing: current, stale, or nothing when
+  // there is none. The rows are Khaos Engine's location Rows: Sc is the Row's `scenes`. Engine
+  // sends no page count and no named-only count, so neither has a column. Nor does it send a
+  // place's standing, so Analysis is drawn only for a host that passes `standings` (#139).
   // Moved from Khaos App (catalog app-coverage plan, T4).
   import DataTable from './DataTable.svelte'
   import RenderMark from './RenderMark.svelte'
@@ -14,7 +15,7 @@
   /**
    * @typedef {Object} Props
    * @property {readonly PlaceRecord[]} [places] Khaos Engine's location Rows (`GET /v0/stories/{id}/locations`, `locations`, Engine 0.11.1), as sent.
-   * @property {Readonly<Record<string, { state: string }>>} [standings] Each place's analysis standing by id.
+   * @property {Readonly<Record<string, { state: string }>>} [standings] Each place's analysis standing by id. Without it no An column is drawn; an empty map keeps the column.
    * @property {string} [selected] The selected row's id.
    * @property {string} [filter] Narrows the rows by text.
    * @property {(id: string) => void} [onselect] Reports a selected row.
@@ -23,15 +24,15 @@
    */
 
   /** @type {Props} */
-  let { places = [], standings = {}, selected = '', filter = '', onselect = undefined, status = { kind: 'loaded' }, onretry = undefined } = $props()
+  let { places = [], standings = undefined, selected = '', filter = '', onselect = undefined, status = { kind: 'loaded' }, onretry = undefined } = $props()
 
   /** @param {string} id */
-  const mark = (id) => analysisMark(standings[id])
-  const columns = [
+  const mark = (id) => analysisMark(standings?.[id])
+  const columns = $derived([
     { key: 'name', label: 'Name', width: 'minmax(160px, 1fr)', value: (/** @type {PlaceRow} */ r) => r.name },
     { key: 'scenes', label: 'Sc', width: '44px', align: /** @type {const} */ ('end'), value: (/** @type {PlaceRow} */ r) => r.scenes },
-    { key: 'analysis', label: 'An', width: '36px', value: (/** @type {PlaceRow} */ r) => mark(r.id) ?? '', cell: analysisCell },
-  ]
+    ...(standings ? [{ key: 'analysis', label: 'An', width: '36px', value: (/** @type {PlaceRow} */ r) => mark(r.id) ?? '', cell: analysisCell }] : []),
+  ])
 </script>
 
 {#snippet analysisCell(/** @type {PlaceRow} */ row)}

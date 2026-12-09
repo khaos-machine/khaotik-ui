@@ -1,11 +1,12 @@
 <script>
   // Characters, as a table: Name, Lines, the scenes each is in or named in, who found each (Found:
   // from the script or added in review; blank for the Narrator), voice readiness and analysis
-  // standing. Voice readiness and the headshots are drawn only for a host that passes
-  // them: Khaos Engine serves neither (OQ-D, "Web features too"). The Narrator is pinned above
-  // the header. Selection is the host's; Return opens nothing further,
-  // since the detail is already beside the table. Moved from Khaos App (catalog app-coverage
-  // plan, T2).
+  // standing. Voice readiness, the headshots and the analysis standing are drawn only for a host
+  // that passes them: Khaos Engine serves none of them (OQ-D, "Web features too"; #139). The
+  // Narrator row, the table's way into casting, is drawn only for a host that casts, which passes
+  // `narratorCast` (#111); it is pinned above the header. Selection is the host's; Return opens
+  // nothing further, since the detail is already beside the table. Moved from Khaos App (catalog
+  // app-coverage plan, T2).
   import DataTable from './DataTable.svelte'
   import Icon from './Icon.svelte'
   import Portrait from './Portrait.svelte'
@@ -25,9 +26,9 @@
    * @typedef {Object} Props
    * @property {readonly CharacterRecord[]} [characters] Khaos Engine's character Rows (`GET /v0/stories/{id}/characters`, `.characters[]`, Engine 0.11.2).
    * @property {readonly CharacterCasting[] | null} [castings] The cast; null while it is unread.
-   * @property {string} [narratorCast] The narrator's voice name, or "Not set".
+   * @property {string} [narratorCast] The narrator's voice name, or "Not set". The Narrator row is drawn only for a host that casts: without it no Narrator row is drawn; an empty string keeps the row.
    * @property {Readonly<Record<string, VoiceReadiness>>} [readiness] Each character's voice readiness by id, the narrator's under `@narrator`. A missing one reads as unknown. Without it no Voice column is drawn.
-   * @property {Readonly<Record<string, { state: string }>>} [standings] Each character's analysis standing by id.
+   * @property {Readonly<Record<string, { state: string }>>} [standings] Each character's analysis standing by id. Without it no An column is drawn; an empty map keeps the column.
    * @property {Readonly<Record<string, string>> | null} [appearance] Each character's appearance state by id; a missing one is `none`. Null when the host reads no images.
    * @property {Readonly<Record<string, string>>} [portraits] Resolved headshot URLs by character id. With neither this nor `appearance`, no headshot is drawn.
    * @property {string} [selected] The selected row's id.
@@ -41,9 +42,9 @@
   let {
     characters = [],
     castings = null,
-    narratorCast = '',
+    narratorCast = undefined,
     readiness = undefined,
-    standings = {},
+    standings = undefined,
     appearance = null,
     portraits = undefined,
     selected = '',
@@ -54,10 +55,11 @@
   } = $props()
 
   const rows = $derived(characterRows(characters, castings))
-  // The Narrator is pinned above the header (khaos-app#617), so a story with no characters reads
-  // the empty state in the body under it, not a body holding only the Narrator.
+  // The Narrator is pinned above the header (khaos-studio/khaos-app#617), so a story with no
+  // characters reads the empty state in the body under it, not a body holding only the Narrator.
+  // It is drawn only for a host that casts (#111): without `narratorCast` there is no row.
   const pinned = $derived(
-    'narrator'.includes(filter.trim().toLowerCase())
+    narratorCast !== undefined && 'narrator'.includes(filter.trim().toLowerCase())
       ? [{ id: NARRATOR, name: 'Narrator', lines: null, scenes: null, cast: narratorCast }]
       : [],
   )
@@ -68,7 +70,7 @@
   /** @param {string} id */
   const stateOf = (id) => (appearance ? (appearance[id] ?? 'none') : 'unknown')
   /** @param {string} id */
-  const mark = (id) => analysisMark(standings[id])
+  const mark = (id) => analysisMark(standings?.[id])
   /** A character without a headshot: what the engine holds of its appearance. @param {string} state */
   const avatarIcon = (state) => (['artwork', 'portrait'].includes(state) ? 'image' : ['record', 'direction'].includes(state) ? 'user-focus' : 'user')
   /** @param {string} state */
@@ -83,7 +85,7 @@
     { key: 'scenes', label: 'In or named in', width: '112px', align: /** @type {const} */ ('end'), value: (/** @type {CharacterRow} */ r) => r.scenes },
     { key: 'origin', label: 'Found', width: '140px', value: (/** @type {CharacterRow} */ r) => originLabel(r.origin) },
     ...(readiness ? [{ key: 'voice', label: 'Voice', width: '44px', value: (/** @type {CharacterRow} */ r) => ready(r.id).state, cell: voiceCell }] : []),
-    { key: 'analysis', label: 'An', width: '32px', value: (/** @type {CharacterRow} */ r) => mark(r.id) ?? '', cell: analysisCell },
+    ...(standings ? [{ key: 'analysis', label: 'An', width: '32px', value: (/** @type {CharacterRow} */ r) => mark(r.id) ?? '', cell: analysisCell }] : []),
   ])
 </script>
 
