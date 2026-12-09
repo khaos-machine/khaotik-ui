@@ -239,6 +239,17 @@ describe("CharacterSide draws Engine's item", () => {
     expect(screen.getByText(/No line names MADISON through a bound mention yet/)).toBeInTheDocument()
   })
 
+  // The Aliases count is the length of Engine's own `aliases` list, read directly and
+  // unfiltered (frame decision 5: no filtering inside a list before counting it).
+  it("counts Engine's aliases list as sent, unfiltered", () => {
+    const aliasCount = () => document.querySelector('[data-ui-id="story.inspector.aliases"] .section__count')?.textContent
+    const { unmount } = render(CharacterSide, { props: { character: madison } })
+    expect(aliasCount()).toBe(String(madison.aliases.length))
+    unmount()
+    render(CharacterSide, { props: { character: { ...madison, aliases: ['MADISON', 'Madi', 'Mads'] } } })
+    expect(aliasCount()).toBe('3')
+  })
+
   // M-3: the headshot already renders nothing without its prop.
   it('draws no headshot without a portrait', () => {
     const { container } = render(CharacterSide, { props: { character: madison } })

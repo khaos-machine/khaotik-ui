@@ -107,6 +107,7 @@
   // authored or introduced: every alias is one Engine matched.
   const named = $derived(character ? { id: character.id, name: character.name, aliases: character.aliases ?? [] } : null)
   const groups = $derived(named ? aliasGroups(named) : null)
+  const aliasCount = $derived(Array.isArray(character?.aliases) ? character.aliases.length : null)
   // Casting is a web feature: drawn only when the host offers a voice to pick, designs one, or
   // passes the cast's state.
   const casting = $derived(castable.length > 0 || !!onCast || !!onDesignVoice || !!castUnlocked || !!voiceBrief || !!narratorPreview)
@@ -183,7 +184,8 @@
   {/if}
 
   {#if groups && named}
-    <InspectorSection title="Aliases" count={groups.other.length} uiId="story.inspector.aliases">
+    <!-- The count is the length of Engine's own aliases list, unfiltered (frame decision 5). -->
+    <InspectorSection title="Aliases" count={aliasCount} uiId="story.inspector.aliases">
       <TokenField
         tokens={[...groups.introduced, ...groups.authored]}
         label="Aliases"
