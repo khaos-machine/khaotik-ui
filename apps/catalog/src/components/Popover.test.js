@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/svelte'
+import { tick } from 'svelte'
 import Popover from '@khaos-machine/khaotik-ui/components/svelte/Popover.svelte'
 import { pickerOrder } from '@khaos-machine/khaotik-ui/components/svelte/lib/picker.js'
 
@@ -86,5 +87,55 @@ describe('fitting the window', () => {
     const left = Number.parseFloat(panel.style.left)
     expect(left + 280).toBeLessThanOrEqual(1100 - 8)
     expect(Number.parseFloat(panel.style.maxHeight)).toBeLessThanOrEqual(800 - 124 - 8)
+  })
+})
+
+// #116, rule 2: an isolated root, such as Shell's Dock, caps any layer rendered inside it,
+// so the panel renders through a Portal, outside the component's container. Portal mounts a
+// flush later, so the focus behaviour is proved again with the panel portalled.
+describe('Popover renders its panel through a Portal (#116)', () => {
+  const panel = () => document.querySelector('.pop__panel')
+
+  it('is in document.body, outside the container, while open, and gone after close', async () => {
+    const { container } = render(Popover, { props: base })
+    await fireEvent.click(screen.getByRole('button', { name: /Voice/ }))
+    await tick()
+    await tick()
+    expect(panel(), 'the panel is open').not.toBeNull()
+    expect(document.body.contains(panel())).toBe(true)
+    expect(container.contains(panel()), 'outside the container').toBe(false)
+
+    await fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'Escape' })
+    await tick()
+    await tick()
+    expect(panel()).toBeNull()
+  })
+
+  it('moves the focus to the search on open, and back to the trigger on close', async () => {
+    render(Popover, { props: base })
+    const trigger = screen.getByRole('button', { name: /Voice/ })
+    await fireEvent.click(trigger)
+    await tick()
+    await tick()
+    expect(screen.getByRole('searchbox', { name: 'Search voice' })).toHaveFocus()
+
+    await fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'Escape' })
+    await tick()
+    expect(trigger).toHaveFocus()
+  })
+
+  it('closes on a pointerdown outside, and stays open on one inside the panel', async () => {
+    render(Popover, { props: base })
+    await fireEvent.click(screen.getByRole('button', { name: /Voice/ }))
+    await tick()
+    await tick()
+    await fireEvent.pointerDown(screen.getByRole('searchbox'))
+    await tick()
+    expect(panel(), 'a pointerdown inside the portalled panel keeps it open').not.toBeNull()
+
+    await fireEvent.pointerDown(document.body)
+    await tick()
+    await tick()
+    expect(panel()).toBeNull()
   })
 })
