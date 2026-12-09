@@ -1,6 +1,6 @@
 <script>
   // Characters, as a table: Name, Lines, the scenes each is in or named in, who found each (Found:
-  // from the script or added in review; blank for the Narrator), voice readiness and analysis
+  // from the script or added by a person; blank for the Narrator), voice readiness and analysis
   // standing. Voice readiness, the headshots and the analysis standing are drawn only for a host
   // that passes them: Khaos Engine serves none of them (OQ-D, "Web features too"; #139). The
   // Narrator row, the table's way into casting, is drawn only for a host that casts, which passes

@@ -21,7 +21,7 @@ declare const IdentitySide: import("svelte").Component<{
          */
         name: string;
         /**
-         * Where the name came from, shown as the row's source: `parsed` as "From the script", `person` as "Added in review", anything else as sent. Khaos Engine sends none for a place or an object.
+         * Where the name came from, shown as the row's source: `parsed` as "From the script", `person` (a person added it, in review or by hand) as "Added", anything else as sent. Khaos Engine sends none for a place or an object.
          */
         origin?: string;
         /**
@@ -91,7 +91,7 @@ type Props = {
          */
         name: string;
         /**
-         * Where the name came from, shown as the row's source: `parsed` as "From the script", `person` as "Added in review", anything else as sent. Khaos Engine sends none for a place or an object.
+         * Where the name came from, shown as the row's source: `parsed` as "From the script", `person` (a person added it, in review or by hand) as "Added", anything else as sent. Khaos Engine sends none for a place or an object.
          */
         origin?: string;
         /**
