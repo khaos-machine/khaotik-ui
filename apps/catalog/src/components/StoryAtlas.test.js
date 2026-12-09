@@ -146,7 +146,22 @@ describe('Story Atlas HUD clears Shell\'s toolbar (#118)', () => {
   // banner shares the inspector's top line and stops short of it.
   it('puts the desktop error banner on the inspector\'s top line, short of the inspector', () => {
     expect(top('.ui-story-atlas__feedback', false)).toBe('calc(var(--ui-shell-toolbar-height, 0px) + var(--spacing-md))')
-    expect(decl('.ui-story-atlas__feedback', false, 'max-width')).toBe('min(65ch, calc(100% - 290px - 3 * var(--spacing-md)))')
+    // Short of the inspector's whole box (its width, padding and 1px border) by --spacing-md,
+    // counting the banner's own padding.
+    expect(decl('.ui-story-atlas__feedback', false, 'box-sizing')).toBe('border-box')
+    expect(decl('.ui-story-atlas__feedback', false, 'max-width')).toBe(
+      'min(65ch, calc(100% - var(--ui-story-atlas-inspector-inline-size) - 2 * var(--spacing-md) - 2px - 3 * var(--spacing-md)))')
+    expect(decl('.ui-story-atlas__inspector', false, 'border')).toMatch(/^1px solid /)
+    expect(decl('.ui-story-atlas__inspector', false, 'padding')).toBe('var(--spacing-md)')
+  })
+  it('declares the inspector\'s width once, and the inspector and the banner both read it', () => {
+    const declared = rules(read('StoryAtlas.svelte')).filter((r) => r.declarations.has('--ui-story-atlas-inspector-inline-size'))
+    expect(declared).toHaveLength(1)
+    expect(declared[0].phone).toBe(false)
+    expect(declared[0].selectors).toEqual(['.ui-story-atlas'])
+    expect(declared[0].declarations.get('--ui-story-atlas-inspector-inline-size')).toBe('290px')
+    expect(decl('.ui-story-atlas__inspector', false, 'width')).toBe('var(--ui-story-atlas-inspector-inline-size)')
+    expect(read('StoryAtlas.svelte').match(/\b290px\b/g)).toHaveLength(1)
   })
   // D-14: at phone width the banner sits below the arrangement bar, on its left edge, so the bar's
   // trigger stays reachable while an error shows.
@@ -156,8 +171,10 @@ describe('Story Atlas HUD clears Shell\'s toolbar (#118)', () => {
     expect(decl('.ui-story-atlas__feedback', true, 'left')).toBe(decl('.ui-story-atlas__arrangement', true, 'left'))
     expect(decl('.ui-story-atlas__feedback', true, 'left')).toBe('var(--spacing-sm)')
     expect(decl('.ui-story-atlas__feedback', true, 'max-width')).toBe('calc(100% - 2 * var(--spacing-sm))')
-    // The max width counts the padding, so a long error keeps the same margin on the right.
-    expect(decl('.ui-story-atlas__feedback', true, 'box-sizing')).toBe('border-box')
+    // The max width counts the padding (border-box, from the desktop rule), so a long error
+    // keeps the same margin on the right.
+    expect(decl('.ui-story-atlas__feedback', false, 'box-sizing')).toBe('border-box')
+    expect(decl('.ui-story-atlas__feedback', true, 'box-sizing')).toBeUndefined()
   })
   it('declares the phone bar\'s block size once, and the bar and the banner both read it', () => {
     const declared = rules(read('StoryAtlas.svelte')).filter((r) => r.declarations.has('--ui-story-atlas-bar-block-size'))

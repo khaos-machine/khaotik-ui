@@ -330,6 +330,8 @@
 
 <style>
   .ui-story-atlas {
+    /* The inspector's content width, read by the inspector and by the banner that stops short of it. */
+    --ui-story-atlas-inspector-inline-size: 290px;
     height: 100dvh;
     position: relative;
     container-type: inline-size;
@@ -348,7 +350,7 @@
     z-index: 6;
     top: calc(var(--ui-shell-toolbar-height, 0px) + var(--spacing-md));
     right: var(--spacing-md);
-    width: 290px;
+    width: var(--ui-story-atlas-inspector-inline-size);
     max-height: calc(100% - 180px);
     overflow: auto;
     padding: var(--spacing-md);
@@ -410,13 +412,16 @@
   }
   .ui-story-atlas__feedback {
     position: absolute;
-    /* On the inspector's top line below Shell's toolbar, and short of the inspector (#118, D-14). */
+    /* On the inspector's top line below Shell's toolbar (#118, D-14). Its box, padding included,
+       stops --spacing-md short of the inspector's box: the inspector's width, its padding and its
+       1px border, and its --spacing-md from the right edge. */
     top: calc(var(--ui-shell-toolbar-height, 0px) + var(--spacing-md));
     left: var(--spacing-md);
     z-index: 9;
     background: var(--surface-raised);
     padding: var(--spacing-sm);
-    max-width: min(65ch, calc(100% - 290px - 3 * var(--spacing-md)));
+    box-sizing: border-box;
+    max-width: min(65ch, calc(100% - var(--ui-story-atlas-inspector-inline-size) - 2 * var(--spacing-md) - 2px - 3 * var(--spacing-md)));
   }
   .ui-story-atlas__empty {
     position: absolute;
@@ -460,7 +465,6 @@
     .ui-story-atlas__feedback {
       top: calc(var(--ui-shell-toolbar-height, 0px) + var(--spacing-sm) + var(--ui-story-atlas-bar-block-size) + var(--spacing-sm));
       left: var(--spacing-sm);
-      box-sizing: border-box;
       max-width: calc(100% - 2 * var(--spacing-sm));
     }
     .ui-story-atlas__inspector {
