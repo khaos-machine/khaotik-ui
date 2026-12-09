@@ -20,6 +20,12 @@ current pin.
 
 ## [Unreleased]
 
+## [0.206.0] — 2026-12-08
+
+### Added
+
+- **`CharacterSide`: the host's own inspector sections** (#127, D112), an optional `sections` snippet that takes no arguments, for what only the host can do to a character, such as merge and relations. It is drawn after "Appears with" and before Delete, below Identity's "Merged in", with no kit chrome around it: the host passes whole sections, built from `InspectorSection`. It is not drawn for the narrator, with no character, or while `dialogue` is shown, which unmounts it. It is keyed to `character.id`, so a change of character remounts the component state inside the snippet; state the host closes over is not reset, and stays the host's to reset. Without it the inspector is unchanged. `CharacterDetail` takes no such snippet.
+
 ## [0.205.0] — 2026-12-08
 
 ### Changed

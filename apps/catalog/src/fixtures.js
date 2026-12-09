@@ -1236,6 +1236,11 @@ const characterPanes = [
     examples: [
       { label: 'MADISON (Engine capture)', props: { ...engineMadisonSide } },
       { label: 'Merged in (illustrative)', props: { ...mergedMadisonSide } },
+      // #127: the host's own sections, drawn bare after Appears with and before Delete, below
+      // Identity's "Merged in". ILLUSTRATIVE: a host's Merge section stands in for Alpine's
+      // Relations and Merge, built from the kit's InspectorSection as a host builds it.
+      { label: "Host's sections, after Appears with (illustrative)", props: { ...mergedMadisonSide, deletable: true },
+        snippets: { sections: [{ component: InspectorSection, props: { title: 'Merge', uiId: 'catalog.host.merge', children: buttonLabel('Merge another character into MADISON.') } }] } },
       { label: 'Added in review (illustrative)', props: { ...personMadisonSide } },
       { label: 'Madison with cast, mentions and headshot (illustrative)', props: { ...madisonSide } },
       { label: 'Voice not locked (illustrative)', props: { ...madisonSide, castUnlocked: { name: madisonCast?.voiceProfileName ?? 'Madison', profileId: madisonCast?.voiceProfileId ?? '' } } },

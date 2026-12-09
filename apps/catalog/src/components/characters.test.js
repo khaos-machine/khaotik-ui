@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
+import { createRawSnippet } from 'svelte'
 import { render, screen, fireEvent, within } from '@testing-library/svelte'
 import CharacterAliases from '@khaos-machine/khaotik-ui/components/svelte/CharacterAliases.svelte'
 import CharacterAnalysis from '@khaos-machine/khaotik-ui/components/svelte/CharacterAnalysis.svelte'
@@ -474,5 +475,91 @@ describe('CharacterSide', () => {
   it('is empty with nothing selected', () => {
     const { container } = render(CharacterSide, { props: { character: null } })
     expect(container.textContent?.trim()).toBe('')
+  })
+
+  // #127: the host's own inspector sections, for what only the host can do to a character, built
+  // to the frame (khaos-home 2026-12-08-khaotik-ui-127-characterside-slot-frame.md, 93d55a0) and
+  // its architect review's findings: placement (3), the key (4), dialogue and narrator (5), and
+  // "Merged in" above the slot (7).
+  describe("the host's sections", () => {
+    const engineMadison = /** @type {(typeof characterItems)[number]} */ (characterItems.find((c) => c.name === 'MADISON'))
+    const engineJason = /** @type {(typeof characterItems)[number]} */ (characterItems.find((c) => c.name === 'JASON'))
+    // ILLUSTRATIVE (D62, as D74 widened it): Madison's captured item, its `absorbed` holding two
+    // captured characters' `{id, name}`; every captured `absorbed` is empty.
+    const absorbed = ['JASON', 'DESMOND'].map((name) => {
+      const c = /** @type {(typeof characterItems)[number]} */ (characterItems.find((i) => i.name === name))
+      return { id: c.id, name: c.name }
+    })
+    // Every kit section drawn: Casting for a host that designs voices, Mentions for one that reads them.
+    const full = {
+      character: { ...engineMadison, absorbed },
+      graphContext: engineMadison.graph_context,
+      onDesignVoice: () => {},
+      mentions: /** @type {const} */ ({ kind: 'loaded', mentions: [] }),
+      deletable: true,
+    }
+    const KIT = ['story.inspector.identity', 'story.inspector.casting', 'story.inspector.aliases', 'story.inspector.mentions', 'story.inspector.appears']
+    const hostMerge = createRawSnippet(() => ({ render: () => '<section aria-label="Host merge">Merge into another character</section>' }))
+    /** @param {Element} container */
+    const kitSections = (container) => [...container.querySelectorAll('section[data-ui-id^="story.inspector."]')].map((s) => s.getAttribute('data-ui-id'))
+    /** @param {Node} a @param {Node} b */
+    const precedes = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+
+    it('are drawn bare after Appears with and before Delete, under every kit section and "Merged in"', () => {
+      const { container } = render(CharacterSide, { props: { ...full, sections: hostMerge } })
+      expect(kitSections(container)).toEqual(KIT)
+      const host = screen.getByRole('region', { name: 'Host merge' })
+      // No chrome: the host's section is a direct child of the inspector, in no kit section.
+      expect(host.parentElement).toBe(container)
+      expect(precedes(/** @type {Element} */ (container.querySelector('[data-ui-id="story.inspector.appears"]')), host)).toBe(true)
+      expect(precedes(host, screen.getByRole('button', { name: 'Delete MADISON…' }))).toBe(true)
+      const mergedIn = screen.getByRole('group', { name: 'Merged in' })
+      expect(mergedIn.closest('[data-ui-id="story.inspector.identity"]')).not.toBeNull()
+      expect(precedes(mergedIn, host)).toBe(true)
+    })
+
+    it('leave the inspector as it was when the host passes none', () => {
+      const { container } = render(CharacterSide, { props: full })
+      // The inspector's top-level elements, in order: the kit's five sections, then Delete.
+      const top = [...container.children].map((el) => el.getAttribute('data-ui-id') ?? el.className)
+      expect(top.slice(0, -1)).toEqual(KIT)
+      expect(top).toHaveLength(KIT.length + 1)
+      expect(top.at(-1)).toContain('ui-character-side__actions')
+      expect(within(/** @type {HTMLElement} */ (container.lastElementChild)).getByRole('button', { name: 'Delete MADISON…' })).toBeInTheDocument()
+    })
+
+    it('are not drawn while a line is selected: only the dialogue inspector is', () => {
+      const dialogue = createRawSnippet(() => ({ render: () => '<p>the dialogue inspector</p>' }))
+      const { container } = render(CharacterSide, { props: { ...full, dialogue, sections: hostMerge } })
+      expect(screen.getByText('the dialogue inspector')).toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: 'Host merge' })).toBeNull()
+      expect(container.children).toHaveLength(1)
+    })
+
+    it('are not drawn for the narrator', () => {
+      render(CharacterSide, { props: { ...full, narrator: true, sections: hostMerge } })
+      expect(screen.getByText('Every action line')).toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: 'Host merge' })).toBeNull()
+    })
+
+    // The key remounts state held inside the snippet; it does not reset state the host closes over.
+    it("are remounted for another character, so state inside them starts again", async () => {
+      const counter = createRawSnippet(() => ({
+        render: () => '<div><button type="button">Count</button><output aria-label="Host count">0</output></div>',
+        setup(el) {
+          let n = 0
+          const out = /** @type {HTMLOutputElement} */ (el.querySelector('output'))
+          el.querySelector('button')?.addEventListener('click', () => { n += 1; out.textContent = String(n) })
+        },
+      }))
+      const { rerender } = render(CharacterSide, { props: { character: engineMadison, sections: counter } })
+      await fireEvent.click(screen.getByRole('button', { name: 'Count' }))
+      expect(screen.getByLabelText('Host count')).toHaveTextContent('1')
+      // The same character, as a new record: keyed on the id, so the state is kept.
+      await rerender({ character: { ...engineMadison }, sections: counter })
+      expect(screen.getByLabelText('Host count')).toHaveTextContent('1')
+      await rerender({ character: engineJason, sections: counter })
+      expect(screen.getByLabelText('Host count')).toHaveTextContent('0')
+    })
   })
 })
