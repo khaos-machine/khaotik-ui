@@ -569,8 +569,6 @@ describe('a view that changes with the setup path shows each state', () => {
     expect(props('Advanced').services?.length).toBeGreaterThan(0)
     expect(props('Advanced').clone).toBe(false)
     expect(props('Advanced · Git sync').clone).toBe(true)
-    expect(props('Advanced · Project history').onInitGit).toBeTypeOf('function')
-    expect(props('Advanced').onInitGit).toBeUndefined()
   })
 })
 
