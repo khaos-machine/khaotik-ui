@@ -20,6 +20,30 @@ current pin.
 
 ## [Unreleased]
 
+## [0.211.2] — 2026-12-09
+
+### Fixed
+
+- **Every kit component whose own layers declare a z-index isolates its root box** (khaos-machine/khaotik-ui#116, D118).
+  D108 did this for `Shell`; it now holds for the kit. `isolation: isolate` is on `StoryAtlas`'s `.ui-story-atlas`,
+  `StoryPlayback`'s `.ui-story-playback` (moved from the composing-only rule), `Player`'s `.ui-player`, `StoryPlayer`'s
+  `.player`, `Dock`'s `.dock`, `ProjectCard`'s `.project`, `SegmentedControl`'s `.ui-segmented` (Ark's root) and
+  `ShotInspector`'s `.ui-shot`. Host content positioned with z ≥ 1, and later positioned host content at z auto or 0,
+  now paints above these components' internals, the class #115 fixed for `Shell`. No z-index value changes.
+- **The host contract changes.** A Popover or Menu passed into Dock, StoryPlayback, ProjectCard or StoryPlayer
+  no longer rises above the host's layers; portal it. StoryPlayback's `preview` renders outside its root
+  (`StoryPlayback.svelte:112-116`) and is not affected.
+- **Paint phase.** `.player`, `.ui-shot` and a Dock whose layout is a single group have no positioned root content, so
+  isolating them moves them to the positioned z-0 phase: an earlier, overlapping host sibling positioned with z auto
+  now paints under them. A Dock whose layout is a split is unaffected, because `.dock__split` is already positioned;
+  both khaos-app layouts are splits. Measured in Chromium, dark and light: at every point where such a sibling painted
+  above the component before, the component's root paints above it after (single-group Dock 100 of 100 points,
+  StoryPlayer 70 of 70, ShotInspector 100 of 100).
+- **A patch:** no current host is known to break (the Chromium acceptance run), and the host contract changes as
+  stated. The frame and plan are khaos-home `docs/plans/2026-12-09-khaotik-ui-116-layering-frame.md` and
+  `docs/plans/2026-12-09-khaotik-ui-116-layering-plan.md`. Enforced by `apps/catalog/src/layering.test.js`, which
+  also holds D108's "isolates the shell, once", moved from `shell.test.js`.
+
 ## [0.211.1] — 2026-12-09
 
 ### Fixed
