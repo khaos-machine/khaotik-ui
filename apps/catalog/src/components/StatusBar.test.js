@@ -195,6 +195,12 @@ describe('StatusBar details toggle', () => {
     expect(pressed.flatMap((r) => r.declarations)).toContainEqual(['background', 'color-mix(in oklab, var(--text-primary) 14%, transparent)'])
   })
 
+  // Product, on khaotik-ui#162 (comment 7570889545): the label sits --spacing-2xs (4px) from the icon.
+  it('sets the details text --spacing-2xs from its icon', () => {
+    const icon = statusRules().filter((r) => r.at === '' && r.selectors.includes('.status__button--icon'))
+    expect(icon.flatMap((r) => r.declarations)).toContainEqual(['gap', 'var(--spacing-2xs)'])
+  })
+
   it("with detailsPlacement 'leading' is the bar's first item, and stays the same focused node when a job appears", async () => {
     const result = { text: 'Saved DESMOND', undo: () => {}, dismiss: () => {} }
     const props = { engine, result, ondetails: () => {}, detailsLabel: 'Runs', detailsPlacement: /** @type {'leading'} */ ('leading') }

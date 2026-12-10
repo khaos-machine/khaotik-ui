@@ -370,9 +370,11 @@
   .status__button:hover {
     background: color-mix(in oklab, var(--text-primary) 6%, transparent);
   }
+  /* The details text, where shown, sits a --spacing-2xs from its icon (product, khaotik-ui#162). */
   .status__button--icon {
     display: inline-flex;
     align-items: center;
+    gap: var(--spacing-2xs);
     padding: 0 var(--spacing-2xs);
   }
   .status__button:active {
