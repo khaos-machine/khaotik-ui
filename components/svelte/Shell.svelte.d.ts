@@ -140,6 +140,10 @@ declare const Shell: import("svelte").Component<{
      */
     onDeselect?: () => void;
     /**
+     * Below 600px of its own width, the phone layout: a drill-down stack and the phone toolbar. Off unless the host opts in.
+     */
+    phone?: boolean;
+    /**
      * A subject builder covers the window: everything else is hidden and inert.
      */
     builderOpen?: boolean;
@@ -426,6 +430,10 @@ type Props = {
      * On a phone, Back from the selection: the host clears it.
      */
     onDeselect?: () => void;
+    /**
+     * Below 600px of its own width, the phone layout: a drill-down stack and the phone toolbar. Off unless the host opts in.
+     */
+    phone?: boolean;
     /**
      * A subject builder covers the window: everything else is hidden and inert.
      */

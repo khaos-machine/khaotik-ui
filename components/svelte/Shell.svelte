@@ -14,12 +14,14 @@
   // host says when"): `hasSelection` closes it without touching the host's layout.
   //
   // Narrow, by the window's own width (operator, 2026-11-10, the window measured unusable below
-  // 900): a phone is a "Drill-down stack" — the source list, the destination's table, then the
-  // selection — and a tablet is "Rail + two columns", the source list held to its rail. The
-  // phone's toolbar is "Title + pop-up + More": one row that scrolls sideways when short, the host's
-  // leading cell first, the presentations as a pop-up, the commands named in a More menu, the filter
-  // under the stack's Back row, and no pane toggles, which the stack replaces ("i don't know what
-  // mic + play buttons are").
+  // 900): a tablet is "Rail + two columns", the source list held to its rail. Below 600px a host
+  // that passes `phone` gets the phone layout, a "Drill-down stack" — the source list, the
+  // destination's table, then the selection; without it the window keeps its tablet layout at any
+  // narrower width (#169; K: "Off by default", "mobile is not a priority!"). The phone's toolbar is
+  // "Title + pop-up + More": one row that scrolls sideways when short, the host's leading cell
+  // first, the presentations as a pop-up, the commands named in a More menu, the filter under the
+  // stack's Back row, and no pane toggles, which the stack replaces ("i don't know what mic + play
+  // buttons are").
   import Button from './Button.svelte'
   import CommandMenu from './CommandMenu.svelte'
   import CommandPalette from './CommandPalette.svelte'
@@ -71,6 +73,7 @@
    * @property {boolean} [hasSelection] Something is selected in the data. While nothing is, the inspector is closed; the host's layout keeps its own state for when it returns.
    * @property {(destination: string) => void} [onDestination] A destination was chosen in the source list.
    * @property {() => void} [onDeselect] On a phone, Back from the selection: the host clears it.
+   * @property {boolean} [phone] Below 600px of its own width, the phone layout: a drill-down stack and the phone toolbar. Off unless the host opts in.
    * @property {boolean} [builderOpen] A subject builder covers the window: everything else is hidden and inert.
    * @property {StatusBarProps['engine']} [engine] The status bar's engine line.
    * @property {StatusBarProps['jobs']} [jobs] Running jobs.
@@ -135,6 +138,7 @@
     destination = '',
     onDestination = undefined,
     onDeselect = undefined,
+    phone = false,
     hasSelection = true,
     builderOpen = false,
     engine = null,
@@ -181,7 +185,7 @@
   const toolbarPanes = $derived(presentation === 'data' ? panes.filter((p) => p.id !== 'source') : panes)
   /** The window's width; 0 until measured, which counts as wide, so a host that never lays it out sees no change. */
   let width = $state(0)
-  const mode = $derived(width === 0 || width > 900 ? 'wide' : width < 600 ? 'phone' : 'tablet')
+  const mode = $derived(width === 0 || width > 900 ? 'wide' : phone && width < 600 ? 'phone' : 'tablet')
   /** On a tablet the source list keeps to its rail unless opened from it; the host's layout is not touched. */
   let sourceOpen = $state(false)
   /** On a phone, the stack is back at the source list. */
@@ -248,7 +252,7 @@
   const selection = $derived(stacked.slice(1).sort((a, b) => Number(b === inspectorPanel) - Number(a === inspectorPanel)))
   const view = $derived(atSource ? 'source' : hasSelection && stacked.length > 1 ? 'selection' : 'list')
   const destinationLabel = $derived(sections.flatMap((s) => s.items).find((i) => i.id === destination)?.label ?? '')
-  const phone = $derived(mode === 'phone')
+  const onPhone = $derived(mode === 'phone')
   const workspaceLabel = $derived(workspaces.find((w) => w.value === workspace)?.label ?? 'Sources')
 </script>
 
@@ -274,28 +278,28 @@
     <Toolbar
       {title}
       {context}
-      compactBelow={phone ? 600 : 0}
-      width={phone ? width : 0}
+      compactBelow={onPhone ? 600 : 0}
+      width={onPhone ? width : 0}
       {modes}
       mode={presentation}
       onmode={(mode) => onPresentation?.(mode)}
-      panes={phone ? [] : toolbarPanes}
+      panes={onPhone ? [] : toolbarPanes}
       ontogglepane={(id) => onTogglePane?.(id)}
-      commands={phone ? [] : commands}
+      commands={onPhone ? [] : commands}
       onrun={(id) => onRun?.(id)}
-      filter={phone ? null : filter}
+      filter={onPhone ? null : filter}
       {filterLabel}
       onfilter={(value) => onFilter?.(value)}
       leading={toolbarLeading}
       status={snapshotError || toolbarTrailing ? toolbarStatus : undefined}>
       {#snippet lead()}
         <!-- Not on a phone ("Drop it on phone"): Review is in the source list. -->
-        {#if presentation === 'data' && !phone}
+        {#if presentation === 'data' && !onPhone}
           <SegmentedControl label="Data workspace" value={workspace} items={workspaces} onselect={(value) => onWorkspace?.(value)} />
         {/if}
       {/snippet}
       {#snippet tools()}
-        {#if phone && commands.length > 0}
+        {#if onPhone && commands.length > 0}
           <CommandMenu {commands} onrun={(id) => onRun?.(id)} uiId="{workspace}.more" />
         {/if}
         {#if presentation === 'atlas'}

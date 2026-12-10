@@ -40,7 +40,7 @@ describe('the shown panels of a layout', () => {
 
 describe('the Data window on a phone', () => {
   it('shows the destination\'s table alone, under its name, with no docked panes', () => {
-    const { container } = at(390, { hasSelection: false })
+    const { container } = at(390, { phone: true, hasSelection: false })
     expect(container.querySelector('.dock')).toBeNull()
     expect(shown(container, 'table')).not.toBeNull()
     expect(shown(container, 'detail')).toBeNull()
@@ -50,7 +50,7 @@ describe('the Data window on a phone', () => {
 
   it('goes back to the source list, and a destination chosen there comes forward again', async () => {
     const onDestination = vi.fn()
-    const { container } = at(390, { hasSelection: false, onDestination, onProjectSettings: vi.fn() })
+    const { container } = at(390, { phone: true, hasSelection: false, onDestination, onProjectSettings: vi.fn() })
     await fireEvent.click(screen.getByRole('button', { name: 'Story' }))
     expect(shown(container, 'table')).toBeNull()
     expect(screen.getByRole('button', { name: 'Project Settings' })).toBeTruthy()
@@ -62,7 +62,7 @@ describe('the Data window on a phone', () => {
   // operator, 2026-11-10: asked whether the selection reads detail then inspector, "Inspector first".
   it('shows the selection on its own, the inspector above the detail, and Back clears it', async () => {
     const onDeselect = vi.fn()
-    const { container } = at(390, { onDeselect })
+    const { container } = at(390, { phone: true, onDeselect })
     expect(shown(container, 'table')).toBeNull()
     const detail = shown(container, 'detail'), side = shown(container, 'side')
     expect(side.compareDocumentPosition(detail) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -79,7 +79,7 @@ describe('the Data window on a phone', () => {
       children: [{ kind: 'split', id: 'list', direction: 'row', fixed: 'start', size: 420, children: [group('review.queue'), group('review.excerpts')] }, group('review.answer')],
     }] }
     const reviewPanels = { 'review.kinds': { label: 'Kinds' }, 'review.queue': { label: 'Queue' }, 'review.excerpts': { label: 'Occurrences' }, 'review.answer': { label: 'Answer' } }
-    const review390 = (props) => at(390, { layout: review, panels: reviewPanels, workspace: 'review', pane: paneMark, ...props })
+    const review390 = (props) => at(390, { phone: true, layout: review, panels: reviewPanels, workspace: 'review', pane: paneMark, ...props })
 
     it('begins the stack at the list, not the source column', () => {
       const { container } = review390({ hasSelection: false })
@@ -107,7 +107,7 @@ describe('the Data window\'s toolbar on a phone', () => {
 
   it('names its commands in a More menu, and runs one chosen there', async () => {
     const onRun = vi.fn()
-    const { container } = at(390, { commands, onRun, hasSelection: false })
+    const { container } = at(390, { phone: true, commands, onRun, hasSelection: false })
     const more = screen.getByRole('button', { name: 'More' })
     const menu = container.querySelector(`#${more.getAttribute('popovertarget')}`)
     expect(menu).not.toBeNull()
@@ -118,7 +118,7 @@ describe('the Data window\'s toolbar on a phone', () => {
 
   it('says why a command cannot run, and does not run it', async () => {
     const onRun = vi.fn()
-    const { container } = at(390, { commands, onRun, hasSelection: false })
+    const { container } = at(390, { phone: true, commands, onRun, hasSelection: false })
     const menu = container.querySelector(`#${screen.getByRole('button', { name: 'More' }).getAttribute('popovertarget')}`)
     const read = within(menu).getByRole('button', { name: 'Read scene', hidden: true })
     expect(read).toHaveAttribute('aria-disabled', 'true')
@@ -128,7 +128,7 @@ describe('the Data window\'s toolbar on a phone', () => {
   })
 
   it('shows the presentations as a pop-up and draws no pane toggles', () => {
-    const { container } = at(390, { modes, panes: toolbarPanes, hasSelection: false })
+    const { container } = at(390, { phone: true, modes, panes: toolbarPanes, hasSelection: false })
     expect(within(bar(container)).queryByRole('radio', { name: 'Atlas' })).toBeNull()
     expect(within(bar(container)).queryByRole('button', { name: 'Inspector' })).toBeNull()
   })
@@ -136,20 +136,20 @@ describe('the Data window\'s toolbar on a phone', () => {
   // operator, 2026-11-10: "mobile=cloud", with no voice or media yet; the host passes no such
   // commands ("Host decides"), so a bar with none draws no More.
   it('draws no More without commands', () => {
-    at(390, { commands: [], hasSelection: false })
+    at(390, { phone: true, commands: [], hasSelection: false })
     expect(screen.queryByRole('button', { name: 'More' })).toBeNull()
   })
 
   // operator, 2026-11-10, on the Story/Review switch in the phone's bar: "Drop it on phone".
   it('leaves the Story/Review switch out of the bar; Review is in the source list', () => {
-    const { container } = at(390, { hasSelection: false })
+    const { container } = at(390, { phone: true, hasSelection: false })
     expect(within(bar(container)).queryByRole('radio', { name: 'Review' })).toBeNull()
     expect(within(bar(container)).queryByRole('button', { name: 'Review' })).toBeNull()
   })
 
   it('moves the filter under the stack\'s Back row', async () => {
     const onFilter = vi.fn()
-    const { container } = at(390, { filter: '', filterLabel: 'Filter characters', onFilter, hasSelection: false })
+    const { container } = at(390, { phone: true, filter: '', filterLabel: 'Filter characters', onFilter, hasSelection: false })
     expect(within(bar(container)).queryByRole('searchbox')).toBeNull()
     const field = within(container.querySelector('.ui-shell__stack')).getByRole('searchbox', { name: 'Filter characters' })
     await fireEvent.input(field, { target: { value: 'mad' } })
@@ -201,5 +201,51 @@ describe('the Data window when wide', () => {
       expect(container.querySelector('.ui-shell__rail')).toBeNull()
       unmount()
     }
+  })
+})
+
+// #169 (K: "Off by default"): the phone layout is the host's opt-in. Without `phone`, a Shell under
+// 600px keeps its tablet layout and the full toolbar. jsdom does not lay out, so this says what is
+// rendered, not that it fits; the Chromium run K7 measures that.
+describe('the Data window under 600px, phone layout off', () => {
+  const commands = [{ id: 'cast', label: 'Cast voice', icon: 'microphone' }]
+  const modes = [{ value: 'data', label: 'Data' }, { value: 'atlas', label: 'Atlas' }]
+  const toolbarPanes = [{ id: 'inspector', label: 'Inspector', icon: 'sidebar', shown: true }]
+  for (const w of [390, 560]) {
+    for (const phone of [undefined, false]) {
+      it(`keeps the dock and the full toolbar at ${w}, phone ${phone}`, () => {
+        const { container } = at(w, { commands, modes, panes: toolbarPanes, filter: '', filterLabel: 'Filter characters', hasSelection: false, ...(phone === undefined ? {} : { phone }) })
+        const bar = container.querySelector('.ui-shell__toolbar')
+        expect(container.querySelector('.ui-shell').getAttribute('data-mode')).toBe('tablet')
+        expect(container.querySelector('.ui-shell__stack')).toBeNull()
+        expect(container.querySelector('.dock')).not.toBeNull()
+        expect(bar.querySelector('[data-command="cast"]')).not.toBeNull()
+        expect(within(bar).getByRole('button', { name: 'Inspector' })).toBeTruthy()
+        expect(within(bar).getByRole('searchbox', { name: 'Filter characters' })).toBeTruthy()
+        expect(within(bar).getByRole('radio', { name: 'Story' })).toBeTruthy()
+        expect(within(bar).getByRole('radio', { name: 'Review' })).toBeTruthy()
+      })
+    }
+  }
+})
+
+describe('the phone opt-in above 600px', () => {
+  const commands = [{ id: 'cast', label: 'Cast voice', icon: 'microphone' }]
+  const toolbarPanes = [{ id: 'inspector', label: 'Inspector', icon: 'sidebar', shown: true }]
+  it('keeps the tablet layout at 768 with phone', () => {
+    const { container } = at(768, { phone: true, commands, panes: toolbarPanes })
+    const bar = container.querySelector('.ui-shell__toolbar')
+    expect(container.querySelector('.ui-shell').getAttribute('data-mode')).toBe('tablet')
+    expect(container.querySelector('.ui-shell__rail')).not.toBeNull()
+    expect(shown(container, 'table')).not.toBeNull()
+    expect(bar.querySelector('[data-command="cast"]')).not.toBeNull()
+    expect(within(bar).getByRole('button', { name: 'Inspector' })).toBeTruthy()
+  })
+
+  it('keeps the wide layout at 1280 with phone', () => {
+    const { container } = at(1280, { phone: true })
+    expect(container.querySelector('.ui-shell').getAttribute('data-mode')).toBe('wide')
+    expect(container.querySelector('[data-ui-id="story.dock.pane.source"]')).not.toBeNull()
+    expect(container.querySelector('.ui-shell__rail')).toBeNull()
   })
 })
