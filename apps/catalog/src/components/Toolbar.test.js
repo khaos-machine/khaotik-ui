@@ -212,7 +212,7 @@ describe('the leading cell', () => {
   const row = (container) => container.querySelector('.toolbar__main')
   const phoneRules = () => {
     const source = fs.readFileSync(path.resolve(import.meta.dirname, '../../../../components/svelte/Toolbar.svelte'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
-    const start = source.indexOf('@container (max-width: 599px)')
+    const start = source.indexOf('@container ui-toolbar-phone (max-width: 599px)')
     let depth = 0
     let at = source.indexOf('{', start)
     const open = at

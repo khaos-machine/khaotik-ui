@@ -70,6 +70,10 @@ declare const Toolbar: import("svelte").Component<{
      */
     onfilter?: (value: string) => void;
     /**
+     * Below 600px of its own width, the phone row: 44px targets, a row that scrolls with a fade, the title's floor. Off unless the host opts in.
+     */
+    phone?: boolean;
+    /**
      * The toolbar's width in px. 0 measures it.
      */
     width?: number;
@@ -172,6 +176,10 @@ type Props = {
      * Called with the new filter text.
      */
     onfilter?: (value: string) => void;
+    /**
+     * Below 600px of its own width, the phone row: 44px targets, a row that scrolls with a fade, the title's floor. Off unless the host opts in.
+     */
+    phone?: boolean;
     /**
      * The toolbar's width in px. 0 measures it.
      */

@@ -276,6 +276,7 @@
     onclick={(event) => onToolbarClick?.(event)}>
     <!-- Three groups (khaos-app#617): where you are, what you can do, and status. -->
     <Toolbar
+      {phone}
       {title}
       {context}
       compactBelow={onPhone ? 600 : 0}

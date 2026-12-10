@@ -3,7 +3,7 @@
 exports[`Shell at a measured width, recorded before #169 > matches the recorded element list: Shell at 390, with phone 1`] = `
 "data-mode="phone"
 
-div aria-label="Toolbar" class="toolbar" data-ui-id="toolbar" role="toolbar"
+div aria-label="Toolbar" class="toolbar toolbar--phone" data-ui-id="toolbar" role="toolbar"
   div class="toolbar__main" style="--toolbar-cut-start: 0; --toolbar-cut-end: 0;"
     div class="switcher" data-ui-id="toolbar.workspace"
       span class="switcher__fit"
