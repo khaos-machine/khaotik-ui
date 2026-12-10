@@ -20,6 +20,28 @@ current pin.
 
 ## [Unreleased]
 
+## [0.214.0] — 2026-12-09
+
+### Added
+
+- **`StatusBar`: the details button as a toggle** (#162, D122). `detailsExpanded` sets `aria-expanded`, and while it
+  is true the button keeps its pressed (`:active`) background. `detailsControls` sets `aria-controls`. `detailsText`
+  shows `detailsLabel` beside the icon from 600px up; below that the rules that hide the job's time hide it too, and
+  the accessible name is the label either way. `detailsPlacement: 'leading'` makes the button the bar's first item,
+  so neither a result's controls nor a job moves it, and a job appearing keeps it the same node, with its focus.
+  `ProjectStatusHUD` and `Shell` forward all four. Without them the button and both bars are unchanged.
+- **An idle canvas keeps the details toggle** (#163, D122). With `ondetails` and no job or result, Atlas, Player and
+  Screenplay keep the status bar's row, holding only the toggle: no engine, budget, job or result. The canvas yields
+  the row and the notice rises over it, as they do for a job. Without `ondetails` an idle canvas still draws nothing.
+  The catalog adds a StatusBar "Runs toggle, leading, open" example and a ProjectStatusHUD "Idle, the toggle only"
+  example.
+- **D122**, which narrows D121: no canvas status when nothing runs, except the toggle.
+
+### Changed
+
+- **Screenplay yields the canvas status's row** (#163, D122), as Atlas and Player do, so a job's or result's bar no
+  longer covers its last line, with or without `ondetails`.
+
 ## [0.213.0] — 2026-12-09
 
 ### Added

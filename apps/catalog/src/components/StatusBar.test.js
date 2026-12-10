@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/svelte'
 import StatusBar from '@khaos-machine/khaotik-ui/components/svelte/StatusBar.svelte'
@@ -145,6 +146,98 @@ describe('StatusBar', () => {
     expect(ondetails).not.toHaveBeenCalled()
     await fireEvent.click(container.querySelector('footer'))
     expect(ondetails).toHaveBeenCalledOnce()
+  })
+})
+
+// StatusBar's rules, read from source because jsdom applies no CSS (RULES.md, "Testing and
+// delivery"): each with its selectors, its declarations as [property, value], and the at-rule
+// prelude it sits in ('' at the top level).
+const statusRules = () => {
+  const source = readFileSync(`${import.meta.dirname}/../../../../components/svelte/StatusBar.svelte`, 'utf8')
+  const style = source.slice(source.indexOf('<style>') + 7, source.indexOf('</style>')).replace(/\/\*[\s\S]*?\*\//g, '')
+  const rules = []
+  for (const m of style.matchAll(/(@[^{}]+)\{((?:[^{}]*\{[^{}]*\})*)\s*\}|([^{}@]+)\{([^{}]*)\}/g)) {
+    const blocks = m[1] ? [...m[2].matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((b) => [m[1].trim(), b[1], b[2]]) : [['', m[3], m[4]]]
+    for (const [at, selectors, body] of blocks) {
+      rules.push({
+        at,
+        selectors: selectors.split(',').map((s) => s.trim()),
+        declarations: body.split(';').map((d) => d.split(':')).filter((d) => d.length > 1).map(([p, ...v]) => [p.trim(), v.join(':').trim()]),
+      })
+    }
+  }
+  return rules
+}
+
+// #162 (product's K5 on khaos-alpine#71): the details button as a pinned, labelled toggle. Each
+// prop is opt-in; without them the button is the icon-only one above, unchanged.
+describe('StatusBar details toggle', () => {
+  const details = (container) => container.querySelector('[data-ui-id="status.details"]')
+
+  it('carries aria-expanded from detailsExpanded, and none when it is unset', async () => {
+    const { container, rerender } = render(StatusBar, { props: { engine, ondetails: () => {}, detailsExpanded: false } })
+    expect(details(container)).toHaveAttribute('aria-expanded', 'false')
+    await rerender({ engine, ondetails: () => {}, detailsExpanded: true })
+    expect(details(container)).toHaveAttribute('aria-expanded', 'true')
+    await rerender({ engine, ondetails: () => {}, detailsExpanded: undefined })
+    expect(details(container)).not.toHaveAttribute('aria-expanded')
+  })
+
+  it('carries aria-controls from detailsControls, and none when it is unset', async () => {
+    const { container, rerender } = render(StatusBar, { props: { engine, ondetails: () => {}, detailsControls: 'runs-drawer' } })
+    expect(details(container)).toHaveAttribute('aria-controls', 'runs-drawer')
+    await rerender({ engine, ondetails: () => {}, detailsControls: undefined })
+    expect(details(container)).not.toHaveAttribute('aria-controls')
+  })
+
+  it('looks pressed while expanded: the :active background on aria-expanded="true"', () => {
+    const pressed = statusRules().filter((r) => r.at === '' && r.selectors.includes(".status__button[aria-expanded='true']"))
+    expect(pressed.flatMap((r) => r.declarations)).toContainEqual(['background', 'color-mix(in oklab, var(--text-primary) 14%, transparent)'])
+  })
+
+  it("with detailsPlacement 'leading' is the bar's first item, and stays the same focused node when a job appears", async () => {
+    const result = { text: 'Saved DESMOND', undo: () => {}, dismiss: () => {} }
+    const props = { engine, result, ondetails: () => {}, detailsLabel: 'Runs', detailsPlacement: /** @type {'leading'} */ ('leading') }
+    const { container, rerender } = render(StatusBar, { props })
+    const footer = container.querySelector('footer')
+    const button = details(container)
+    expect(footer.firstElementChild).toBe(button)
+    button.focus()
+    expect(document.activeElement).toBe(button)
+    await rerender({ ...props, jobs: [analysing] })
+    expect(details(container)).toBe(button)
+    expect(footer.firstElementChild).toBe(button)
+    expect(document.activeElement).toBe(button)
+  })
+
+  it('without detailsPlacement follows Dismiss, where it always sat', () => {
+    const result = { text: 'Saved DESMOND', undo: () => {}, dismiss: () => {} }
+    const { container } = render(StatusBar, { props: { engine, result, ondetails: () => {} } })
+    expect(details(container).previousElementSibling).toBe(screen.getByRole('button', { name: 'Dismiss' }))
+  })
+
+  it('with detailsText shows detailsLabel beside the icon, keeping the same accessible name', () => {
+    const { container } = render(StatusBar, { props: { engine, ondetails: () => {}, detailsLabel: 'Runs', detailsIcon: 'clock-counter-clockwise', detailsText: true } })
+    const button = screen.getByRole('button', { name: 'Runs' })
+    expect(button.querySelector('.status__details-text')).toHaveTextContent(/^Runs$/)
+    expect(button.querySelector('.ph-clock-counter-clockwise')).not.toBeNull()
+    expect(details(container)).toBe(button)
+  })
+
+  it('without detailsText draws no text', () => {
+    render(StatusBar, { props: { engine, ondetails: () => {}, detailsLabel: 'Runs' } })
+    const button = screen.getByRole('button', { name: 'Runs' })
+    expect(button.querySelector('.status__details-text')).toBeNull()
+    expect(button.textContent.trim()).toBe('')
+  })
+
+  it('hides the text below 600px by the same two rules that hide the time', () => {
+    const narrow = statusRules().filter((r) => /max-width: 599px/.test(r.at) && r.declarations.some(([p, v]) => p === 'display' && v === 'none'))
+    expect(narrow.map((r) => r.at).sort()).toEqual(['@container viewport (max-width: 599px)', '@media (max-width: 599px)'])
+    for (const rule of narrow) {
+      expect(rule.selectors, rule.at).toContain('.status__time')
+      expect(rule.selectors, rule.at).toContain('.status__details-text')
+    }
   })
 })
 

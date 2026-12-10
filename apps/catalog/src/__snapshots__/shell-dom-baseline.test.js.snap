@@ -1,5 +1,42 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`the status bars with ondetails, recorded before #162 and #163 > matches the recorded element list: Shell, Atlas, a job running, with ondetails 1`] = `
+"footer class="status status--opens" data-ui-id="status"
+  div class="status__live" role="status"
+    span class="visually-hidden" "Running: Rendering scene 3"
+  button aria-label="Runs" class="status__button status__button--icon" data-ui-id="status.details" title="Runs" type="button"
+    i aria-hidden="true" class="ph ph-clock-counter-clockwise"
+  div class="status__job" data-ui-id="status.job"
+    span class="status__job-label" "Rendering scene 3"
+    div aria-label="Rendering scene 3" aria-valuemax="5" aria-valuemin="0" aria-valuenow="2" aria-valuetext="2 of 5, estimating time left" class="status__bar" role="progressbar"
+      div class="status__fill" style="width: 40%;"
+    span class="status__count" "2/5"
+    span class="status__count status__time" "1:05"
+    span class="status__time" "estimating time left""
+`;
+
+exports[`the status bars with ondetails, recorded before #162 and #163 > matches the recorded element list: Shell, Data, with ondetails 1`] = `
+"footer class="status status--opens" data-ui-id="status"
+  div class="status__live" role="status"
+    span class="status__engine" data-state="ready" "Engine ready"
+      span aria-hidden="true" class="status__dot"
+    span class="status__result" "Saved DESMOND"
+  button aria-label="Runs" class="status__button status__button--icon" data-ui-id="status.details" title="Runs" type="button"
+    i aria-hidden="true" class="ph ph-clock-counter-clockwise""
+`;
+
+exports[`the status bars with ondetails, recorded before #162 and #163 > matches the recorded element list: StatusBar alone, with ondetails and a result with Undo and Dismiss 1`] = `
+"footer class="status status--opens" data-ui-id="status"
+  div class="status__live" role="status"
+    span class="status__engine" data-state="ready" "Engine ready"
+      span aria-hidden="true" class="status__dot"
+    span class="status__result" "Saved DESMOND"
+  button class="status__button" data-ui-id="status.undo" type="button" "Undo"
+  button class="status__button" data-ui-id="status.dismiss" type="button" "Dismiss"
+  button aria-label="Runs" class="status__button status__button--icon" data-ui-id="status.details" title="Runs" type="button"
+    i aria-hidden="true" class="ph ph-clock-counter-clockwise""
+`;
+
 exports[`the toolbar and status bars, recorded before #87 and #89 > matches the recorded element list: Shell, Atlas, a job running 1`] = `
 "footer class="status" data-ui-id="status"
   div class="status__live" role="status"

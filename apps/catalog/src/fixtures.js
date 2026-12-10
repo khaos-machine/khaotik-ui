@@ -3737,6 +3737,8 @@ export const fixtures = [
       { label: 'Extraction starting, no count yet', props: { engine: { state: 'ready', label: 'khaosd ready' }, jobs: [{ id: 'extract', label: 'Extracting entities', elapsedMs: 4_000 }] } },
       { label: 'Result, no Undo', props: { engine: { state: 'ready', label: 'khaosd ready' }, result: { text: 'Cast DESMOND to Desmond' } } },
       { label: 'Offline', props: { engine: { state: 'offline', label: 'khaosd is not running' } } },
+      // #162: the details button as the host's Runs toggle, first in the bar and open.
+      { label: 'Runs toggle, leading, open', props: { engine: { state: 'ready', label: 'khaosd ready' }, jobs: [{ id: 'scenes', label: 'Analysing scenes', progress: { completed: 12, total: 54 } }], ondetails: () => {}, detailsLabel: 'Runs', detailsIcon: 'clock-counter-clockwise', detailsExpanded: true, detailsControls: 'runs', detailsText: true, detailsPlacement: 'leading' } },
       // The story budget, one dollar limit. ILLUSTRATIVE (D62/D74) amounts in khaosd's shape (khaos-manager #1032).
       { label: 'Story budget: spent of the limit (illustrative)', props: { engine: { state: 'ready', label: 'khaosd ready' }, budget: { kind: 'loaded', usd: '10.00', spentUsd: '1.23', remainingUsd: '8.77' }, onchangebudget: () => {} } },
       { label: 'Story budget: nothing left (illustrative)', props: { engine: { state: 'ready', label: 'khaosd ready' }, budget: { kind: 'loaded', usd: '10.00', spentUsd: '10.00', remainingUsd: '0' }, onchangebudget: () => {} } },
@@ -3950,6 +3952,8 @@ export const fixtures = [
       { label: 'A job running', props: { active: true, jobs: [{ id: 'scenes', label: 'Analysing scenes', progress: { completed: 12, total: 57 } }] } },
       { label: 'A result', props: { active: true, result: { text: 'Cast DESMOND to Desmond' } } },
       { label: 'Empty', props: { active: true } },
+      // #163 (D122): with ondetails and nothing running, the bar's row holding only the toggle.
+      { label: 'Idle, the toggle only', props: { active: true, ondetails: () => {}, detailsLabel: 'Runs', detailsIcon: 'clock-counter-clockwise', detailsExpanded: true, detailsControls: 'runs', detailsText: true, detailsPlacement: 'leading' } },
     ],
   },
   {

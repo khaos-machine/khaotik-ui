@@ -148,8 +148,9 @@ describe('the props schema, read out of the components', () => {
       'ProjectCard.summary',
       // A destructive history write waiting on the person's yes: the engine's preview, never typed in.
       'ProjectHistory.pending',
-      // The data-layer window's status: StatusBar's own result and jobs, passed through.
-      'ProjectStatusHUD.jobs', 'ProjectStatusHUD.result',
+      // The data-layer window's status: StatusBar's own result and jobs, passed through, and the
+      // details toggle's place (StatusBar.detailsPlacement below).
+      'ProjectStatusHUD.detailsPlacement', 'ProjectStatusHUD.jobs', 'ProjectStatusHUD.result',
       // khaosd's waveform peaks, as StoryPlayer.waveforms: measured data, never typed in.
       'ReadTimeline.peaks',
       'RefusalOffer.offer',
@@ -164,8 +165,9 @@ describe('the props schema, read out of the components', () => {
       // What an install row installs, by the host's acting provider id: the host's requirement names.
       'SetupConnect.installNames',
       // The data-layer window's frame: what it passes to its Toolbar, Dock, SourceList, StatusBar
-      // and CommandPalette, each the host's records or the layout's tree, never typed in.
-      'Shell.budget', 'Shell.engine', 'Shell.jobs', 'Shell.layout', 'Shell.modes', 'Shell.onchangebudget',
+      // and CommandPalette, each the host's records or the layout's tree, never typed in; and the
+      // details toggle's place (StatusBar.detailsPlacement below).
+      'Shell.budget', 'Shell.detailsPlacement', 'Shell.engine', 'Shell.jobs', 'Shell.layout', 'Shell.modes', 'Shell.onchangebudget',
       'Shell.paletteCommands', 'Shell.panels', 'Shell.panes', 'Shell.result', 'Shell.sections',
       'ShotInspector.referenceImages',
       // A shot's plan: its blocking, place and object definitions from khaosd, and the host's names.
@@ -173,6 +175,8 @@ describe('the props schema, read out of the components', () => {
       // A scene's previs: khaosd's previs read and place definition, and the .glb bytes the host
       // read for the scene, by build key and by object definition, never typed in.
       'ShotPrevis.definition', 'ShotPrevis.figures', 'ShotPrevis.objects', 'ShotPrevis.shot',
+      // The details toggle's place (#162): the one-value union 'leading', which classify leaves unknown.
+      'StatusBar.detailsPlacement',
       // The Story Atlas's resolved portraits and the layout's neighbor set: the host's and the
       // layout's, never typed in.
       // StoryAtlas.activityFeed: the activity panel's paged feed (#40), as Activity.feed above.

@@ -77,9 +77,13 @@
    * @property {StatusBarProps['result']} [result] The last action's result.
    * @property {StatusBarProps['budget']} [budget] The story budget in the status bar.
    * @property {StatusBarProps['onchangebudget']} [onchangebudget] Opens the story's budget.
-   * @property {() => void} [ondetails] Adds the details button (the host's Runs) to the status bar and the canvas status.
+   * @property {() => void} [ondetails] Adds the details button (the host's Runs) to the status bar and the canvas status. Over an idle atlas, player or screenplay the canvas status keeps the bar's row, holding only the button.
    * @property {string} [detailsLabel] The details button's accessible name and tooltip.
    * @property {string} [detailsIcon] The details button's Phosphor glyph.
+   * @property {boolean} [detailsExpanded] Whether what the details button opens is open: its `aria-expanded`, and a pressed look when true.
+   * @property {string} [detailsControls] The id of what the details button opens: its `aria-controls`.
+   * @property {boolean} [detailsText] Shows `detailsLabel` beside the icon, from 600px up.
+   * @property {'leading'} [detailsPlacement] `'leading'` makes the details button each bar's first item, so it holds its place on every presentation, idle or not.
    * @property {boolean} [paletteOpen] The command palette is open.
    * @property {import('svelte').ComponentProps<typeof CommandPalette>['commands']} [paletteCommands] What the palette offers.
    * @property {(id: string) => void} [onPaletteRun] A palette command was chosen.
@@ -139,6 +143,10 @@
     ondetails = undefined,
     detailsLabel = undefined,
     detailsIcon = undefined,
+    detailsExpanded = undefined,
+    detailsControls = undefined,
+    detailsText = undefined,
+    detailsPlacement = undefined,
     paletteOpen = false,
     paletteCommands = [],
     onPaletteRun = undefined,
@@ -160,8 +168,8 @@
   let statusHeight = $state(0)
   /** The status bar sits under the overview and the data; the canvases show a status over themselves instead. */
   const statusShown = $derived(!builderOpen && (presentation === 'data' || presentation === 'overview'))
-  /** Shown over the atlas, player and screenplay while they are, and something is running or has a result. */
-  const canvasStatus = $derived(!builderOpen && !statusShown && Boolean(result || (jobs?.length ?? 0) > 0))
+  /** Shown over the atlas, player and screenplay while they are, and something is running or has a result, or there is a details toggle to keep (#163). */
+  const canvasStatus = $derived(!builderOpen && !statusShown && Boolean(result || (jobs?.length ?? 0) > 0 || ondetails))
   /** @param {Presentation} layer */
   const hidden = (layer) => builderOpen || presentation !== layer
 
@@ -403,7 +411,7 @@
   </div>
   <!-- One status bar, under whichever of the overview and the data is shown. -->
   <div class="ui-shell__status" hidden={!statusShown} bind:clientHeight={statusHeight}>
-    <StatusBar {engine} {jobs} {result} {budget} {onchangebudget} {ondetails} {detailsLabel} {detailsIcon} />
+    <StatusBar {engine} {jobs} {result} {budget} {onchangebudget} {ondetails} {detailsLabel} {detailsIcon} {detailsExpanded} {detailsControls} {detailsText} {detailsPlacement} />
   </div>
 
   {#if atlas}
@@ -432,7 +440,7 @@
     <div class="ui-shell__builders" hidden={!builderOpen}>{@render builders()}</div>
   {/if}
   <div class="ui-shell__canvas-status" hidden={builderOpen || statusShown}>
-    <ProjectStatusHUD active={!builderOpen && !statusShown} {result} {jobs} {ondetails} {detailsLabel} {detailsIcon} />
+    <ProjectStatusHUD active={!builderOpen && !statusShown} {result} {jobs} {ondetails} {detailsLabel} {detailsIcon} {detailsExpanded} {detailsControls} {detailsText} {detailsPlacement} />
   </div>
   {#if notice}
     <!-- Above the builders and every presentation; it clears the status bar or the canvas status when either shows. -->
@@ -507,7 +515,8 @@
   .ui-shell__atlas.ui-shell__atlas--hidden { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 200ms ease-out, visibility 0s 200ms; }
   .ui-shell__player--hidden { opacity: 0; visibility: hidden; pointer-events: none; }
   .ui-shell--canvas-status .ui-shell__player,
-  .ui-shell--canvas-status .ui-shell__atlas { bottom: 24px; }
+  .ui-shell--canvas-status .ui-shell__atlas,
+  .ui-shell--canvas-status .ui-shell__screenplay { bottom: 24px; }
   .ui-shell__canvas-status { position: absolute; inset: auto 0 0; z-index: 10; }
   .ui-shell__notice { position: absolute; inset: auto 0 0; z-index: 11; background: var(--surface-base); }
   .ui-shell__notice--raised { bottom: 24px; }
