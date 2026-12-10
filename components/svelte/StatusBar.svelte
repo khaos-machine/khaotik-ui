@@ -10,6 +10,11 @@
   //
   // `ondetails` adds an icon button, where the launcher hangs its engine popover (A11) and
   // Khaos Cloud toggles its Activity drawer. `detailsLabel` names it and `detailsIcon` draws it.
+  // A host that opens a drawer with it can make it a toggle (#162): `detailsExpanded` and
+  // `detailsControls` state what it opens, and it looks pressed while open; `detailsText` shows
+  // the label beside the icon from 600px up; `detailsPlacement: 'leading'` makes it the bar's
+  // first item, so neither a result's controls nor a job moves it, and a job appearing keeps it
+  // the same node, focus and all.
   //
   // A running job is a progress bar pinned to the right edge (operator, 2026-10-11): its
   // label, done/total, elapsed and time left. The first job is the one shown; the others
@@ -58,13 +63,17 @@
    * @property {() => void} [ondetails] Adds the details icon button, and a click anywhere on the bar outside its controls asks for the same.
    * @property {string} [detailsLabel] The details button's accessible name and tooltip.
    * @property {string} [detailsIcon] The details button's Phosphor glyph.
+   * @property {boolean} [detailsExpanded] Whether what the details button opens is open: its `aria-expanded`, and a pressed look when true. Unset, the button states nothing.
+   * @property {string} [detailsControls] The id of what the details button opens: its `aria-controls`.
+   * @property {boolean} [detailsText] Shows `detailsLabel` beside the icon, from 600px up.
+   * @property {'leading'} [detailsPlacement] `'leading'` makes the details button the bar's first item, so its place never depends on a result or a job. Unset, it follows the result's controls.
    * @property {StatusBudget | null} [budget] The story budget. None draws no budget item.
    * @property {() => void} [onchangebudget] Opens the story's budget to set or change it.
    * @property {string} [uiId] The `data-ui-id` prefix (audit §3.14).
    */
 
   /** @type {Props} */
-  let { engine = null, jobs = [], result = null, ondetails = undefined, detailsLabel = 'Details', detailsIcon = 'info', budget = null, onchangebudget = undefined, uiId = 'status' } = $props()
+  let { engine = null, jobs = [], result = null, ondetails = undefined, detailsLabel = 'Details', detailsIcon = 'info', detailsExpanded = undefined, detailsControls = undefined, detailsText = undefined, detailsPlacement = undefined, budget = null, onchangebudget = undefined, uiId = 'status' } = $props()
 
   /** @param {StatusJob['progress']} p */
   const validCount = (p) =>
@@ -106,6 +115,13 @@
   onclick={(e) => {
     if (ondetails && !(/** @type {Element} */ (e.target)).closest('button, a, input, [role="button"]')) ondetails()
   }}>
+  <!-- One button, drawn at one of two places; a job appearing changes neither, so it is never remounted. -->
+  {#snippet detailsButton()}
+    <button type="button" class="status__button status__button--icon" data-ui-id="{uiId}.details" aria-label={detailsLabel} title={detailsLabel} aria-expanded={detailsExpanded} aria-controls={detailsControls} onclick={() => ondetails?.()}><Icon name={detailsIcon} />{#if detailsText}<span class="status__details-text">{detailsLabel}</span>{/if}</button>
+  {/snippet}
+  {#if ondetails && detailsPlacement === 'leading'}
+    {@render detailsButton()}
+  {/if}
   <div class="status__live" role="status">
     {#if engine}
       <span class="status__engine" data-state={engine.state}>
@@ -125,8 +141,8 @@
   {#if result?.dismiss}
     <button type="button" class="status__button" data-ui-id="{uiId}.dismiss" onclick={() => result?.dismiss?.()}>Dismiss</button>
   {/if}
-  {#if ondetails}
-    <button type="button" class="status__button status__button--icon" data-ui-id="{uiId}.details" aria-label={detailsLabel} title={detailsLabel} onclick={() => ondetails?.()}><Icon name={detailsIcon} /></button>
+  {#if ondetails && detailsPlacement !== 'leading'}
+    {@render detailsButton()}
   {/if}
   {#if budget}
     <button
@@ -260,14 +276,17 @@
     text-overflow: ellipsis;
     color: var(--text-primary);
   }
-  /* The time is in the bar's accessible value, and a phone needs the room for the label. */
+  /* The time is in the bar's accessible value, and a phone needs the room for the label. The
+     details text goes with it: the button's accessible name is the label either way. */
   @media (max-width: 599px) {
-    .status__time {
+    .status__time,
+    .status__details-text {
       display: none;
     }
   }
   @container viewport (max-width: 599px) {
-    .status__time {
+    .status__time,
+    .status__details-text {
       display: none;
     }
   }
@@ -341,6 +360,10 @@
     padding: 0 var(--spacing-2xs);
   }
   .status__button:active {
+    background: color-mix(in oklab, var(--text-primary) 14%, transparent);
+  }
+  /* A toggle that is open looks pressed: the :active background, held. */
+  .status__button[aria-expanded='true'] {
     background: color-mix(in oklab, var(--text-primary) 14%, transparent);
   }
   .status__button:focus-visible {

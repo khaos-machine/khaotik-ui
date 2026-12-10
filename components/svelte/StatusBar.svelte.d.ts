@@ -74,6 +74,22 @@ declare const StatusBar: import("svelte").Component<{
      */
     detailsIcon?: string;
     /**
+     * Whether what the details button opens is open: its `aria-expanded`, and a pressed look when true. Unset, the button states nothing.
+     */
+    detailsExpanded?: boolean;
+    /**
+     * The id of what the details button opens: its `aria-controls`.
+     */
+    detailsControls?: string;
+    /**
+     * Shows `detailsLabel` beside the icon, from 600px up.
+     */
+    detailsText?: boolean;
+    /**
+     * `'leading'` makes the details button the bar's first item, so its place never depends on a result or a job. Unset, it follows the result's controls.
+     */
+    detailsPlacement?: "leading";
+    /**
      * The story budget. None draws no budget item.
      */
     budget?: ({
@@ -168,6 +184,22 @@ type Props = {
      * The details button's Phosphor glyph.
      */
     detailsIcon?: string;
+    /**
+     * Whether what the details button opens is open: its `aria-expanded`, and a pressed look when true. Unset, the button states nothing.
+     */
+    detailsExpanded?: boolean;
+    /**
+     * The id of what the details button opens: its `aria-controls`.
+     */
+    detailsControls?: string;
+    /**
+     * Shows `detailsLabel` beside the icon, from 600px up.
+     */
+    detailsText?: boolean;
+    /**
+     * `'leading'` makes the details button the bar's first item, so its place never depends on a result or a job. Unset, it follows the result's controls.
+     */
+    detailsPlacement?: "leading";
     /**
      * The story budget. None draws no budget item.
      */
