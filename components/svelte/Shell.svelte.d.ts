@@ -140,6 +140,10 @@ declare const Shell: import("svelte").Component<{
      */
     onDeselect?: () => void;
     /**
+     * Below 600px of its own width, the phone layout: a drill-down stack and the phone toolbar. Off unless the host opts in.
+     */
+    phone?: boolean;
+    /**
      * A subject builder covers the window: everything else is hidden and inert.
      */
     builderOpen?: boolean;
@@ -193,6 +197,14 @@ declare const Shell: import("svelte").Component<{
      * Opens the story's budget.
      */
     onchangebudget?: (() => void) | undefined;
+    /**
+     * The status bar's budget item's accessible-name prefix: "Story budget" unless the host names its own budget.
+     */
+    budgetName?: string;
+    /**
+     * Whether the status bar's budget reads "$spent of $limit" or what is left.
+     */
+    budgetReads?: "spent" | "left";
     /**
      * Adds the details button (the host's Runs) to the status bar and the canvas status. Over an idle atlas, player or screenplay the canvas status keeps the bar's row, holding only the button.
      */
@@ -419,6 +431,10 @@ type Props = {
      */
     onDeselect?: () => void;
     /**
+     * Below 600px of its own width, the phone layout: a drill-down stack and the phone toolbar. Off unless the host opts in.
+     */
+    phone?: boolean;
+    /**
      * A subject builder covers the window: everything else is hidden and inert.
      */
     builderOpen?: boolean;
@@ -472,6 +488,14 @@ type Props = {
      * Opens the story's budget.
      */
     onchangebudget?: (() => void) | undefined;
+    /**
+     * The status bar's budget item's accessible-name prefix: "Story budget" unless the host names its own budget.
+     */
+    budgetName?: string;
+    /**
+     * Whether the status bar's budget reads "$spent of $limit" or what is left.
+     */
+    budgetReads?: "spent" | "left";
     /**
      * Adds the details button (the host's Runs) to the status bar and the canvas status. Over an idle atlas, player or screenplay the canvas status keeps the bar's row, holding only the button.
      */

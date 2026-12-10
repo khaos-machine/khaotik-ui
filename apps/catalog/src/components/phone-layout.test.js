@@ -16,7 +16,7 @@ import Toolbar from '@khaos-machine/khaotik-ui/components/svelte/Toolbar.svelte'
 const toolbarRules = () => {
   const source = readFileSync(`${import.meta.dirname}/../../../../components/svelte/Toolbar.svelte`, 'utf8')
   const style = source.slice(source.indexOf('<style>') + 7, source.indexOf('</style>')).replace(/\/\*[\s\S]*?\*\//g, '')
-  const phoneAt = style.indexOf('@container (max-width: 599px)')
+  const phoneAt = style.indexOf('@container ui-toolbar-phone (max-width: 599px)')
   return [...style.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
     phone: phoneAt >= 0 && m.index > phoneAt,
     selectors: m[1].split(',').map((s) => s.trim()),
@@ -293,7 +293,7 @@ describe('One toolbar row at phone width', () => {
     const source = readFileSync(`${import.meta.dirname}/../../../../components/svelte/Toolbar.svelte`, 'utf8')
     const { css } = compile(source, { filename: 'Toolbar.svelte', css: 'external' })
     const code = css.code.replace(/\/\*[\s\S]*?\*\//g, '')
-    const phone = code.slice(code.indexOf('@container (max-width: 599px)'))
+    const phone = code.slice(code.indexOf('@container ui-toolbar-phone (max-width: 599px)'))
     // The status's rules hold at every width (#87, rev 10): they sit outside every @container block.
     let base = code
     for (let at = base.indexOf('@container'); at >= 0; at = base.indexOf('@container')) {

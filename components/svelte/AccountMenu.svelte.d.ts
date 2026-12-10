@@ -35,6 +35,10 @@ declare const AccountMenu: import("svelte").Component<{
      * Called by Sign out, after the panel closes.
      */
     onsignout?: () => void;
+    /**
+     * The trigger avatar's diameter in pixels; the trigger is 4px larger. 24 fits a 28px toolbar.
+     */
+    size?: number;
 }, {}, "">;
 type Props = {
     /**
@@ -68,4 +72,8 @@ type Props = {
      * Called by Sign out, after the panel closes.
      */
     onsignout?: () => void;
+    /**
+     * The trigger avatar's diameter in pixels; the trigger is 4px larger. 24 fits a 28px toolbar.
+     */
+    size?: number;
 };

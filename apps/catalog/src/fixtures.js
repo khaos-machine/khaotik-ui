@@ -3011,6 +3011,7 @@ export const fixtures = [
     id: 'account-menu', name: 'AccountMenu', kind: 'component', section: 'components', group: 'shell', component: AccountMenu,
     examples: [
       { label: 'Named', props: { name: 'Ada Lovelace', email: 'ada@example.com', places: [{ label: 'Settings', href: '#settings', icon: 'gear-six' }, { label: 'Account', href: '#account', icon: 'user' }] } },
+      { label: 'Small, in a 28px toolbar', props: { name: 'Ada Lovelace', email: 'ada@example.com', size: 24, places: [{ label: 'Settings', href: '#settings', icon: 'gear-six' }, { label: 'Account', href: '#account', icon: 'user' }] } },
       { label: 'Email only', props: { name: '', email: 'writer@example.com', places: [{ label: 'Account', href: '#account', icon: 'user' }] } },
     ],
   },
@@ -3637,9 +3638,9 @@ export const fixtures = [
     examples: [
       { label: 'Story at 1200', props: { title: 'BROKEN IN 4 PLACES', modes: workspaceModes, mode: 'story', commands: toolbarCommands, panes: toolbarPanes, filterLabel: 'Filter characters', width: 1200 } },
       { label: 'At 860, switcher as a pop-up', props: { title: 'BROKEN IN 4 PLACES', modes: workspaceModes, mode: 'cast', commands: toolbarCommands, panes: toolbarPanes, filterLabel: 'Filter characters', width: 860 } },
-      { label: 'Phone row: picker and four lenses, no title', props: { modes: phoneModes, mode: 'data', compactBelow: 560, filter: null }, snippets: { tools: [{ component: SegmentedControl, props: { label: 'Lens', value: 'character', items: [{ value: 'character', label: 'Characters' }, { value: 'scene', label: 'Scenes' }, { value: 'place', label: 'Places' }, { value: 'object', label: 'Objects' }] } }] } },
-      { label: 'Phone row: picker and the Atlas lenses, no title', props: { modes: phoneModes, mode: 'atlas', compactBelow: 560, filter: null }, snippets: { tools: [{ component: SegmentedControl, props: { label: 'Lens', value: 'all', items: [{ value: 'all', label: 'Everything' }, { value: 'character', label: 'Characters' }, { value: 'place', label: 'Places' }, { value: 'scene', label: 'Scenes' }] } }] } },
-      { label: 'Phone row: picker and the screenplay actions', props: { modes: phoneModes, mode: 'screenplay', compactBelow: 560, filter: null }, snippets: { tools: [{ component: ScreenplayActions, props: { dirty: 2, canUndo: true, iconOnly: true, part: 'edit', onscenes: () => {} } }] } },
+      { label: 'Phone row: picker and four lenses, no title', props: { phone: true, modes: phoneModes, mode: 'data', compactBelow: 560, filter: null }, snippets: { tools: [{ component: SegmentedControl, props: { label: 'Lens', value: 'character', items: [{ value: 'character', label: 'Characters' }, { value: 'scene', label: 'Scenes' }, { value: 'place', label: 'Places' }, { value: 'object', label: 'Objects' }] } }] } },
+      { label: 'Phone row: picker and the Atlas lenses, no title', props: { phone: true, modes: phoneModes, mode: 'atlas', compactBelow: 560, filter: null }, snippets: { tools: [{ component: SegmentedControl, props: { label: 'Lens', value: 'all', items: [{ value: 'all', label: 'Everything' }, { value: 'character', label: 'Characters' }, { value: 'place', label: 'Places' }, { value: 'scene', label: 'Scenes' }] } }] } },
+      { label: 'Phone row: picker and the screenplay actions', props: { phone: true, modes: phoneModes, mode: 'screenplay', compactBelow: 560, filter: null }, snippets: { tools: [{ component: ScreenplayActions, props: { dirty: 2, canUndo: true, iconOnly: true, part: 'edit', onscenes: () => {} } }] } },
     ],
   },
   {
@@ -3742,6 +3743,9 @@ export const fixtures = [
       // The story budget, one dollar limit. ILLUSTRATIVE (D62/D74) amounts in khaosd's shape (khaos-manager #1032).
       { label: 'Story budget: spent of the limit (illustrative)', props: { engine: { state: 'ready', label: 'khaosd ready' }, budget: { kind: 'loaded', usd: '10.00', spentUsd: '1.23', remainingUsd: '8.77' }, onchangebudget: () => {} } },
       { label: 'Story budget: nothing left (illustrative)', props: { engine: { state: 'ready', label: 'khaosd ready' }, budget: { kind: 'loaded', usd: '10.00', spentUsd: '10.00', remainingUsd: '0' }, onchangebudget: () => {} } },
+      // ILLUSTRATIVE (D62/D74): account readings in the same loaded-budget payload shape, not a capture.
+      { label: 'Account budget: what is left (illustrative)', props: { engine: { state: 'ready', label: 'khaosd ready' }, budgetName: 'Account budget', budgetReads: 'left', budget: { kind: 'loaded', usd: '50.00', spentUsd: '3.17', remainingUsd: '46.83' }, onchangebudget: () => {} } },
+      { label: 'Account budget: over (illustrative)', props: { engine: { state: 'ready', label: 'khaosd ready' }, budgetName: 'Account budget', budgetReads: 'left', budget: { kind: 'loaded', usd: '50.00', spentUsd: '51.20', remainingUsd: '-1.20' }, onchangebudget: () => {} } },
       { label: 'Story budget: reading', props: { engine: { state: 'ready', label: 'khaosd ready' }, budget: { kind: 'reading' } } },
       { label: 'Story budget: none set', props: { engine: { state: 'ready', label: 'khaosd ready' }, budget: { kind: 'none' }, onchangebudget: () => {} } },
       { label: 'Story budget: unreadable (illustrative error)', props: { engine: { state: 'ready', label: 'khaosd ready' }, budget: { kind: 'failed', message: 'BUDGET_UNREADABLE: the budget file could not be parsed' }, onchangebudget: () => {} } },
@@ -3984,7 +3988,7 @@ export const fixtures = [
           toolbarLeading: [{ component: KhaosLogo, props: { size: 20 } }],
           toolbarTrailing: [
             { component: Button, props: { variant: 'tool', children: buttonLabel('$12.40 left') } },
-            { component: AccountMenu, props: { name: 'Ada Lovelace', email: 'ada@example.com', places: [{ label: 'Settings', href: '#settings', icon: 'gear-six' }, { label: 'Account', href: '#account', icon: 'user' }] } },
+            { component: AccountMenu, props: { name: 'Ada Lovelace', email: 'ada@example.com', size: 24, places: [{ label: 'Settings', href: '#settings', icon: 'gear-six' }, { label: 'Account', href: '#account', icon: 'user' }] } },
           ],
         },
       },
@@ -3992,7 +3996,7 @@ export const fixtures = [
       {
         ...shellDestination('characters', 'Characters'),
         label: 'In a story window, phone: home and account (illustrative)',
-        props: { ...shellWindow('characters', 'Characters'), snapshotError: 'khaosd is not running.', onRetrySnapshot: () => {} },
+        props: { ...shellWindow('characters', 'Characters'), phone: true, snapshotError: 'khaosd is not running.', onRetrySnapshot: () => {} },
         snippets: {
           ...shellDestination('characters', 'Characters').snippets,
           toolbarLeading: [{ component: KhaosLogo, props: { size: 20 } }, { component: Icon, props: { name: 'caret-down' } }],

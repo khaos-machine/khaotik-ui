@@ -27,10 +27,11 @@
    * @property {readonly AccountPlace[]} [places] The panel's links, in order.
    * @property {string} [signOutLabel] The Sign out button's text.
    * @property {() => void} [onsignout] Called by Sign out, after the panel closes.
+   * @property {number} [size] The trigger avatar's diameter in pixels; the trigger is 4px larger. 24 fits a 28px toolbar.
    */
 
   /** @type {Props} */
-  let { name = '', email = '', label = 'Account', places = [], signOutLabel = 'Sign out', onsignout = undefined } = $props()
+  let { name = '', email = '', label = 'Account', places = [], signOutLabel = 'Sign out', onsignout = undefined, size = 28 } = $props()
 
   const id = $props.id()
   /** @type {HTMLButtonElement | undefined} */
@@ -70,7 +71,7 @@
 </script>
 
 <button bind:this={trigger} class="ui-account__trigger" type="button" popovertarget={id} aria-label={label} aria-expanded={open} aria-controls={id}>
-  <Avatar {name} {email} />
+  <Avatar {name} {email} {size} />
 </button>
 
 <div

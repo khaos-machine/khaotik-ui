@@ -589,6 +589,51 @@ describe('a view that changes with the setup path shows each state', () => {
   })
 })
 
+describe('desktop bars and explicit phone catalog examples', () => {
+  it.each([
+    ['Account budget: what is left (illustrative)', '46.83', '$46.83 left', null],
+    ['Account budget: over (illustrative)', '-1.20', '$1.20 over', 'warning'],
+  ])('%s', (label, remainingUsd, text, tone) => {
+    const fixture = fixtures.find((f) => f.id === 'status-bar')
+    const example = fixture.examples.find((e) => e.label === label)
+    expect(example).toBeDefined()
+    expect(example.props).toMatchObject({ budgetName: 'Account budget', budgetReads: 'left', budget: { kind: 'loaded', remainingUsd } })
+    render(fixture.component, { props: example.props })
+    expect(screen.getByRole('button', { name: `Account budget: ${text}` }).getAttribute('data-tone')).toBe(tone)
+    expect(screen.getByText(text)).toBeTruthy()
+  })
+
+  it('shows a small AccountMenu with a 24px trigger avatar', () => {
+    const fixture = fixtures.find((f) => f.id === 'account-menu')
+    const example = fixture.examples.find((e) => e.label === 'Small, in a 28px toolbar')
+    expect(example).toBeDefined()
+    expect(example.props.size).toBe(24)
+    const { container } = render(fixture.component, { props: example.props })
+    expect(container.querySelector('.ui-account__trigger .ui-avatar').style.getPropertyValue('--size')).toBe('24px')
+  })
+
+  it('opts all three phone Toolbar examples into the phone row', () => {
+    const examples = fixtures.find((f) => f.id === 'toolbar').examples.filter((e) => e.label.startsWith('Phone row:'))
+    expect(examples).toHaveLength(3)
+    for (const example of examples) {
+      expect(example.props.phone, example.label).toBe(true)
+      const { container, unmount } = render(kit.Toolbar, { props: example.props })
+      expect(container.querySelector('.toolbar--phone'), example.label).toBeTruthy()
+      unmount()
+    }
+  })
+
+  it('uses the small account only in the wide story window and opts the phone window in', () => {
+    const examples = fixtures.find((f) => f.id === 'shell').examples
+    const wide = examples.find((e) => e.label === 'In a story window, wide: home, budget and account (illustrative)')
+    const phone = examples.find((e) => e.label === 'In a story window, phone: home and account (illustrative)')
+    expect(wide.snippets.toolbarTrailing.find((s) => s.component === kit.AccountMenu).props.size).toBe(24)
+    expect(wide.props.phone).toBeUndefined()
+    expect(phone.props.phone).toBe(true)
+    expect(phone.snippets.toolbarTrailing.find((s) => s.component === kit.AccountMenu).props.size).toBeUndefined()
+  })
+})
+
 // check-catalog reads fixtures.js as text, so an entry written into a pane array that never
 // reaches `fixtures` read as covered: unregistering all five Review panes (T6) passed it and this
 // suite. This asks the registry itself.

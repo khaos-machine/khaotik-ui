@@ -17,7 +17,7 @@
   // at the trailing edge behind a hairline. When the row overflows, commands move into a More
   // menu one at a time, from the last, until it fits, each named there: no command is ever a bare
   // icon (operator, 2026-11-10: "i don't know what mic + play buttons are"; "Every toolbar, any
-  // width"). Then the filter narrows, and the title truncates last. At phone width the
+  // width"). Then the filter narrows, and the title truncates last. With the host's `phone` opt-in, at phone width the
   // title keeps a floor and the row scrolls; where the status group and that floor cannot both
   // fit, the status gives way: the message the host marks `data-toolbar-message` truncates with
   // an ellipsis (keeping its accessible name and role), while everything else in it (Retry, the
@@ -53,6 +53,7 @@
    * @property {string | null} [filter] The filter text. `null` hides the field.
    * @property {string} [filterLabel] The filter's accessible name: name the list it filters.
    * @property {(value: string) => void} [onfilter] Called with the new filter text.
+   * @property {boolean} [phone] Below 600px of its own width, the phone row: 44px targets, a row that scrolls with a fade, the title's floor. Off unless the host opts in.
    * @property {number} [width] The toolbar's width in px. 0 measures it.
    * @property {number} [compactBelow] Below this width the switcher becomes a pop-up button.
    * @property {string} [uiId] The `data-ui-id` prefix (audit §3.14).
@@ -78,6 +79,7 @@
     filter = '',
     filterLabel = 'Filter',
     onfilter = undefined,
+    phone = false,
     width = 0,
     compactBelow = 960,
     uiId = 'toolbar',
@@ -359,7 +361,7 @@
   }
 </script>
 
-<div class="toolbar" class:toolbar--compact={compact} role="toolbar" aria-label={title || 'Toolbar'} data-ui-id={uiId} bind:clientWidth={measured}>
+<div class="toolbar" class:toolbar--compact={compact} class:toolbar--phone={phone} role="toolbar" aria-label={title || 'Toolbar'} data-ui-id={uiId} bind:clientWidth={measured}>
   <!-- Where you are and what you can do. It takes the overflow, moving commands into More and then scrolling; at
        phone width the status gives way first, its marked message truncating, its controls whole. -->
   <div class="toolbar__main" {@attach fit} {@attach scrollRow}>
@@ -453,6 +455,7 @@
     height: 52px;
     box-sizing: border-box;
     container-type: inline-size;
+    container-name: ui-toolbar;
     padding: 0 var(--spacing-sm);
     border-bottom: var(--size-stroke-hairline) solid var(--border-default);
     background: var(--surface-base);
@@ -460,6 +463,9 @@
     flex: none;
     min-width: 0;
     overflow: hidden;
+  }
+  .toolbar--phone {
+    container-name: ui-toolbar-phone;
   }
   /* Nothing in the row shrinks, so a row too short overflows, and the overflow is what turns it
      compact. Only the spacer gives way, and when compact, the filter and then the title. A
@@ -610,13 +616,43 @@
     .toolbar--compact .toolbar__title {
       min-width: min(calc(2 * var(--spacing-2xl)), calc(100% - var(--toolbar-row-rest, 0px)));
     }
+    /* Every control in the row is 28px tall, the desktop button height (#168). 28px is a literal
+       until Andrew names a token, as 52px is. The UA already sizes these buttons, the search field
+       and the select border-box in Chromium; `box-sizing` is a belt for an engine that does not. */
+    .toolbar__button,
+    .toolbar__toggle,
+    .toolbar__filter,
+    .toolbar :global(.ui-segmented),
+    .toolbar :global(.switcher__fit),
+    .toolbar :global(.ui-command-menu__trigger) {
+      box-sizing: border-box;
+      height: 28px;
+    }
+  }
+  /* Without the phone opt-in, keep the desktop rules below 600px too. */
+  @container ui-toolbar (max-width: 599px) {
+    .toolbar--compact > .toolbar__main {
+      flex-basis: calc(var(--toolbar-row-rest, 0px) + 2 * var(--spacing-2xl));
+    }
+    .toolbar--compact .toolbar__title {
+      min-width: min(calc(2 * var(--spacing-2xl)), calc(100% - var(--toolbar-row-rest, 0px)));
+    }
+    .toolbar__button,
+    .toolbar__toggle,
+    .toolbar__filter,
+    .toolbar :global(.ui-segmented),
+    .toolbar :global(.switcher__fit),
+    .toolbar :global(.ui-command-menu__trigger) {
+      box-sizing: border-box;
+      height: 28px;
+    }
   }
   /* Phone width: still one row, never wrapped. A wrapped row grows the bar past 52 and over
      whatever the host draws below it. A row that overflows moves its commands into More, narrows the filter
      and truncates the title to its floor, as at any width; still short, it scrolls, as the tools
      do, with a fade on the side cut off, so every command, the filter and the panes stay
      reachable. */
-  @container (max-width: 599px) {
+  @container ui-toolbar-phone (max-width: 599px) {
     .toolbar__main {
       overflow-x: auto;
       scrollbar-width: none;

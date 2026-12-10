@@ -212,7 +212,7 @@ describe('the leading cell', () => {
   const row = (container) => container.querySelector('.toolbar__main')
   const phoneRules = () => {
     const source = fs.readFileSync(path.resolve(import.meta.dirname, '../../../../components/svelte/Toolbar.svelte'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
-    const start = source.indexOf('@container (max-width: 599px)')
+    const start = source.indexOf('@container ui-toolbar-phone (max-width: 599px)')
     let depth = 0
     let at = source.indexOf('{', start)
     const open = at
@@ -334,6 +334,59 @@ describe('the give-way order at every width', () => {
     expect(wide, 'no @container (min-width: 600px) block').toBeDefined()
     expect(declarations(wide, '.toolbar--compact > .toolbar__main')).toEqual([{ 'flex-basis': 'calc(var(--toolbar-row-rest, 0px) + 2 * var(--spacing-2xl))' }])
     expect(declarations(wide, '.toolbar--compact .toolbar__title')).toEqual([{ 'min-width': 'min(calc(2 * var(--spacing-2xl)), calc(100% - var(--toolbar-row-rest, 0px)))' }])
+  })
+
+  // #168 (KD2): every control in the row is 28px tall outside the phone row (product,
+  // khaotik-ui#168, comment 7570431434). One rule, in the desktop block; never outside every
+  // @container, and never in the phone block, whose 44px targets stay.
+  const twentyEight = ['.toolbar__button', '.toolbar__toggle', '.toolbar__filter', '.toolbar :global(.ui-segmented)', '.toolbar :global(.switcher__fit)', '.toolbar :global(.ui-command-menu__trigger)']
+  it('makes every control in the row 28px tall above 600px, and not outside it or in the phone row', () => {
+    const { found, outside } = blocks()
+    const tall = (css) => rulesOf(css).filter((r) => r.declarations.height === '28px')
+    expect(tall(found['(min-width: 600px)'])).toEqual([{ selectors: twentyEight, declarations: { 'box-sizing': 'border-box', height: '28px' } }])
+    expect(tall(outside)).toEqual([])
+    const phone = Object.entries(found).filter(([condition]) => condition.endsWith('(max-width: 599px)') && condition !== 'ui-toolbar (max-width: 599px)')
+    expect(phone, 'one phone block').toHaveLength(1)
+    expect(tall(phone[0][1])).toEqual([])
+  })
+
+  // #169 (K's Q1 ruling, "Also off by default (Recommended)"): the phone row is the host's opt-in.
+  // A container name switches it: the phone block is named `ui-toolbar-phone`, which only a toolbar
+  // with `phone` carries. Below 600px a toolbar without it gets the desktop rules, in a narrow block
+  // that holds exactly the 600px block's rules and sits before the phone block.
+  describe('the phone layout is the host\'s opt-in', () => {
+    it('marks the root toolbar--phone only with phone', async () => {
+      const { container, rerender } = render(Toolbar, { props: base })
+      const root = () => container.querySelector('.toolbar')
+      expect(root()).not.toHaveClass('toolbar--phone')
+      await rerender({ ...base, phone: false })
+      expect(root()).not.toHaveClass('toolbar--phone')
+      await rerender({ ...base, phone: true })
+      expect(root()).toHaveClass('toolbar--phone')
+    })
+
+    it('names the container ui-toolbar, ui-toolbar-phone with phone, and the phone block by that name', () => {
+      const { found, outside } = blocks()
+      const rules = rulesOf(outside)
+      const named = rules.findIndex((r) => r.selectors.length === 1 && r.selectors[0] === '.toolbar' && r.declarations['container-name'] === 'ui-toolbar')
+      const phone = rules.findIndex((r) => r.selectors.length === 1 && r.selectors[0] === '.toolbar--phone' && r.declarations['container-name'] === 'ui-toolbar-phone')
+      expect(named, '.toolbar names its container ui-toolbar').toBeGreaterThanOrEqual(0)
+      expect(phone, '.toolbar--phone renames it ui-toolbar-phone, after .toolbar').toBeGreaterThan(named)
+      expect(Object.keys(found)).toContain('ui-toolbar-phone (max-width: 599px)')
+      expect(Object.keys(found)).not.toContain('(max-width: 599px)')
+    })
+
+    it('gives a toolbar without phone the desktop rules below 600px, before the phone block', () => {
+      const { found } = blocks()
+      const narrow = found['ui-toolbar (max-width: 599px)']
+      expect(narrow, 'no @container ui-toolbar (max-width: 599px) block').toBeDefined()
+      expect(rulesOf(narrow)).toEqual(rulesOf(found['(min-width: 600px)']))
+      expect(rulesOf(found['(min-width: 600px)'])).toEqual(rulesOf(narrow))
+      const css = style()
+      const at = css.indexOf('@container ui-toolbar (max-width: 599px)')
+      expect(at).toBeGreaterThanOrEqual(0)
+      expect(at).toBeLessThan(css.indexOf('@container ui-toolbar-phone (max-width: 599px)'))
+    })
   })
 })
 
