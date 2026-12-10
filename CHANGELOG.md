@@ -18,7 +18,7 @@ D59's shipped `.d.ts` had never reached the client. That sentence is history,
 not a description of a live consumer; `khaos-app/package.json` holds its
 current pin.
 
-## [Unreleased]
+## [0.215.0] — 2026-12-10
 
 ### Added
 
