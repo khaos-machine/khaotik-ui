@@ -194,6 +194,14 @@ declare const Shell: import("svelte").Component<{
      */
     onchangebudget?: (() => void) | undefined;
     /**
+     * The status bar's budget item's accessible-name prefix: "Story budget" unless the host names its own budget.
+     */
+    budgetName?: string;
+    /**
+     * Whether the status bar's budget reads "$spent of $limit" or what is left.
+     */
+    budgetReads?: "spent" | "left";
+    /**
      * Adds the details button (the host's Runs) to the status bar and the canvas status. Over an idle atlas, player or screenplay the canvas status keeps the bar's row, holding only the button.
      */
     ondetails?: () => void;
@@ -472,6 +480,14 @@ type Props = {
      * Opens the story's budget.
      */
     onchangebudget?: (() => void) | undefined;
+    /**
+     * The status bar's budget item's accessible-name prefix: "Story budget" unless the host names its own budget.
+     */
+    budgetName?: string;
+    /**
+     * Whether the status bar's budget reads "$spent of $limit" or what is left.
+     */
+    budgetReads?: "spent" | "left";
     /**
      * Adds the details button (the host's Runs) to the status bar and the canvas status. Over an idle atlas, player or screenplay the canvas status keeps the bar's row, holding only the button.
      */

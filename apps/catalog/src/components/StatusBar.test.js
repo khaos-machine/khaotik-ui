@@ -273,3 +273,52 @@ describe('StatusBar story budget', () => {
     expect(screen.queryByRole('button', { name: /^Story budget/ })).toBeNull()
   })
 })
+
+// #167 (KD1): the host names the budget item and can have it read what is left, by product's
+// table (khaotik-ui#167, comment 7570811580). The band is chosen from the number before `dollars`
+// formats it, so rounding never crosses a band; it warns at or below 0.
+describe('StatusBar budget, named by the host and reading what is left', () => {
+  const loaded = (remainingUsd) => ({ kind: 'loaded', usd: '50.00', spentUsd: '3.17', remainingUsd })
+  const item = () => screen.getByRole('button', { name: /^Account budget: / })
+
+  it('reads "$46.83 left", named "Account budget: $46.83 left", in the default tone', () => {
+    render(StatusBar, { props: { budget: loaded('46.83'), budgetName: 'Account budget', budgetReads: 'left' } })
+    expect(item()).toHaveTextContent(/^\$46\.83 left$/)
+    expect(item()).toHaveAccessibleName('Account budget: $46.83 left')
+    expect(item()).not.toHaveAttribute('data-tone')
+  })
+
+  it.each([
+    ['0.01', '$0.01 left', undefined],
+    ['0.009', 'under $0.01 left', undefined],
+    ['0.004', 'under $0.01 left', undefined],
+    ['0', '$0.00 left', 'warning'],
+    ['0.00', '$0.00 left', 'warning'],
+    ['-0', '$0.00 left', 'warning'],
+    ['-0.004', 'under $0.01 over', 'warning'],
+    ['-0.009', 'under $0.01 over', 'warning'],
+    ['-0.01', '$0.01 over', 'warning'],
+    ['-1.20', '$1.20 over', 'warning'],
+    ['abc', 'Budget unavailable', undefined],
+  ])('remainingUsd %j reads %j, tone %s', (remainingUsd, text, tone) => {
+    render(StatusBar, { props: { budget: loaded(remainingUsd), budgetName: 'Account budget', budgetReads: 'left' } })
+    expect(item().textContent).toBe(text)
+    expect(item()).toHaveAccessibleName(`Account budget: ${text}`)
+    if (tone) expect(item()).toHaveAttribute('data-tone', tone)
+    else expect(item()).not.toHaveAttribute('data-tone')
+  })
+
+  it('reads the same reading, none and failed texts as the spent mode, under the host\'s name', () => {
+    const { rerender } = render(StatusBar, { props: { budget: { kind: 'reading' }, budgetName: 'Account budget', budgetReads: 'left' } })
+    expect(item()).toHaveAccessibleName('Account budget: Budget')
+    rerender({ budget: { kind: 'none' }, budgetName: 'Account budget', budgetReads: 'left' })
+    expect(item()).toHaveAccessibleName('Account budget: No budget set')
+    rerender({ budget: { kind: 'failed', message: 'boom' }, budgetName: 'Account budget', budgetReads: 'left' })
+    expect(item()).toHaveAccessibleName('Account budget: Budget unavailable')
+  })
+
+  it('names the spent reading with budgetName alone', () => {
+    render(StatusBar, { props: { budget: { kind: 'loaded', usd: '5.00', spentUsd: '1.23', remainingUsd: '3.77' }, budgetName: 'Account budget' } })
+    expect(item()).toHaveAccessibleName('Account budget: $1.23 of $5.00')
+  })
+})

@@ -264,6 +264,11 @@ describe('the status bar\'s story budget', () => {
     await fireEvent.click(item)
     expect(onchangebudget).toHaveBeenCalledOnce()
   })
+
+  it('forwards budgetName and budgetReads to the status bar (#167)', () => {
+    shell({ budget: { kind: 'loaded', usd: '50.00', spentUsd: '3.17', remainingUsd: '46.83' }, budgetName: 'Account budget', budgetReads: 'left' })
+    expect(screen.getAllByRole('button', { name: 'Account budget: $46.83 left' })).toHaveLength(1)
+  })
 })
 
 describe('the refusal notice', () => {

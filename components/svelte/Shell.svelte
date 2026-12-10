@@ -77,6 +77,8 @@
    * @property {StatusBarProps['result']} [result] The last action's result.
    * @property {StatusBarProps['budget']} [budget] The story budget in the status bar.
    * @property {StatusBarProps['onchangebudget']} [onchangebudget] Opens the story's budget.
+   * @property {string} [budgetName] The status bar's budget item's accessible-name prefix: "Story budget" unless the host names its own budget.
+   * @property {'spent' | 'left'} [budgetReads] Whether the status bar's budget reads "$spent of $limit" or what is left.
    * @property {() => void} [ondetails] Adds the details button (the host's Runs) to the status bar and the canvas status. Over an idle atlas, player or screenplay the canvas status keeps the bar's row, holding only the button.
    * @property {string} [detailsLabel] The details button's accessible name and tooltip.
    * @property {string} [detailsIcon] The details button's Phosphor glyph.
@@ -140,6 +142,8 @@
     result = null,
     budget = null,
     onchangebudget = undefined,
+    budgetName = undefined,
+    budgetReads = undefined,
     ondetails = undefined,
     detailsLabel = undefined,
     detailsIcon = undefined,
@@ -411,7 +415,7 @@
   </div>
   <!-- One status bar, under whichever of the overview and the data is shown. -->
   <div class="ui-shell__status" hidden={!statusShown} bind:clientHeight={statusHeight}>
-    <StatusBar {engine} {jobs} {result} {budget} {onchangebudget} {ondetails} {detailsLabel} {detailsIcon} {detailsExpanded} {detailsControls} {detailsText} {detailsPlacement} />
+    <StatusBar {engine} {jobs} {result} {budget} {onchangebudget} {budgetName} {budgetReads} {ondetails} {detailsLabel} {detailsIcon} {detailsExpanded} {detailsControls} {detailsText} {detailsPlacement} />
   </div>
 
   {#if atlas}

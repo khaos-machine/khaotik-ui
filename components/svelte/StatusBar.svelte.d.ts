@@ -110,6 +110,14 @@ declare const StatusBar: import("svelte").Component<{
      */
     onchangebudget?: () => void;
     /**
+     * The budget item's accessible-name prefix: "Story budget" unless the host names its own budget.
+     */
+    budgetName?: string;
+    /**
+     * `'spent'` reads "$spent of $limit"; `'left'` reads `remainingUsd`: "$46.83 left", "under $0.01 left", "$0.00 left", "under $0.01 over" or "$1.20 over".
+     */
+    budgetReads?: "spent" | "left";
+    /**
      * The `data-ui-id` prefix (audit §3.14).
      */
     uiId?: string;
@@ -220,6 +228,14 @@ type Props = {
      * Opens the story's budget to set or change it.
      */
     onchangebudget?: () => void;
+    /**
+     * The budget item's accessible-name prefix: "Story budget" unless the host names its own budget.
+     */
+    budgetName?: string;
+    /**
+     * `'spent'` reads "$spent of $limit"; `'left'` reads `remainingUsd`: "$46.83 left", "under $0.01 left", "$0.00 left", "under $0.01 over" or "$1.20 over".
+     */
+    budgetReads?: "spent" | "left";
     /**
      * The `data-ui-id` prefix (audit §3.14).
      */

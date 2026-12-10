@@ -25,7 +25,7 @@
   // engine can stop that job. Time left is the host's projection — the bar formats it
   // (`lib/duration.js`, the card's formatter) and never computes one.
   import Icon from './Icon.svelte'
-  import { budgetSpent, budgetText } from './lib/budget.js'
+  import { budgetSpent, budgetText, dollars } from './lib/budget.js'
   import { formatElapsed, formatRemaining } from './lib/duration.js'
   /**
    * @typedef {Object} StatusEngine
@@ -69,11 +69,13 @@
    * @property {'leading'} [detailsPlacement] `'leading'` makes the details button the bar's first item, so its place never depends on a result or a job. Unset, it follows the result's controls.
    * @property {StatusBudget | null} [budget] The story budget. None draws no budget item.
    * @property {() => void} [onchangebudget] Opens the story's budget to set or change it.
+   * @property {string} [budgetName] The budget item's accessible-name prefix: "Story budget" unless the host names its own budget.
+   * @property {'spent' | 'left'} [budgetReads] `'spent'` reads "$spent of $limit"; `'left'` reads `remainingUsd`: "$46.83 left", "under $0.01 left", "$0.00 left", "under $0.01 over" or "$1.20 over".
    * @property {string} [uiId] The `data-ui-id` prefix (audit §3.14).
    */
 
   /** @type {Props} */
-  let { engine = null, jobs = [], result = null, ondetails = undefined, detailsLabel = 'Details', detailsIcon = 'info', detailsExpanded = undefined, detailsControls = undefined, detailsText = undefined, detailsPlacement = undefined, budget = null, onchangebudget = undefined, uiId = 'status' } = $props()
+  let { engine = null, jobs = [], result = null, ondetails = undefined, detailsLabel = 'Details', detailsIcon = 'info', detailsExpanded = undefined, detailsControls = undefined, detailsText = undefined, detailsPlacement = undefined, budget = null, onchangebudget = undefined, budgetName = 'Story budget', budgetReads = 'spent', uiId = 'status' } = $props()
 
   /** @param {StatusJob['progress']} p */
   const validCount = (p) =>
@@ -102,8 +104,22 @@
   // The story budget: one dollar limit (K, 2026-10-24: "one fucking number ($USD) as MAX spend").
   // The item reads "$1.23 of $5.00" and opens the story's budget. It takes the warning tone when
   // the engine says nothing is left; the bar doesn't compare the two amounts itself.
-  const budgetLine = $derived(budgetText(budget))
-  const exhausted = $derived(budgetSpent(budget))
+  // The host names the item and chooses the reading (#167). Read as what is left, it follows
+  // product's table (khaotik-ui#167, comment 7570811580): the band is chosen from Engine's number
+  // before `dollars` formats it, so rounding never crosses a band, and it warns at or below 0.
+  // A number that is not finite reads as the failed text. Reading, none and failed read the same
+  // in both modes.
+  const left = $derived(budget?.kind === 'loaded' ? Number(budget.remainingUsd) : NaN)
+  const budgetLine = $derived(
+    budgetReads !== 'left' || budget?.kind !== 'loaded' ? budgetText(budget)
+      : !Number.isFinite(left) ? budgetText({ kind: 'failed' })
+        : left >= 0.01 ? `${dollars(String(left))} left`
+          : left > 0 ? 'under $0.01 left'
+            : left === 0 ? '$0.00 left'
+              : left > -0.01 ? 'under $0.01 over'
+                : `${dollars(String(-left))} over`,
+  )
+  const exhausted = $derived(budgetReads === 'left' ? Number.isFinite(left) && left <= 0 : budgetSpent(budget))
 </script>
 
 <!-- The pointer's shortcut to Details; the keyboard has the Details button itself. -->
@@ -149,7 +165,7 @@
       type="button"
       class="status__budget"
       data-ui-id="{uiId}.budget"
-      aria-label="Story budget: {budgetLine}"
+      aria-label="{budgetName}: {budgetLine}"
       data-tone={exhausted ? 'warning' : undefined}
       onclick={() => onchangebudget?.()}>{budgetLine}</button>
   {/if}
