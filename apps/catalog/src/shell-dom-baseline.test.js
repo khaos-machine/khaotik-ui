@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { render } from '@testing-library/svelte'
 import { createRawSnippet } from 'svelte'
 import Shell from '@khaos-machine/khaotik-ui/components/svelte/Shell.svelte'
@@ -105,5 +105,50 @@ describe('the status bars with ondetails, recorded before #162 and #163', () => 
   it('matches the recorded element list: StatusBar alone, with ondetails and a result with Undo and Dismiss', () => {
     const withActions = { text: 'Saved DESMOND', undo: () => {}, dismiss: () => {} }
     expect(record(StatusBar, { engine, result: withActions, ...details }, ['footer'])).toMatchSnapshot()
+  })
+})
+
+// Recorded at 0.214.0 for #169, which makes the phone layout the host's opt-in: at a measured
+// width, the toolbar and the data, with the root's mode first. Case 1 passes `phone` before Shell
+// takes it, so it records the phone layout every narrow Shell had. The width is mocked for
+// `.ui-shell` alone, inside this describe, as shell-narrow.test.js does.
+describe('Shell at a measured width, recorded before #169', () => {
+  const group = (id, panels = [id]) => ({ kind: 'group', id: `g-${id}`, panels, active: panels[0] })
+  const layout = { kind: 'split', id: 'root', direction: 'row', fixed: 'start', size: 220, children: [group('source'), {
+    kind: 'split', id: 'right', direction: 'row', fixed: 'end', size: 300,
+    children: [{ kind: 'split', id: 'middle', direction: 'row', fixed: 'start', size: 420, children: [group('table'), group('detail')] }, group('inspector', ['inspector', 'activity'])],
+  }] }
+  const panels = { source: { label: 'Story' }, table: { label: 'Table' }, detail: { label: 'Detail' }, inspector: { label: 'Inspector' }, activity: { label: 'Activity' } }
+  const sections = [{ id: 'story', label: 'Story', items: [{ id: 'characters', label: 'Characters', icon: 'user' }, { id: 'scenes', label: 'Scenes', icon: 'film-slate' }] }]
+  const panes = [{ id: 'source', label: 'Source list', icon: 'sidebar-simple', shown: true }, { id: 'inspector', label: 'Inspector', icon: 'sidebar', shown: true }]
+  const narrowCommands = [{ id: 'cast', label: 'Cast voice', icon: 'microphone' }, { id: 'read', label: 'Read scene', icon: 'play', disabledReason: 'DESMOND has no voice' }]
+  const props = {
+    presentation: 'data', layout, panels, sections, workspaces, destination: 'characters', modes, panes, commands: narrowCommands,
+    filter: '', filterLabel: 'Filter characters', hasSelection: false, table: mark('table'), detail: mark('detail'), side: mark('side'),
+  }
+  let width = 0
+  beforeEach(() => {
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get() { return this.classList?.contains('ui-shell') ? width : 0 } })
+  })
+  afterEach(() => {
+    delete HTMLElement.prototype.clientWidth
+    width = 0
+  })
+  const measured = (w, extra = {}) => {
+    width = w
+    const elements = record(Shell, { ...props, ...extra }, ['.toolbar', '.ui-shell__data'])
+    return `data-mode="${document.querySelector('.ui-shell').getAttribute('data-mode')}"\n\n${elements}`
+  }
+
+  it('matches the recorded element list: Shell at 390, with phone', () => {
+    expect(measured(390, { phone: true })).toMatchSnapshot()
+  })
+
+  it('matches the recorded element list: Shell at 768', () => {
+    expect(measured(768)).toMatchSnapshot()
+  })
+
+  it('matches the recorded element list: Shell at 1440', () => {
+    expect(measured(1440)).toMatchSnapshot()
   })
 })
