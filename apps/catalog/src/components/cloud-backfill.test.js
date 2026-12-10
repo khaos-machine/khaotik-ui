@@ -78,4 +78,15 @@ describe('AccountMenu', () => {
     render(AccountMenu, { props: { name: '', email: 'writer@example.com', places } })
     expect(screen.getByText('writer@example.com').tagName).toBe('STRONG')
   })
+
+  // #168 (KD2): `size` is the trigger avatar's diameter; 24 makes a 28px trigger in a 28px toolbar.
+  // The panel's avatar stays 36.
+  it('sizes the trigger\'s avatar by size, 28 by default, and leaves the panel\'s at 36', () => {
+    const avatars = (container) => [...container.querySelectorAll('.ui-avatar')].map((a) => [a.closest('.ui-account__trigger') ? 'trigger' : 'panel', a.style.getPropertyValue('--size')])
+    const { container, unmount } = render(AccountMenu, { props: { name: 'Ada Lovelace', email: 'ada@example.com', places, size: 24 } })
+    expect(avatars(container)).toEqual([['trigger', '24px'], ['panel', '36px']])
+    unmount()
+    const plain = render(AccountMenu, { props: { name: 'Ada Lovelace', email: 'ada@example.com', places } })
+    expect(avatars(plain.container)).toEqual([['trigger', '28px'], ['panel', '36px']])
+  })
 })

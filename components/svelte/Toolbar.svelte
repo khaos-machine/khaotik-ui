@@ -610,6 +610,18 @@
     .toolbar--compact .toolbar__title {
       min-width: min(calc(2 * var(--spacing-2xl)), calc(100% - var(--toolbar-row-rest, 0px)));
     }
+    /* Every control in the row is 28px tall, the desktop button height (#168). 28px is a literal
+       until Andrew names a token, as 52px is. The UA already sizes these buttons, the search field
+       and the select border-box in Chromium; `box-sizing` is a belt for an engine that does not. */
+    .toolbar__button,
+    .toolbar__toggle,
+    .toolbar__filter,
+    .toolbar :global(.ui-segmented),
+    .toolbar :global(.switcher__fit),
+    .toolbar :global(.ui-command-menu__trigger) {
+      box-sizing: border-box;
+      height: 28px;
+    }
   }
   /* Phone width: still one row, never wrapped. A wrapped row grows the bar past 52 and over
      whatever the host draws below it. A row that overflows moves its commands into More, narrows the filter

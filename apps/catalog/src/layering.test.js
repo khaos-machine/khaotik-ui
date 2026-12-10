@@ -298,7 +298,7 @@ describe('root: the component isolates its root box, once', () => {
 // root's contradiction clause above; this pins the set, so a scan that silently stops
 // finding them fails here rather than passing vacuously.
 describe('root: the rules other components aim at a root', () => {
-  it('are the seven known today', () => {
+  it('are the eight known today', () => {
     const found = ofKind('root').flatMap(([name, { root }]) => rulesOnRoot(name, rootElement(sources[name], root)).others
       .map((r) => `${r.file}: ${r.selector.replace(/\s+/g, ' ')} -> ${name}`))
     expect(found.sort()).toEqual([
@@ -309,6 +309,7 @@ describe('root: the rules other components aim at a root', () => {
       'SceneDetail: .ui-scene-detail__head :global(.ui-segmented) -> SegmentedControl',
       'Shell: .ui-shell__dock > :global(.dock) -> Dock',
       'StoryPlayback: .ui-story-playback--composing .ui-story-playback__timeline :global(.player) -> StoryPlayer',
+      'Toolbar: .toolbar__button, .toolbar__toggle, .toolbar__filter, .toolbar :global(.ui-segmented), .toolbar :global(.switcher__fit), .toolbar :global(.ui-command-menu__trigger) -> SegmentedControl',
     ])
   })
 })

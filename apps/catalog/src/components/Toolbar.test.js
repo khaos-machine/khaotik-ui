@@ -335,6 +335,20 @@ describe('the give-way order at every width', () => {
     expect(declarations(wide, '.toolbar--compact > .toolbar__main')).toEqual([{ 'flex-basis': 'calc(var(--toolbar-row-rest, 0px) + 2 * var(--spacing-2xl))' }])
     expect(declarations(wide, '.toolbar--compact .toolbar__title')).toEqual([{ 'min-width': 'min(calc(2 * var(--spacing-2xl)), calc(100% - var(--toolbar-row-rest, 0px)))' }])
   })
+
+  // #168 (KD2): every control in the row is 28px tall outside the phone row (product,
+  // khaotik-ui#168, comment 7570431434). One rule, in the desktop block; never outside every
+  // @container, and never in the phone block, whose 44px targets stay.
+  const twentyEight = ['.toolbar__button', '.toolbar__toggle', '.toolbar__filter', '.toolbar :global(.ui-segmented)', '.toolbar :global(.switcher__fit)', '.toolbar :global(.ui-command-menu__trigger)']
+  it('makes every control in the row 28px tall above 600px, and not outside it or in the phone row', () => {
+    const { found, outside } = blocks()
+    const tall = (css) => rulesOf(css).filter((r) => r.declarations.height === '28px')
+    expect(tall(found['(min-width: 600px)'])).toEqual([{ selectors: twentyEight, declarations: { 'box-sizing': 'border-box', height: '28px' } }])
+    expect(tall(outside)).toEqual([])
+    const phone = Object.entries(found).filter(([condition]) => condition.endsWith('(max-width: 599px)') && condition !== 'ui-toolbar (max-width: 599px)')
+    expect(phone, 'one phone block').toHaveLength(1)
+    expect(tall(phone[0][1])).toEqual([])
+  })
 })
 
 // Above 600px, once the message is gone and the title is at 96, the presentations switcher becomes
