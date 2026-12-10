@@ -3,6 +3,7 @@ import { render } from '@testing-library/svelte'
 import { createRawSnippet } from 'svelte'
 import Shell from '@khaos-machine/khaotik-ui/components/svelte/Shell.svelte'
 import Toolbar from '@khaos-machine/khaotik-ui/components/svelte/Toolbar.svelte'
+import StatusBar from '@khaos-machine/khaotik-ui/components/svelte/StatusBar.svelte'
 
 // Recorded at 0.212.0 for #87 and #89, which add only optional props. A deliberate change to
 // these bars updates the snapshot and says so in its commit.
@@ -84,5 +85,25 @@ describe('the toolbar and status bars, recorded before #87 and #89', () => {
   it('matches the recorded element list: Shell, Atlas, a job running', () => {
     const jobs = [{ id: 'render', label: 'Rendering scene 3', progress: { completed: 2, total: 5 }, elapsedMs: 65000 }]
     expect(record(Shell, { presentation: 'atlas', atlas: mark('atlas'), jobs }, ['.ui-shell__canvas-status footer'])).toMatchSnapshot()
+  })
+})
+
+// Recorded at 0.213.0 for #162 and #163, which add only optional props: with `ondetails` and none
+// of them, the details button and the bars around it are unchanged.
+describe('the status bars with ondetails, recorded before #162 and #163', () => {
+  const details = { ondetails: () => {}, detailsLabel: 'Runs', detailsIcon: 'clock-counter-clockwise' }
+  const jobs = [{ id: 'render', label: 'Rendering scene 3', progress: { completed: 2, total: 5 }, elapsedMs: 65000 }]
+
+  it('matches the recorded element list: Shell, Data, with ondetails', () => {
+    expect(record(Shell, { ...data, ...details }, ['.ui-shell__status footer'])).toMatchSnapshot()
+  })
+
+  it('matches the recorded element list: Shell, Atlas, a job running, with ondetails', () => {
+    expect(record(Shell, { presentation: 'atlas', atlas: mark('atlas'), jobs, ...details }, ['.ui-shell__canvas-status footer'])).toMatchSnapshot()
+  })
+
+  it('matches the recorded element list: StatusBar alone, with ondetails and a result with Undo and Dismiss', () => {
+    const withActions = { text: 'Saved DESMOND', undo: () => {}, dismiss: () => {} }
+    expect(record(StatusBar, { engine, result: withActions, ...details }, ['footer'])).toMatchSnapshot()
   })
 })
