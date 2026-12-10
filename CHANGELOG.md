@@ -20,6 +20,8 @@ current pin.
 
 ## [Unreleased]
 
+## [0.214.0] — 2026-12-09
+
 ### Added
 
 - **`StatusBar`: the details button as a toggle** (#162, D122). `detailsExpanded` sets `aria-expanded`, and while it
