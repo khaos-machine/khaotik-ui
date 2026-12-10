@@ -420,6 +420,73 @@ and *hiding inner text*; it does not excuse dropping **state**, which is why
 `Icon` is `aria-hidden` for the same reason — the surrounding control names
 itself.
 
+### Desktop bars and the phone opt-in (D123–D125)
+
+**Breaking on upgrade from 0.214.0:** `Shell` and `Toolbar` now default to
+`phone={false}`. Below 600px of its own width, Shell keeps its tablet layout
+(source-list rail, dock and full toolbar), and Toolbar keeps desktop rules,
+without the 44px targets, scrolling phone row or fade. To retain the existing
+phone layouts, pass `phone` to Shell; it forwards the prop to its Toolbar.
+For a standalone Toolbar, pass `phone` there. The existing phone-rule bodies
+are unchanged; SegmentedControl and StatusBar keep their own narrow rules.
+
+```svelte
+<!-- Opt in only where the host wants the existing below-600 layouts. -->
+<Shell phone {...windowProps} />
+<Toolbar phone {...toolbarProps} />
+
+<!-- A 28px account trigger in a desktop toolbar; default remains 32px. -->
+<AccountMenu {name} {email} size={24} />
+
+<!-- The host supplies the budget; the kit neither fetches nor computes it. -->
+<StatusBar {budget} budgetName="Account budget" budgetReads="left" />
+```
+
+`AccountMenu.size` is its trigger avatar's diameter: default 28, small 24.
+The panel avatar stays 36. Toolbar command buttons, pane toggles, More,
+segmented/pop-up switchers, snippet segmented controls, settings and filter
+are 28px tall outside the phone row; the row stays 52px. The unnamed 600px
+container query still resolves against a control's nearest size container,
+so wrapping a snippet control in a narrower one can keep its old height.
+Chromium at 1440 and 768 measured no sideways movement against the baseline:
+control x/width, title width, switcher state, row-rest, status floor and
+leading reserve matched exactly. Default Account remains 32px; pass 24 for
+its avatar size when a 28px trigger is wanted.
+
+**Keeping desktop rules is not a promise of fit at narrow component widths.**
+Independent Step 6 measurements without `phone` on candidate `6a7f4ea6`
+against `76a03679` recorded:
+
+| Component width | Controls extending beyond the main group |
+| --- | --- |
+| Shell 560px | Filter, Inspector |
+| Standalone Toolbar 560px | Filter, Source list, Inspector |
+| Standalone Toolbar 390px | Data workspace, More, Filter, Source list, Inspector; Source list and Inspector also extend beyond the toolbar |
+
+No Shell 390px measurement was taken. Shell 560's rail, dock panes and bottom
+status remain contained. Main rows stay hidden/hidden; the existing nested
+Data workspace auto/auto is preserved and assessed separately. Only the
+existing designated failure message qualifies as intentional text ellipsis,
+after full DOM/AX status text/title and whole, visible, keyboard-operable
+Retry were verified; neither a marker nor hidden overflow exempts controls
+or wrappers. The evidence is retained in khaos-home's
+`docs/plans/2026-12-10-khaotik-ui-167-169-step6-review.md` and bundle at
+`cbe6527`. K's 768px minimum applies to Alpine production windows only, not
+all consumers or nested components; actual Alpine 768+ no-clipped-controls
+application fit remains unverified. Measure your own supported windows.
+
+For account readings, pass `budgetName="Account budget"` and
+`budgetReads="left"` to StatusBar or Shell (Shell forwards them only to its
+StatusBar). Defaults remain "Story budget" and `'spent'`. The loaded budget
+shape is unchanged: `{ kind: 'loaded', usd, spentUsd, remainingUsd }`, with
+dollar strings supplied by the host. The left mode uses `remainingUsd`, not
+`usd - spentUsd`: 46.83 reads "$46.83 left", −1.20 reads "$1.20 over".
+Positive/negative sub-cent values read "under $0.01 left/over"; zero,
+including −0, reads "$0.00 left". Warning applies only at or below zero;
+a non-finite amount uses the failed text. Reading, none and failed states
+are unchanged between modes. The accessible name is the budget name plus
+": " and the reading; default spent-mode behavior is unchanged.
+
 ### Where the prop reference is
 
 Not this document — your editor. Every component carries a JSDoc `Props` typedef,

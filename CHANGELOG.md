@@ -20,6 +20,43 @@ current pin.
 
 ## [Unreleased]
 
+### Added
+
+- **`StatusBar`: `budgetName` and `budgetReads`** (#167, D123). Defaults stay "Story budget" and `'spent'`.
+  With `budgetName="Account budget"` and `budgetReads="left"`, `remainingUsd: "46.83"` reads "$46.83 left",
+  named "Account budget: $46.83 left"; `"-1.20"` reads "$1.20 over" with the warning tone. Positive and negative
+  sub-cent amounts read "under $0.01 left/over"; exactly zero reads "$0.00 left" and warns. Non-finite amounts
+  use the failed text; reading, none and failed are unchanged in both modes. `Shell` forwards both props only to
+  its `StatusBar`.
+- **`AccountMenu`: `size`** (#168, D124), the trigger avatar's diameter. Default 28 keeps the 32px trigger;
+  `size={24}` makes a 28px trigger. The panel's avatar stays 36px.
+- **`Shell` and `Toolbar`: `phone`** (#169, D125), default `false`. The catalog's three phone Toolbar examples
+  and phone story window explicitly opt in; the wide story window uses the small account trigger. New illustrative
+  StatusBar examples show account budget left and over, and an AccountMenu example shows the small trigger.
+
+### Changed
+
+- **Toolbar controls are 28px tall outside the opt-in phone row** (#168, D124); the row stays 52px.
+  Chromium with the catalog's line-height 1.5 measured K1→K2: segmented/Atlas 30.5→28px; native pop-up,
+  commands/filter 29.5→28px; pane toggles/settings 23→28px; More 23.328125→28px; Retry/tool Button 28→28px.
+  Default Account stays 32px, small Account is 28px. At 1440 and 768 every control's x/width, title width, switcher
+  state, row-rest, status floor and leading reserve matched baseline exactly: no sideways movement. No new token.
+- **Breaking: `Shell` and `Toolbar` use their phone layouts only when the host passes `phone`** (#169, D125).
+  Below 600px of its own width, default Shell keeps the tablet rail/dock/full toolbar; default Toolbar keeps
+  desktop rules, not the 44px targets, scrolling phone row or fade. **Measured clipping:** Shell at 560 has Filter
+  and Inspector beyond main; standalone Toolbar at 560 has Filter, Source list and Inspector beyond main;
+  standalone Toolbar at 390 has Data workspace, More, Filter, Source list and Inspector beyond main, with the last
+  two also beyond the toolbar. No Shell 390 measurement. Shell 560's rail, dock panes and bottom status remain
+  contained. Existing nested Data workspace auto/auto remains, assessed separately from the main row's
+  hidden/hidden overflow. Only the designated failure text's excess was classified as intentional ellipsis after
+  verifying full DOM/AX status content and title, and Retry's whole bounds/content, hits, visible keyboard focus
+  and real activation; this is no general overflow waiver. **Migration:** pass `phone` to Shell (forwarded to its
+  Toolbar) or to a standalone Toolbar to retain the existing below-600 phone layout. The phone rules themselves
+  and SegmentedControl/StatusBar's own narrow rules are unchanged. K's 768px window minimum applies to Alpine
+  only, not every kit consumer or nested component; actual Alpine 768+ no-clipped-controls fit remains unverified.
+  Measurements: independent Step 6 candidate `6a7f4ea6`, baseline `76a03679`, retained in khaos-home's
+  `docs/plans/2026-12-10-khaotik-ui-167-169-step6-review.md` and evidence bundle at `cbe6527`.
+
 ## [0.214.0] — 2026-12-09
 
 ### Added
