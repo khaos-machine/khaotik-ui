@@ -349,6 +349,45 @@ describe('the give-way order at every width', () => {
     expect(phone, 'one phone block').toHaveLength(1)
     expect(tall(phone[0][1])).toEqual([])
   })
+
+  // #169 (K's Q1 ruling, "Also off by default (Recommended)"): the phone row is the host's opt-in.
+  // A container name switches it: the phone block is named `ui-toolbar-phone`, which only a toolbar
+  // with `phone` carries. Below 600px a toolbar without it gets the desktop rules, in a narrow block
+  // that holds exactly the 600px block's rules and sits before the phone block.
+  describe('the phone layout is the host\'s opt-in', () => {
+    it('marks the root toolbar--phone only with phone', async () => {
+      const { container, rerender } = render(Toolbar, { props: base })
+      const root = () => container.querySelector('.toolbar')
+      expect(root()).not.toHaveClass('toolbar--phone')
+      await rerender({ ...base, phone: false })
+      expect(root()).not.toHaveClass('toolbar--phone')
+      await rerender({ ...base, phone: true })
+      expect(root()).toHaveClass('toolbar--phone')
+    })
+
+    it('names the container ui-toolbar, ui-toolbar-phone with phone, and the phone block by that name', () => {
+      const { found, outside } = blocks()
+      const rules = rulesOf(outside)
+      const named = rules.findIndex((r) => r.selectors.length === 1 && r.selectors[0] === '.toolbar' && r.declarations['container-name'] === 'ui-toolbar')
+      const phone = rules.findIndex((r) => r.selectors.length === 1 && r.selectors[0] === '.toolbar--phone' && r.declarations['container-name'] === 'ui-toolbar-phone')
+      expect(named, '.toolbar names its container ui-toolbar').toBeGreaterThanOrEqual(0)
+      expect(phone, '.toolbar--phone renames it ui-toolbar-phone, after .toolbar').toBeGreaterThan(named)
+      expect(Object.keys(found)).toContain('ui-toolbar-phone (max-width: 599px)')
+      expect(Object.keys(found)).not.toContain('(max-width: 599px)')
+    })
+
+    it('gives a toolbar without phone the desktop rules below 600px, before the phone block', () => {
+      const { found } = blocks()
+      const narrow = found['ui-toolbar (max-width: 599px)']
+      expect(narrow, 'no @container ui-toolbar (max-width: 599px) block').toBeDefined()
+      expect(rulesOf(narrow)).toEqual(rulesOf(found['(min-width: 600px)']))
+      expect(rulesOf(found['(min-width: 600px)'])).toEqual(rulesOf(narrow))
+      const css = style()
+      const at = css.indexOf('@container ui-toolbar (max-width: 599px)')
+      expect(at).toBeGreaterThanOrEqual(0)
+      expect(at).toBeLessThan(css.indexOf('@container ui-toolbar-phone (max-width: 599px)'))
+    })
+  })
 })
 
 // Above 600px, once the message is gone and the title is at 96, the presentations switcher becomes

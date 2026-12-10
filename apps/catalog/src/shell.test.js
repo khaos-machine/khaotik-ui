@@ -271,6 +271,17 @@ describe('the status bar\'s story budget', () => {
   })
 })
 
+// #169: Shell's phone opt-in is its toolbar's too.
+describe('the phone opt-in', () => {
+  it('passes phone to its toolbar', () => {
+    const { container, unmount } = shell({ phone: true })
+    expect(container.querySelector('.toolbar')).toHaveClass('toolbar--phone')
+    unmount()
+    const plain = shell()
+    expect(plain.container.querySelector('.toolbar')).not.toHaveClass('toolbar--phone')
+  })
+})
+
 describe('the refusal notice', () => {
   it('sits on its own layer, outside the builders and every presentation, so an open builder cannot hide it', () => {
     const { container } = shell({ builderOpen: true, notice: mark('notice') })
