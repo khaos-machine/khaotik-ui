@@ -194,7 +194,7 @@ declare const Shell: import("svelte").Component<{
      */
     onchangebudget?: (() => void) | undefined;
     /**
-     * Adds the details button (the host's Runs) to the status bar and the canvas status.
+     * Adds the details button (the host's Runs) to the status bar and the canvas status. Over an idle atlas, player or screenplay the canvas status keeps the bar's row, holding only the button.
      */
     ondetails?: () => void;
     /**
@@ -205,6 +205,22 @@ declare const Shell: import("svelte").Component<{
      * The details button's Phosphor glyph.
      */
     detailsIcon?: string;
+    /**
+     * Whether what the details button opens is open: its `aria-expanded`, and a pressed look when true.
+     */
+    detailsExpanded?: boolean;
+    /**
+     * The id of what the details button opens: its `aria-controls`.
+     */
+    detailsControls?: string;
+    /**
+     * Shows `detailsLabel` beside the icon, from 600px up.
+     */
+    detailsText?: boolean;
+    /**
+     * `'leading'` makes the details button each bar's first item, so it holds its place on every presentation, idle or not.
+     */
+    detailsPlacement?: "leading";
     /**
      * The command palette is open.
      */
@@ -457,7 +473,7 @@ type Props = {
      */
     onchangebudget?: (() => void) | undefined;
     /**
-     * Adds the details button (the host's Runs) to the status bar and the canvas status.
+     * Adds the details button (the host's Runs) to the status bar and the canvas status. Over an idle atlas, player or screenplay the canvas status keeps the bar's row, holding only the button.
      */
     ondetails?: () => void;
     /**
@@ -468,6 +484,22 @@ type Props = {
      * The details button's Phosphor glyph.
      */
     detailsIcon?: string;
+    /**
+     * Whether what the details button opens is open: its `aria-expanded`, and a pressed look when true.
+     */
+    detailsExpanded?: boolean;
+    /**
+     * The id of what the details button opens: its `aria-controls`.
+     */
+    detailsControls?: string;
+    /**
+     * Shows `detailsLabel` beside the icon, from 600px up.
+     */
+    detailsText?: boolean;
+    /**
+     * `'leading'` makes the details button each bar's first item, so it holds its place on every presentation, idle or not.
+     */
+    detailsPlacement?: "leading";
     /**
      * The command palette is open.
      */

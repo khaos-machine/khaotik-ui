@@ -378,8 +378,8 @@ describe('the host\'s toolbar cells (#87)', () => {
 })
 
 // #89 (D-16): a Runs button wherever a status bar shows. Shell forwards StatusBar's details props
-// to its own status bar and, through ProjectStatusHUD, to the canvas status; the canvases gain no
-// status of their own.
+// to its own status bar and, through ProjectStatusHUD, to the canvas status. #163 (D122) narrows
+// D-16: with ondetails, an idle canvas keeps the status bar's row, holding only the toggle.
 describe('Runs from the status bars (#89)', () => {
   const job = { id: 'render', label: 'Rendering scene 3' }
   const runs = () => ({ ondetails: vi.fn(), detailsLabel: 'Runs', detailsIcon: 'list-checks' })
@@ -418,12 +418,76 @@ describe('Runs from the status bars (#89)', () => {
     }
   })
 
-  it('draws no canvas status over Atlas or Player with no job or result, even with ondetails', () => {
-    for (const presentation of ['atlas', 'player']) {
-      const { container, unmount } = shell({ presentation, ...runs() })
-      expect(container.querySelector('.ui-shell__canvas-status footer'), presentation).toBeNull()
+  // The D-16 addendum (#163): an idle canvas keeps the status bar's row, and it holds the toggle
+  // and nothing else, though Shell is given an engine and a budget for its own status bar.
+  it('keeps the toggle alone in the status bar\'s row over an idle Atlas, Player and Screenplay with ondetails', async () => {
+    const budget = { kind: 'loaded', usd: '5.00', spentUsd: '1.23', remainingUsd: '3.77' }
+    const engine = { state: 'ready', label: 'Engine ready' }
+    for (const presentation of ['atlas', 'player', 'screenplay']) {
+      const props = runs()
+      const { container, unmount } = shell({ presentation, screenplay: mark('screenplay'), engine, budget, ...props })
+      const status = container.querySelector('.ui-shell__canvas-status')
+      expect(status.querySelectorAll('footer.status'), presentation).toHaveLength(1)
+      const controls = status.querySelectorAll('button, a, input, [role="button"]')
+      expect(controls, presentation).toHaveLength(1)
+      expect(controls[0]).toHaveAccessibleName('Runs')
+      for (const item of ['.status__engine', '.status__job', '.status__result', '.status__budget']) expect(status.querySelector(item), `${presentation} ${item}`).toBeNull()
+      expect(container.querySelector('.ui-shell').classList.contains('ui-shell--canvas-status'), presentation).toBe(true)
+      await fireEvent.click(controls[0])
+      expect(props.ondetails, presentation).toHaveBeenCalledOnce()
       unmount()
     }
+  })
+
+  it('draws nothing over an idle Atlas, Player or Screenplay without ondetails, and the canvas keeps its full height', () => {
+    for (const presentation of ['atlas', 'player', 'screenplay']) {
+      const { container, unmount } = shell({ presentation, screenplay: mark('screenplay'), detailsLabel: 'Runs' })
+      expect(container.querySelector('.ui-shell__canvas-status').querySelector('*'), presentation).toBeNull()
+      expect(container.querySelector('.ui-shell').classList.contains('ui-shell--canvas-status'), presentation).toBe(false)
+      unmount()
+    }
+  })
+
+  it('forwards the toggle props to the status bar and to the canvas status, with a job and idle', () => {
+    const toggle = { detailsExpanded: true, detailsControls: 'runs', detailsText: true, detailsPlacement: /** @type {'leading'} */ ('leading') }
+    const cases = [
+      [{ presentation: 'data' }, '.ui-shell__status'],
+      [{ presentation: 'atlas', jobs: [job] }, '.ui-shell__canvas-status'],
+      [{ presentation: 'atlas' }, '.ui-shell__canvas-status'],
+    ]
+    for (const [each, bar] of cases) {
+      const { container, unmount } = shell({ ...each, ...runs(), ...toggle })
+      const button = details(container, bar)
+      const label = `${each.presentation}${each.jobs ? ' with a job' : ''}`
+      expect(button, label).not.toBeNull()
+      expect(button, label).toHaveAttribute('aria-expanded', 'true')
+      expect(button, label).toHaveAttribute('aria-controls', 'runs')
+      expect(button.querySelector('.status__details-text'), label).toHaveTextContent('Runs')
+      expect(button.parentElement.firstElementChild, label).toBe(button)
+      unmount()
+    }
+  })
+
+  it('makes the screenplay yield the canvas status\'s row, as the atlas and player do', () => {
+    const source = fs.readFileSync(path.resolve(import.meta.dirname, '../../../components/svelte/Shell.svelte'), 'utf8')
+    const style = source.slice(source.indexOf('<style>') + 7, source.indexOf('</style>')).replace(/\/\*[\s\S]*?\*\//g, '')
+    const yields = [...style.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .map((m) => ({ selectors: m[1].split(',').map((s) => s.trim()), body: m[2] }))
+      .filter((r) => r.selectors.every((s) => s.startsWith('.ui-shell--canvas-status ')) && /(^|;)\s*bottom:\s*24px\s*(;|$)/.test(r.body))
+    expect(yields).toHaveLength(1)
+    expect(yields[0].selectors.sort()).toEqual(['.ui-shell--canvas-status .ui-shell__atlas', '.ui-shell--canvas-status .ui-shell__player', '.ui-shell--canvas-status .ui-shell__screenplay'])
+  })
+
+  it('keeps the idle toggle the same focused node when a job appears over Atlas', async () => {
+    const props = { presentation: /** @type {'atlas'} */ ('atlas'), ...runs(), detailsPlacement: /** @type {'leading'} */ ('leading') }
+    const { container, rerender } = shell(props)
+    const button = details(container, '.ui-shell__canvas-status')
+    button.focus()
+    expect(document.activeElement).toBe(button)
+    await rerender({ ...props, jobs: [job] })
+    expect(container.querySelector('.ui-shell__canvas-status .status__job')).not.toBeNull()
+    expect(details(container, '.ui-shell__canvas-status')).toBe(button)
+    expect(document.activeElement).toBe(button)
   })
 
   it('draws no details button in either bar without ondetails', () => {
