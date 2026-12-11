@@ -24,6 +24,13 @@
 
   const includedIds = $derived(new Set((group?.included ?? group?.items ?? []).map((i) => i.record.id)))
   const included = (/** @type {ReviewItem} */ i) => includedIds.has(i.record.id)
+  const canExclude = $derived(!busy && (group?.items.length ?? 0) >= 2)
+
+  /** The row's Space action is the same controlled request as its checkbox. @param {string} id */
+  function toggleIncluded(id) {
+    const item = group?.items.find((i) => i.record.id === id)
+    if (canExclude && item) onexclude?.(id, included(item))
+  }
 
   const columns = [
     { key: 'include', label: '', width: '32px', sortable: false, value: (/** @type {ReviewItem} */ i) => (included(i) ? 1 : 0), cell: includeCell },
@@ -37,7 +44,7 @@
     label="Include line {item.record.lineNumber}"
     hideLabel
     checked={included(item)}
-    disabled={busy || (group?.items.length ?? 0) < 2}
+    disabled={!canExclude}
     onchange={(/** @type {boolean} */ on) => onexclude?.(item.record.id, !on)} />
 {/snippet}
 
@@ -49,6 +56,7 @@
     label="Occurrences of {group.label}"
     selected={chosen}
     onselect={(/** @type {string} */ id) => onchoose?.(id)}
+    onspace={toggleIncluded}
     wrap
     uiId="review.occurrences" />
 {:else}

@@ -39,9 +39,12 @@
     grid-template-columns: minmax(80px, 40%) minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--spacing-xs);
-    /* 24px: harvest gap 9 (`size.row`), a literal until Andrew decides it. */
+    /* Fine-pointer density; C1 increases only the coarse-pointer minimum. */
     min-height: 24px;
     font-size: var(--data-md-size);
+  }
+  @media (pointer: coarse) {
+    .prop { min-height: 32px; }
   }
   .prop__label {
     color: var(--text-secondary);

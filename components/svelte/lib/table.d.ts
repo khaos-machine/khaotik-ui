@@ -9,6 +9,7 @@
  * @property {'end'} [align] `end` right-aligns the column, for numbers.
  * @property {(row: T) => string | number | null | undefined} value
  * @property {boolean} [sortable] False turns sorting off for this column. Sortable by default.
+ * @property {number} [priority] Positive values allow the column to drop when its tracks do not fit, highest first. Omitted or zero columns always stay; dropped values remain searchable and sortable.
  * @property {(row: T) => string | null | undefined} [subtitle] A second, quieter line under the cell, for the rows that have one. Filtered on, never sorted on.
  */
 /**
@@ -88,6 +89,15 @@ export function offsetWindow(offsets: Float64Array, scrollTop: number, viewportH
  */
 export function trackFloor(widths: readonly string[]): number;
 /**
+ * Fit optional columns to a measured width, preserving definition order and mandatory columns.
+ * Before measurement (width 0), render every column. All original definitions still drive reads.
+ * @template {Column<any>} T
+ * @param {readonly T[]} columns
+ * @param {number} width
+ * @returns {T[]}
+ */
+export function fitColumns<T extends Column<any>>(columns: readonly T[], width: number): T[];
+/**
  * One column. `value` drives filtering, sorting and the default cell.
  */
 export type Column<T> = {
@@ -106,6 +116,10 @@ export type Column<T> = {
      * False turns sorting off for this column. Sortable by default.
      */
     sortable?: boolean;
+    /**
+     * Positive values allow the column to drop when its tracks do not fit, highest first. Omitted or zero columns always stay; dropped values remain searchable and sortable.
+     */
+    priority?: number;
     /**
      * A second, quieter line under the cell, for the rows that have one. Filtered on, never sorted on.
      */

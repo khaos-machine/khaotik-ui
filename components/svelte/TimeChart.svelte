@@ -141,6 +141,9 @@
 {/if}
 
 <style>
+  @media (pointer: coarse) {
+    .timechart__table tr { height: 32px; }
+  }
   .timechart {
     position: relative;
     width: 100%;

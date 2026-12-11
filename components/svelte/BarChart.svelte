@@ -89,6 +89,9 @@
 {/if}
 
 <style>
+  @media (pointer: coarse) {
+    .barchart tr { height: 32px; }
+  }
   .barchart {
     width: 100%;
     border-collapse: collapse;

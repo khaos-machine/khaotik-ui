@@ -2,6 +2,8 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/svelte'
 import DataTable from '@khaos-machine/khaotik-ui/components/svelte/DataTable.svelte'
 import { rowWindow, visibleRows, flattenGroups, itemOffsets, offsetWindow, trackFloor } from '@khaos-machine/khaotik-ui/components/svelte/lib/table.js'
+import * as table from '@khaos-machine/khaotik-ui/components/svelte/lib/table.js'
+import { createRawSnippet } from 'svelte'
 
 // DataTable (data-layer plan K5, its named failing check; audit §2 item 2, §3.1
 // principle 5, §3.16, §4.1). Review rendered 1,912 rows and 151,287px of DOM. A table
@@ -24,6 +26,7 @@ const occurrences = Array.from({ length: 1912 }, (_, i) => ({
   scene: (i % 57) + 1,
 }))
 
+/** @type {import('@khaos-machine/khaotik-ui/components/svelte/lib/table.js').Column<any>[]} */
 const columns = [
   { key: 'mention', label: 'Mention', width: 'minmax(120px, 1fr)', value: (r) => r.mention },
   { key: 'kind', label: 'Kind', width: '120px', value: (r) => r.kind },
@@ -168,6 +171,93 @@ describe('selection and the keyboard', () => {
     const { container } = render(DataTable, { props: { ...base, onopen } })
     await fireEvent.click(container.querySelector('[data-ui-id="table.row.occ-3"]'))
     expect(onopen).not.toHaveBeenCalled()
+  })
+})
+
+describe('Cast collection contracts (#174)', () => {
+  it('Space asks with the selected body or pinned id, without opening or selecting', async () => {
+    const onspace = vi.fn(), onopen = vi.fn(), onselect = vi.fn()
+    const { rerender } = render(DataTable, { props: { ...base, selected: 'occ-2', onspace, onopen, onselect, pinned: [{ id: 'narrator', mention: 'Narrator' }] } })
+    expect(await fireEvent.keyDown(screen.getByRole('grid'), { key: ' ' })).toBe(false)
+    expect(onspace).toHaveBeenLastCalledWith('occ-2')
+    await rerender({ selected: 'narrator' })
+    await fireEvent.keyDown(screen.getByRole('grid'), { key: ' ' })
+    expect(onspace).toHaveBeenLastCalledWith('narrator')
+    expect(onopen).not.toHaveBeenCalled()
+    expect(onselect).not.toHaveBeenCalled()
+  })
+
+  it('leaves Space alone without a callback or a visible selection', async () => {
+    const onspace = vi.fn()
+    const { rerender } = render(DataTable, { props: { ...base, selected: 'occ-2' } })
+    expect(await fireEvent.keyDown(screen.getByRole('grid'), { key: ' ' })).toBe(true)
+    await rerender({ onspace, selected: 'absent' })
+    expect(await fireEvent.keyDown(screen.getByRole('grid'), { key: ' ' })).toBe(true)
+    expect(onspace).not.toHaveBeenCalled()
+  })
+
+  it.each(['altKey', 'ctrlKey', 'metaKey', 'shiftKey'])('modified arrows and Space bubble (%s)', async (modifier) => {
+    const onspace = vi.fn(), onselect = vi.fn()
+    render(DataTable, { props: { ...base, selected: 'occ-2', onspace, onselect } })
+    for (const key of ['ArrowDown', 'ArrowUp', ' ']) expect(await fireEvent.keyDown(screen.getByRole('grid'), { key, [modifier]: true })).toBe(true)
+    expect(onspace).not.toHaveBeenCalled()
+    expect(onselect).not.toHaveBeenCalled()
+  })
+
+  it('editable cells own their keys; in-cell controls are outside the grid tab walk', async () => {
+    const onselect = vi.fn(), onspace = vi.fn(), onopen = vi.fn()
+    const cell = createRawSnippet(() => ({ render: () => '<span><input aria-label="Edit mention" /><button type="button">Play sample</button><span contenteditable="true" tabindex="0">Editable</span></span>' }))
+    const { container } = render(DataTable, { props: { ...base, rows: occurrences.slice(0, 2), columns: [{ ...columns[0], cell }], selected: 'occ-0', onselect, onspace, onopen } })
+    for (const control of container.querySelectorAll('input, button:not(.table__sort), [contenteditable]')) {
+      expect(control).toHaveAttribute('tabindex', '-1')
+      for (const key of ['ArrowDown', 'Enter', ' ']) expect(await fireEvent.keyDown(control, { key })).toBe(true)
+    }
+    expect(onselect).not.toHaveBeenCalled()
+    expect(onspace).not.toHaveBeenCalled()
+    expect(onopen).not.toHaveBeenCalled()
+    expect(container.querySelectorAll('[role="row"][tabindex="0"]')).toHaveLength(1)
+  })
+
+  it('preserves native control access unless the host opts into row Space actions, and restores it afterward', async () => {
+    const cell = createRawSnippet(() => ({ render: () => '<span><input aria-label="Legacy include" type="checkbox" /><button type="button">Legacy action</button><a href="#legacy">Details</a><span contenteditable="true" tabindex="0">Edit</span><button tabindex="-1">Explicitly excluded</button></span>' }))
+    const { container, rerender } = render(DataTable, { props: { ...base, rows: occurrences.slice(0, 1), columns: [{ ...columns[0], cell }] } })
+    const controls = [...container.querySelectorAll('[role="gridcell"] input, [role="gridcell"] button, [role="gridcell"] a, [contenteditable]')]
+    expect(controls.map((control) => control.tabIndex)).toEqual([0, 0, 0, 0, -1])
+    await rerender({ onspace: () => {} })
+    expect(controls.map((control) => control.tabIndex)).toEqual([-1, -1, -1, -1, -1])
+    await rerender({ onspace: undefined })
+    expect(controls.map((control) => control.tabIndex)).toEqual([0, 0, 0, 0, -1])
+    expect(controls[0]).not.toHaveAttribute('tabindex')
+    expect(controls[3]).toHaveAttribute('tabindex', '0')
+  })
+
+  it('marks only pending rows busy, including pinned rows, without changing selection', async () => {
+    const { container, rerender } = render(DataTable, { props: { ...base, rows: occurrences.slice(0, 2), selected: 'occ-0', pinned: [{ id: 'narrator', mention: 'Narrator' }], busy: (row) => row.id !== 'occ-0' } })
+    for (const id of ['occ-1', 'narrator']) {
+      const row = container.querySelector(`[data-ui-id="table.row.${id}"]`)
+      expect(row).toHaveAttribute('aria-busy', 'true')
+      expect(row.querySelector('[data-busy]')).not.toBeNull()
+    }
+    expect(container.querySelector('[aria-selected="true"]')).toHaveAttribute('data-ui-id', 'table.row.occ-0')
+    await rerender({ busy: undefined })
+    expect(container.querySelector('[aria-busy="true"]')).toBeNull()
+    expect(container.querySelector('[data-busy]')).toBeNull()
+  })
+
+  it('drops highest priority first, retaining mandatory tracks and original order', () => {
+    const cols = [
+      { ...columns[0], width: 'minmax(120px, 1fr)' },
+      { ...columns[1], width: '80px', priority: 1 },
+      { ...columns[2], width: '56px', priority: 2 },
+    ]
+    expect(table.fitColumns?.(cols, 256)).toEqual(cols)
+    expect(table.fitColumns?.(cols, 220)).toEqual(cols.slice(0, 2))
+    expect(table.fitColumns?.(cols, 120)).toEqual(cols.slice(0, 1))
+    expect(table.fitColumns?.(cols, 1)).toEqual(cols.slice(0, 1))
+    expect(table.fitColumns?.(cols, 0)).toEqual(cols)
+    expect(table.fitColumns?.(columns, 1)).toEqual(columns)
+    // Hidden fields remain searchable and sortable through the original definitions.
+    expect(visibleRows(occurrences, cols, 'Places', 'scene', 1).length).toBeGreaterThan(0)
   })
 })
 

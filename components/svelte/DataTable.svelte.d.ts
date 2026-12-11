@@ -35,6 +35,14 @@ declare const DataTable: import("svelte").Component<{
      */
     onopen?: (id: string) => void;
     /**
+     * Asked with the visible selected row's id on unmodified Space. Opts cell controls out of Tab: the host must provide their row keyboard action. Without it, native cell focus is preserved. No playback or write is performed here.
+     */
+    onspace?: (id: string) => void;
+    /**
+     * Marks a pending row visually and with aria-busy; selection and existing values stay intact.
+     */
+    busy?: (row: any) => boolean;
+    /**
      * A single click opens the row too, for a list whose rows only go somewhere. The arrow keys still only move.
      */
     openOnClick?: boolean;
@@ -65,7 +73,7 @@ declare const DataTable: import("svelte").Component<{
      */
     viewportHeight?: number;
     /**
-     * Every row's height in px; with `wrap`, the shortest row's.
+     * Every row's height in px; with `wrap`, the shortest row's. Coarse pointers use at least 32px (C1); explicitly taller rows stay taller.
      */
     rowHeight?: number;
     /**
@@ -140,6 +148,14 @@ type Props = {
      */
     onopen?: (id: string) => void;
     /**
+     * Asked with the visible selected row's id on unmodified Space. Opts cell controls out of Tab: the host must provide their row keyboard action. Without it, native cell focus is preserved. No playback or write is performed here.
+     */
+    onspace?: (id: string) => void;
+    /**
+     * Marks a pending row visually and with aria-busy; selection and existing values stay intact.
+     */
+    busy?: (row: any) => boolean;
+    /**
      * A single click opens the row too, for a list whose rows only go somewhere. The arrow keys still only move.
      */
     openOnClick?: boolean;
@@ -170,7 +186,7 @@ type Props = {
      */
     viewportHeight?: number;
     /**
-     * Every row's height in px; with `wrap`, the shortest row's.
+     * Every row's height in px; with `wrap`, the shortest row's. Coarse pointers use at least 32px (C1); explicitly taller rows stay taller.
      */
     rowHeight?: number;
     /**

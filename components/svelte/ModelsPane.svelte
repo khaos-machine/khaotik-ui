@@ -142,6 +142,9 @@
 {/if}
 
 <style>
+  @media (pointer: coarse) {
+    .ui-models__table tr { height: 32px; }
+  }
   .ui-models__intro,
   .ui-models__note,
   .ui-models__summary {

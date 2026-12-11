@@ -43,6 +43,9 @@
  <footer><Button disabled={busy} onclick={()=>open=false}>Cancel</Button><Button variant="primary" disabled={!!blocked||!repair?.canApply} onclick={()=>void apply()}>{busy?'Applying…':'Apply timing repair'}</Button></footer>
 </ContextualDialog>
 <style>
+ @media (pointer: coarse) {
+  tr { height: 32px; }
+ }
  .picture-timing__timing-notice{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px;padding:2px 10px;border-bottom:1px solid var(--border-default);font-size:var(--data-md-size);}.picture-timing__timing-notice>span{white-space:nowrap;display:flex;align-items:center;gap:5px;color:var(--text-secondary);}.picture-timing__note{color:var(--text-secondary);}
  p{font-size:var(--data-md-size);line-height:1.5;}table{width:100%;border-collapse:collapse;font-size:var(--data-md-size);}th,td{text-align:left;padding:var(--spacing-sm);border-bottom:1px solid var(--border-default);}thead th{color:var(--text-secondary);font-weight:500;}td{font-variant-numeric:tabular-nums;white-space:nowrap;}footer{display:flex;justify-content:flex-end;gap:var(--spacing-sm);margin-top:var(--spacing-lg);}.picture-timing__error{color:var(--tone-danger);}
  .picture-timing__sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
