@@ -164,6 +164,9 @@
 {/if}
 
 <style>
+  @media (pointer: coarse) {
+    .mtable tr { height: 32px; }
+  }
   .mtable {
     width: 100%;
     border-collapse: collapse;

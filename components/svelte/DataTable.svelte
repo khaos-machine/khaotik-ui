@@ -11,13 +11,15 @@
   // one tab stop, the selected row (roving tabindex). Selection is neutral; gold is never
   // the selection (audit §3.1 principle 11).
   //
-  // Rows are one height (24px, harvest gap 9), which is what makes the window a pure
-  // function of the scroll offset. With `wrap`, a long cell wraps in full instead: each
-  // rendered row is measured as it lays out, a row not yet measured counts as `rowHeight`,
+  // Fixed rows use the effective height (fine 24px, coarse at least 32px, C1), making
+  // the window a pure function of the scroll offset. With `wrap`, a long cell wraps:
+  // each rendered row is measured; unseen rows use the same effective estimate,
   // and the window is found over the running offsets (lib/table.js `offsetWindow`).
   import { tick } from 'svelte'
+  import { MediaQuery } from 'svelte/reactivity'
   import Button from './Button.svelte'
-  import { flattenGroups, itemOffsets, offsetWindow, rowWindow, trackFloor, visibleRows } from './lib/table.js'
+  import Icon from './Icon.svelte'
+  import { fitColumns, flattenGroups, itemOffsets, offsetWindow, rowWindow, trackFloor, visibleRows } from './lib/table.js'
 
   /**
    * @typedef {import('./lib/table.js').Column<any> & { cell?: import('svelte').Snippet<[any]> }} TableColumn
@@ -32,13 +34,15 @@
    * @property {string} [selected] The selected row's id.
    * @property {(id: string) => void} [onselect] Asked with a row's id.
    * @property {(id: string) => void} [onopen] Asked with the selected row's id on Return or double-click.
+   * @property {(id: string) => void} [onspace] Asked with the visible selected row's id on unmodified Space. No playback or write is performed here.
+   * @property {(row: any) => boolean} [busy] Marks a pending row visually and with aria-busy; selection and existing values stay intact.
    * @property {boolean} [openOnClick] A single click opens the row too, for a list whose rows only go somewhere. The arrow keys still only move.
    * @property {string} [filter] Rows whose any column contains this text are shown.
    * @property {{ key: string, dir: 1 | -1 } | null} [sort] The sort. Controlled when given with `onsort`.
    * @property {(sort: { key: string, dir: 1 | -1 }) => void} [onsort] Asked with the sort a header click wants.
    * @property {(row: any) => string} [groupBy] Groups rows under a header row with a count, in first-seen order.
    * @property {number} [viewportHeight] The body's height in px. 0 measures it.
-   * @property {number} [rowHeight] Every row's height in px; with `wrap`, the shortest row's.
+   * @property {number} [rowHeight] Every row's height in px; with `wrap`, the shortest row's. Coarse pointers use at least 32px (C1); explicitly taller rows stay taller.
    * @property {boolean} [wrap] Wraps long cells in full, so rows grow to fit their text; each is measured as it renders. A column with a `subtitle` measures rows the same way, without wrapping.
    * @property {number} [overscan] Rows rendered beyond each edge of the viewport.
    * @property {string} [empty] What an empty table says instead of rendering nothing.
@@ -58,13 +62,15 @@
     selected = '',
     onselect = undefined,
     onopen = undefined,
+    onspace = undefined,
+    busy = undefined,
     openOnClick = false,
     filter = '',
     sort = null,
     onsort = undefined,
     groupBy = undefined,
     viewportHeight = 0,
-    // 24px: harvest gap 9 (`size.row`), a literal until Andrew decides it.
+    // Fine-pointer density; C1's coarse minimum is applied to every geometry calculation.
     rowHeight = 24,
     overscan = 8,
     wrap = false,
@@ -82,6 +88,10 @@
     order = sort
   })
 
+  const coarse = typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? new MediaQuery('(pointer: coarse)', false) : { current: false }
+  const effectiveRowHeight = $derived(coarse.current ? Math.max(32, rowHeight) : rowHeight)
+  let width = $state(0)
+  const fitted = $derived(fitColumns(columns, width))
   let scrollTop = $state(0)
   let measured = $state(0)
   /** @type {HTMLDivElement | undefined} */
@@ -108,11 +118,11 @@
   const itemKey = (i) => keys[i] ?? ''
   /** A column with a subtitle makes rows differ in height, so they are measured as wrapped rows are. */
   const variableRows = $derived(wrap || columns.some((c) => c.subtitle))
-  const offsets = $derived(variableRows ? itemOffsets(items.length, (i) => heights.get(itemKey(i)), rowHeight) : null)
-  const win = $derived(offsets ? offsetWindow(offsets, scrollTop, height, overscan) : rowWindow(scrollTop, height, rowHeight, items.length, overscan))
+  const offsets = $derived(variableRows ? itemOffsets(items.length, (i) => heights.get(itemKey(i)), effectiveRowHeight) : null)
+  const win = $derived(offsets ? offsetWindow(offsets, scrollTop, height, overscan) : rowWindow(scrollTop, height, effectiveRowHeight, items.length, overscan))
   /** Item `i`'s top edge in px. @param {number} i */
-  const topOf = (i) => (offsets ? (offsets[i] ?? 0) : i * rowHeight)
-  const total = $derived(offsets ? (offsets[items.length] ?? 0) : items.length * rowHeight)
+  const topOf = (i) => (offsets ? (offsets[i] ?? 0) : i * effectiveRowHeight)
+  const total = $derived(offsets ? (offsets[items.length] ?? 0) : items.length * effectiveRowHeight)
 
   /** @type {Map<string, number>} */
   let pending = new Map()
@@ -135,8 +145,13 @@
   }
   /** Item indices of the data rows, in order — what the keyboard walks. */
   const rowItems = $derived(items.flatMap((item, i) => (item.kind === 'row' ? [i] : [])))
-  const tracks = $derived(columns.map((c) => c.width).join(' '))
-  const floor = $derived(trackFloor(columns.map((c) => c.width)))
+  const tracks = $derived(fitted.map((c) => c.width).join(' '))
+  const floor = $derived(trackFloor(fitted.map((c) => c.width)))
+  $effect(() => {
+    // Measurements from a different density or column layout cannot estimate offscreen rows.
+    effectiveRowHeight; tracks; width
+    heights = new Map()
+  })
   /** @type {HTMLElement | undefined} */
   let head = $state()
   /** @type {HTMLElement | undefined} */
@@ -171,7 +186,7 @@
   /** Scroll item `i` into view and focus its row once it is rendered. @param {number} i */
   async function reveal(i) {
     const top = topOf(i)
-    const bottom = offsets ? topOf(i + 1) : top + rowHeight
+    const bottom = offsets ? topOf(i + 1) : top + effectiveRowHeight
     if (top < scrollTop) scrollTop = top
     else if (bottom > scrollTop + height) scrollTop = Math.max(0, bottom - height)
     if (scroller) scroller.scrollTop = scrollTop
@@ -232,9 +247,17 @@
 
   /** @param {KeyboardEvent} e */
   function key(e) {
-    if (e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return
+    if (e.target instanceof Element && e.target.closest('input, textarea, select, button, a, [contenteditable]:not([contenteditable="false"])')) return
+    if (e.key === ' ') {
+      if (onspace && selected && (selectedItem >= 0 || pinnedAt >= 0)) {
+        e.preventDefault()
+        onspace(selected)
+      }
+      return
+    }
     const at = rowItems.indexOf(selectedItem)
-    const page = Math.max(1, Math.floor(height / rowHeight) - 1)
+    const page = Math.max(1, Math.floor(height / effectiveRowHeight) - 1)
     /** @type {number | null} */
     let to = null
     const into = pinnedTarget(e.key, at)
@@ -267,6 +290,18 @@
     e.preventDefault()
     ask(/** @type {number} */ (rowItems[to]))
   }
+  /** The row owns Tab; controls remain clickable and retain their own keyboard behavior. @param {HTMLElement} node */
+  function cellControls(node) {
+    const exclude = () => {
+      for (const control of node.querySelectorAll('button, input, select, textarea, a[href], [tabindex], [contenteditable]')) {
+        if (control.getAttribute('tabindex') !== '-1') control.setAttribute('tabindex', '-1')
+      }
+    }
+    exclude()
+    const observer = new MutationObserver(exclude)
+    observer.observe(node, { childList: true, subtree: true, attributes: true, attributeFilter: ['tabindex', 'href', 'contenteditable'] })
+    return () => observer.disconnect()
+  }
 </script>
 
 {#snippet failure(/** @type {string} */ message)}
@@ -277,8 +312,9 @@
 {/snippet}
 
 {#snippet cells(/** @type {any} */ row)}
-  {#each columns as col (col.key)}
-    <div class="table__cell" class:table__cell--end={col.align === 'end'} role="gridcell">
+  {#each fitted as col, n (col.key)}
+    <div class="table__cell" class:table__cell--end={col.align === 'end'} role="gridcell" {@attach cellControls}>
+      {#if n === 0 && busy?.(row)}<span class="table__busy" data-busy aria-hidden="true"><Icon name="circle-notch" /></span>{/if}
       {#if col.cell}{@render col.cell(row)}{:else}{col.value(row) ?? ''}{/if}
       {#if col.subtitle?.(row)}<span class="table__subtitle" data-subtitle>{col.subtitle(row)}</span>{/if}
     </div>
@@ -292,11 +328,12 @@
   role="grid"
   aria-label={label}
   aria-rowcount={pinned.length + items.length + 1}
-  aria-colcount={columns.length}
+  aria-colcount={fitted.length}
   data-ui-id={uiId}
   style:--table-cols={tracks}
   style:--table-floor="{floor}px"
-  style:--table-row={`${rowHeight}px`}
+  style:--table-row={`${effectiveRowHeight}px`}
+  bind:clientWidth={width}
   tabindex={gridTabStop ? 0 : -1}
   bind:this={grid}
   onkeydown={key}>
@@ -310,6 +347,7 @@
           class:table__data--selected={selected !== '' && id === selected}
           role="row"
           aria-rowindex={k + 1}
+          aria-busy={busy?.(row) || undefined}
           aria-selected={selected !== '' && id === selected}
           tabindex={pinnedAt === k || (pinnedAt < 0 && tabStop < 0 && k === 0) ? 0 : -1}
           data-pinned={k}
@@ -326,7 +364,7 @@
   {/if}
   <div class="table__head" role="rowgroup" bind:this={head}>
     <div class="table__row" role="row" aria-rowindex={pinned.length + 1}>
-      {#each columns as col (col.key)}
+      {#each fitted as col (col.key)}
         <div class="table__header" class:table__cell--end={col.align === 'end'} role="columnheader" aria-sort={ariaSort(col)} data-ui-id="{uiId}.header.{col.key}">
           {#if col.sortable === false}
             {col.label}
@@ -367,7 +405,7 @@
             {@const i = win.start + j}
             {#if item.kind === 'group'}
               <div class="table__row table__group" use:measure={itemKey(i)} role="row" aria-rowindex={pinned.length + i + 2} data-ui-id="{uiId}.group.{item.key}">
-                <div class="table__cell table__group-cell" role="gridcell" aria-colspan={columns.length}>
+                <div class="table__cell table__group-cell" role="gridcell" aria-colspan={fitted.length}>
                   <span>{item.label}</span> <span class="table__count">{item.count}</span>
                 </div>
               </div>
@@ -382,6 +420,7 @@
                 class:table__data--selected={selected !== '' && id === selected}
                 role="row"
                 aria-rowindex={pinned.length + i + 2}
+                aria-busy={busy?.(item.row) || undefined}
                 aria-selected={selected !== '' && id === selected}
                 tabindex={i === tabStop ? 0 : -1}
                 data-item={i}
@@ -456,7 +495,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  /* Wrapped rows grow to fit their text; a single line still sits on the 24px row. A
+  /* Wrapped rows grow to fit their text; a single line keeps the effective minimum. A
      table with subtitles grows only the rows that have one, and its cells do not wrap. */
   .table--measured .table__row {
     height: auto;
@@ -481,6 +520,31 @@
     white-space: normal;
     overflow-wrap: anywhere;
     padding-block: calc((var(--table-row) - 1lh) / 2);
+  }
+  .table__cell:has(:global(button)) {
+    position: relative;
+    align-self: stretch;
+    padding: 0;
+  }
+  .table__cell :global(button) {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    box-sizing: border-box;
+  }
+  .table__busy {
+    display: inline-block;
+    margin-inline-end: var(--spacing-2xs);
+    color: var(--text-secondary);
+  }
+  /* A glyph cell's pending mark must not push its full-cell button onto a clipped line. */
+  .table__cell:has(:global(button)) .table__busy {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    margin: 0;
+    font-size: var(--caption-size);
+    pointer-events: none;
   }
   .table__cell--end {
     text-align: end;

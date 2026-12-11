@@ -18,6 +18,31 @@ D59's shipped `.d.ts` had never reached the client. That sentence is history,
 not a description of a live consumer; `khaos-app/package.json` holds its
 current pin.
 
+## [0.216.0] — 2026-12-11
+
+### Added
+
+- **DataTable:** optional `onspace(id)`, column `priority`, and `busy(row)`
+  (#174, D126). Space reports the visible selected body or pinned row without
+  opening/selecting it. Pending rows keep their values and selection, with a
+  visual busy mark and `aria-busy`. Higher positive priorities drop first when
+  track minima do not fit; mandatory columns stay and hidden fields remain
+  searchable and sortable. Existing callers need no new props.
+
+### Changed
+
+- **Coarse-pointer table/property rows have a 32px minimum**, including native
+  chart/model/timing tables. DataTable's virtual window, scroll/reveal offsets,
+  estimates and Page navigation use the same effective height as its CSS.
+  Pointer changes invalidate old measurements. Fine-pointer 24px minima,
+  standalone 28px controls, explicit 48px image rows and taller multiline content
+  are retained. In-cell buttons fill their cell and cell controls stay outside
+  the row's roving Tab walk; keys in editable fields/controls and modified
+  shortcuts are not intercepted. Hosts should expose cell actions through
+  their row/host keyboard commands rather than additional Tab stops.
+- A catalog example shows a host-pending row and an optional Scene column using
+  committed dialogue rows; it performs no playback or backend operation.
+
 ## [0.215.0] — 2026-12-10
 
 ### Added
