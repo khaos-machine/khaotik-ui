@@ -35,7 +35,7 @@ declare const DataTable: import("svelte").Component<{
      */
     onopen?: (id: string) => void;
     /**
-     * Asked with the visible selected row's id on unmodified Space. No playback or write is performed here.
+     * Asked with the visible selected row's id on unmodified Space. Opts cell controls out of Tab: the host must provide their row keyboard action. Without it, native cell focus is preserved. No playback or write is performed here.
      */
     onspace?: (id: string) => void;
     /**
@@ -148,7 +148,7 @@ type Props = {
      */
     onopen?: (id: string) => void;
     /**
-     * Asked with the visible selected row's id on unmodified Space. No playback or write is performed here.
+     * Asked with the visible selected row's id on unmodified Space. Opts cell controls out of Tab: the host must provide their row keyboard action. Without it, native cell focus is preserved. No playback or write is performed here.
      */
     onspace?: (id: string) => void;
     /**

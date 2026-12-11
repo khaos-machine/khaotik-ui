@@ -34,7 +34,7 @@
    * @property {string} [selected] The selected row's id.
    * @property {(id: string) => void} [onselect] Asked with a row's id.
    * @property {(id: string) => void} [onopen] Asked with the selected row's id on Return or double-click.
-   * @property {(id: string) => void} [onspace] Asked with the visible selected row's id on unmodified Space. No playback or write is performed here.
+   * @property {(id: string) => void} [onspace] Asked with the visible selected row's id on unmodified Space. Opts cell controls out of Tab: the host must provide their row keyboard action. Without it, native cell focus is preserved. No playback or write is performed here.
    * @property {(row: any) => boolean} [busy] Marks a pending row visually and with aria-busy; selection and existing values stay intact.
    * @property {boolean} [openOnClick] A single click opens the row too, for a list whose rows only go somewhere. The arrow keys still only move.
    * @property {string} [filter] Rows whose any column contains this text are shown.
@@ -290,17 +290,28 @@
     e.preventDefault()
     ask(/** @type {number} */ (rowItems[to]))
   }
-  /** The row owns Tab; controls remain clickable and retain their own keyboard behavior. @param {HTMLElement} node */
+  /** Only a host supplying a row action opts native cell controls out of Tab. @param {HTMLElement} node */
   function cellControls(node) {
+    if (!onspace) return
+    /** @type {Map<Element, string | null>} */
+    const original = new Map()
     const exclude = () => {
       for (const control of node.querySelectorAll('button, input, select, textarea, a[href], [tabindex], [contenteditable]')) {
-        if (control.getAttribute('tabindex') !== '-1') control.setAttribute('tabindex', '-1')
+        if (control.getAttribute('tabindex') === '-1') continue
+        if (!original.has(control)) original.set(control, control.getAttribute('tabindex'))
+        control.setAttribute('tabindex', '-1')
       }
     }
     exclude()
     const observer = new MutationObserver(exclude)
     observer.observe(node, { childList: true, subtree: true, attributes: true, attributeFilter: ['tabindex', 'href', 'contenteditable'] })
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      for (const [control, tabindex] of original) {
+        if (tabindex === null) control.removeAttribute('tabindex')
+        else control.setAttribute('tabindex', tabindex)
+      }
+    }
   }
 </script>
 
@@ -526,10 +537,13 @@
     align-self: stretch;
     padding: 0;
   }
-  .table__cell :global(button) {
+  /* The table owns cell geometry, ahead of a kit control's standalone variant sizing. */
+  .table .table__cell :global(button) {
     width: 100%;
     height: 100%;
     min-height: 0;
+    min-width: 0;
+    border-radius: 0;
     box-sizing: border-box;
   }
   .table__busy {

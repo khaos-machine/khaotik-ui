@@ -218,6 +218,19 @@ describe('Cast collection contracts (#174)', () => {
     expect(container.querySelectorAll('[role="row"][tabindex="0"]')).toHaveLength(1)
   })
 
+  it('preserves native control access unless the host opts into row Space actions, and restores it afterward', async () => {
+    const cell = createRawSnippet(() => ({ render: () => '<span><input aria-label="Legacy include" type="checkbox" /><button type="button">Legacy action</button><a href="#legacy">Details</a><span contenteditable="true" tabindex="0">Edit</span><button tabindex="-1">Explicitly excluded</button></span>' }))
+    const { container, rerender } = render(DataTable, { props: { ...base, rows: occurrences.slice(0, 1), columns: [{ ...columns[0], cell }] } })
+    const controls = [...container.querySelectorAll('[role="gridcell"] input, [role="gridcell"] button, [role="gridcell"] a, [contenteditable]')]
+    expect(controls.map((control) => control.tabIndex)).toEqual([0, 0, 0, 0, -1])
+    await rerender({ onspace: () => {} })
+    expect(controls.map((control) => control.tabIndex)).toEqual([-1, -1, -1, -1, -1])
+    await rerender({ onspace: undefined })
+    expect(controls.map((control) => control.tabIndex)).toEqual([0, 0, 0, 0, -1])
+    expect(controls[0]).not.toHaveAttribute('tabindex')
+    expect(controls[3]).toHaveAttribute('tabindex', '0')
+  })
+
   it('marks only pending rows busy, including pinned rows, without changing selection', async () => {
     const { container, rerender } = render(DataTable, { props: { ...base, rows: occurrences.slice(0, 2), selected: 'occ-0', pinned: [{ id: 'narrator', mention: 'Narrator' }], busy: (row) => row.id !== 'occ-0' } })
     for (const id of ['occ-1', 'narrator']) {

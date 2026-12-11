@@ -18,7 +18,11 @@ owned by `RULES.md` and the decision register.
   offscreen estimates, total, reveal offsets and Page navigation. A pointer
   change invalidates measurements made at the previous density.
 - In-cell button targets span their cell; the icon remains the caller's glyph.
-  Rows own the roving tab stop, with cell controls outside the Tab walk.
+  With `onspace`, rows own the roving tab stop and the host supplies the cell's
+  keyboard action; cell controls stay outside Tab. Without that opt-in, native
+  cell focus is preserved. Removing it restores the original tab indices.
+  ReviewOccurrences maps row Space to the same controlled include/exclude request
+  as its checkbox, with the same busy/single-occurrence guards.
 - Optional column `priority` drops the highest positive priority first when
   track minima exceed the measured width. Omitted/zero priorities stay.
   All original columns still participate in filtering and sorting.

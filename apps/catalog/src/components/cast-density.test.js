@@ -85,5 +85,9 @@ describe('C1 effective geometry (#174)', () => {
     const css = source('DataTable.svelte').split('<style>')[1]
     expect(css).toMatch(/\.table__cell[^{}]*:has\([^}]*button[^}]*\)\s*\{[^}]*padding:\s*0/)
     expect(css).toMatch(/\.table__cell\s*:global\(button\)\s*\{[^}]*width:\s*100%[^}]*height:\s*100%/)
+    // The table ancestor must beat Button's scoped class + data-variant rule, not just a native button.
+    expect(css).toMatch(/\.table\s+\.table__cell\s*:global\(button\)\s*\{[^}]*height:\s*100%/)
+    // Rounded standalone corners leave part of the rectangular cell without a hit target.
+    expect(css).toMatch(/\.table\s+\.table__cell\s*:global\(button\)\s*\{[^}]*border-radius:\s*0/)
   })
 })

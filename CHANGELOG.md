@@ -36,10 +36,13 @@ current pin.
   estimates and Page navigation use the same effective height as its CSS.
   Pointer changes invalidate old measurements. Fine-pointer 24px minima,
   standalone 28px controls, explicit 48px image rows and taller multiline content
-  are retained. In-cell buttons fill their cell and cell controls stay outside
-  the row's roving Tab walk; keys in editable fields/controls and modified
-  shortcuts are not intercepted. Hosts should expose cell actions through
-  their row/host keyboard commands rather than additional Tab stops.
+  are retained. In-cell buttons, including the kit's tool Button, fill the
+  rectangular cell through its edges and corners. `onspace` opts cell controls
+  out of Tab; hosts supply their row keyboard action. Without it, legacy native
+  control focus remains; removing it restores original tab indices. Review's
+  row Space includes/excludes through the same controlled request and disabled
+  guards as its checkbox. Keys in editable fields/controls and modified
+  shortcuts are not intercepted.
 - A catalog example shows a host-pending row and an optional Scene column using
   committed dialogue rows; it performs no playback or backend operation.
 

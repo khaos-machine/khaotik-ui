@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/svelte'
 import { characterNamed, groupNote, referentChoices, reviewPhrase, reviewTitle } from '@khaos-machine/khaotik-ui/components/svelte/lib/review.js'
 import ExtractionReview from '@khaos-machine/khaotik-ui/components/svelte/ExtractionReview.svelte'
@@ -49,11 +49,60 @@ describe('how Review names a record', () => {
 })
 
 describe('the occurrences', () => {
-  // The rows are DataTable's, virtualised; jsdom measures no height, so none render here. The
-  // checkboxes are proven in the catalog live pass.
+  // Supply the viewport jsdom cannot measure; physical dimensions are checked in the browser.
+  beforeEach(() => vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(320))
+  afterEach(() => vi.restoreAllMocks())
   it('names the table after the chosen mention, or asks for one', () => {
     render(ReviewOccurrences, { props: { group: { ...DOORS, included: [DOOR] } } })
     expect(screen.getByRole('grid', { name: 'Occurrences of SCREEN DOOR' }).getAttribute('aria-rowcount')).toBe('3')
+  })
+
+  it('Space excludes/includes the selected occurrence through the controlled checkbox contract', async () => {
+    const onexclude = vi.fn(), onchoose = vi.fn()
+    const { rerender } = render(ReviewOccurrences, { props: { group: DOORS, chosen: DOOR.record.id, onexclude, onchoose } })
+    const grid = screen.getByRole('grid')
+    const box = screen.getByRole('checkbox', { name: 'Include line 17' })
+    const row = box.closest('[role="row"]')
+    row.focus()
+    expect(row).toHaveFocus()
+    expect(row).toHaveAttribute('tabindex', '0')
+    expect(box).toHaveAttribute('tabindex', '-1')
+    await fireEvent.keyDown(row, { key: ' ' })
+    expect(onexclude).toHaveBeenCalledExactlyOnceWith(DOOR.record.id, true)
+    expect(box).toBeChecked() // A request is not a host update.
+    await rerender({ group: { ...DOORS, included: [DOOR2] } })
+    expect(box).not.toBeChecked()
+    await fireEvent.keyDown(row, { key: ' ' })
+    expect(onexclude).toHaveBeenLastCalledWith(DOOR.record.id, false)
+    await fireEvent.click(box)
+    expect(onexclude).toHaveBeenLastCalledWith(DOOR.record.id, false)
+    expect(onexclude).toHaveBeenCalledTimes(3)
+    expect(onchoose).not.toHaveBeenCalled()
+    expect(grid.querySelectorAll('[role="row"][tabindex="0"]')).toHaveLength(1)
+  })
+
+  it('Space respects busy/single-occurrence guards and never substitutes an unknown selection', async () => {
+    const onexclude = vi.fn()
+    const { rerender } = render(ReviewOccurrences, { props: { group: DOORS, chosen: DOOR.record.id, busy: true, onexclude } })
+    await fireEvent.keyDown(screen.getByRole('grid'), { key: ' ' })
+    expect(screen.getByRole('checkbox', { name: 'Include line 17' })).toBeDisabled()
+    await rerender({ busy: false, group: { ...DOORS, items: [DOOR] } })
+    await fireEvent.keyDown(screen.getByRole('grid'), { key: ' ' })
+    await rerender({ group: DOORS, chosen: 'absent' })
+    await fireEvent.keyDown(screen.getByRole('grid'), { key: ' ' })
+    expect(onexclude).not.toHaveBeenCalled()
+  })
+
+  it('modified Space and Return do not change inclusion, and arrows retain controlled choice', async () => {
+    const onexclude = vi.fn(), onchoose = vi.fn()
+    render(ReviewOccurrences, { props: { group: DOORS, chosen: DOOR.record.id, onexclude, onchoose } })
+    for (const modifier of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey']) {
+      expect(await fireEvent.keyDown(screen.getByRole('grid'), { key: ' ', [modifier]: true })).toBe(true)
+    }
+    await fireEvent.keyDown(screen.getByRole('grid'), { key: 'Enter' })
+    await fireEvent.keyDown(screen.getByRole('grid'), { key: 'ArrowDown' })
+    expect(onchoose).toHaveBeenCalledExactlyOnceWith(DOOR2.record.id)
+    expect(onexclude).not.toHaveBeenCalled()
   })
 
   it('asks for a mention when none is chosen', () => {
