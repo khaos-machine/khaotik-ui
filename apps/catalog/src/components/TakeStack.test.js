@@ -62,8 +62,9 @@ describe('TakeStack (#189)', () => {
 
     await user.keyboard(' ')
     expect(owner.state).toMatchObject({ id: 't2', state: 'busy' })
-    expect(media).toHaveLength(2)
-    expect(media[0].pause).toHaveBeenCalledOnce()
+    // Interrupted through the same owner, whatever its element lifetime (KP3 keeps one).
+    expect(media[0].pause).toHaveBeenCalled()
+    expect(media.at(-1).src).toBe('local-test:t2')
     await user.keyboard('{Enter}')
     expect(onchoose).toHaveBeenCalledExactlyOnceWith('t2')
 
