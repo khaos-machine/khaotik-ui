@@ -4,851 +4,770 @@
 header or subtitle is cut, the Narrator reads as a role under the column header,
 voices carry host-declared traits, and the selected candidate is described in full.
 
-**Architecture:** Three opt-in `DataTable` capabilities (no-truncation mode,
-hidden glyph-column labels, pinned rows in the body). Each one leaves the
-default path byte-for-byte in behaviour. `CastTable` and `VoiceBrowser` adopt
-them. `VoiceBrowser` takes host-declared trait fields (accessors, not Engine
-field names). `FacetMenu` gets a count summary. One new host-agnostic part is
-added: `VoiceProfile`. Hosts own every word of copy, every value and every
-source string. The kit owns layout, measurement and keyboard mechanics.
+**Architecture:** Three opt-in `DataTable` capabilities: a no-truncation mode,
+hidden glyph-column labels, and pinned rows in the body. Each leaves the
+default path unchanged. `CastTable` and `VoiceBrowser` adopt them, and
+`PlayToggle` gains an opt-in wrapping label for CastTable's voice cell.
+`VoiceBrowser` takes host-declared trait fields: accessors, not Engine field
+names. `FacetMenu` gets an opt-in count summary and an optional host note. One
+new host-agnostic part is added, `VoiceProfile`. Hosts own every word of copy,
+every value and every source string. The kit owns layout, measurement and
+keyboard mechanics.
 
 **Tech stack:** Svelte 5 runes, JavaScript with JSDoc, generated declarations,
-Vitest and testing-library, a canvas 2D context for text metrics (precedent:
-`lib/atlas/drawing.js`), and the semantic tokens. No new dependency.
+Vitest and testing-library, and a canvas 2D context for text metrics (precedent:
+`lib/atlas/drawing.js`). Native evidence comes from the existing Python
+Playwright and cached Chromium (§7). No new dependency.
 
-**Status:** planner revision 3 for UI Lead (the kit lead), 2026-12-13. It
-folds in UI Lead's first review (relayed by the coordinator) and the
-designer's answers. Not
-red-teamed, not plan-reviewed, not built. **No #115 code and no heavy work
-until this plan has passed review and there is an explicit scheduling
-decision. Perform (KP2 onward) stays first.**
+**Status:** planner revision 4 for UI Lead (the kit lead), 2026-12-13.
+Revision history:
 
-**API status:** every new name in this plan is **provisional, opt-in and
-documented**: `truncate={false}`, column `fit` and `fitInset`, `labelHidden`,
-`pinnedPlacement='body'`, `measureRows`, `fields` and `VoiceField`, and
-`FacetMenu` `summary` and `note`. JSDoc marks each one "provisional" until a release has been
-adopted. No default path changes, except where §4 names the change.
+| Revision | Commit | What changed |
+|---|---|---|
+| 2 | `af04524` | UI Lead's first review |
+| 3 | `a315509` | The designer's answers |
+| 4 | this commit | The red-team's findings on revision 3 (`scratchpad/redteam-kit-115/findings.md`) and UI Lead's K8 ruling |
 
-**Revision 2 changes (UI Lead's review):**
+Not plan-reviewed, not built. **No #115 code and no heavy work until this plan
+has passed review and there is an explicit scheduling decision. Perform (KP2
+onward) stays first.**
 
-- the API names are kept, as provisional;
-- `FacetMenu` keeps its public default, and Cast opts in to the count summary;
-- the estimates note is a host-supplied option, and the kit infers no
-  provenance;
-- Alpine owns the profile's motion, and the kit owns its content, overflow and
-  keyboard access;
-- the budgets are provisional and need a measurement protocol, and zero
-  recomputation on virtual scroll is a functional gate;
-- one combined release;
-- relayed consent is corrected;
-- the stale C6 is replaced;
-- `VoiceProfile` can be prepared separately from its adoption.
+**API status:** every new name is **provisional, opt-in and documented**:
 
-**Revision 3 folds in the designer's answers**
-(`/private/tmp/claude-501/s/882258686977/scratchpad/designer-kit-115/answers.md`,
-uncommitted scratchpad, read 2026-12-13):
+- `DataTable`: `truncate={false}`, `pinnedPlacement='body'`, `measureRows`;
+- `Column`: `fit`, `fitInset`, `labelHidden`;
+- `PlayToggle`: `wrapLabel`;
+- `VoiceBrowser`: `fields` (`VoiceField`);
+- `FacetMenu`: `summary`, `note`;
+- `VoiceProfile`: `label`.
 
-- **Q1:** the profile is a keyboard stop only while it overflows. Its contract
-  is in K7.
-- **Q2:** floors are fixed to the whole supplied catalog, built in K1, and
-  VoiceBrowser passes its full `voices`.
-- **The designer's Q3** (long facet menus with type-to-filter and accent
-  groups): this is planned as **K8, a separate optional part, with scope pending
-  product and UI Lead**. It is not folded into K5 or K6, and it is not in the
-  release unless both admit it.
+JSDoc marks each one "provisional" until a release has been adopted. No default
+path changes, except the ones §4 names.
+
+## Red-team findings → fixes (revision 4)
+
+| Finding | Fix in revision 4 | Where |
+|---|---|---|
+| **C1** The font cache is never cleared on font load | `loadingdone` and `fonts.ready` clear the cache **unconditionally**, then recompute once per event batch | §3.2 |
+| **C2** PlayToggle's label ellipsizes voice names, and the native check cannot see it | PlayToggle gets an opt-in `wrapLabel`, and CastTable passes it, so PlayToggle is in K4's scope. The native check walks every descendant and every text node, so a self-clipping label fails | K4, §3.3, §7 |
+| **C3** The body-pinned Narrator vanishes with zero rows, while loading and on error | The pinned block renders before the status branch in every state. A red test covers the empty, loading and failed states | K3 |
+| M1 Header sideways sync turned off for `'body'` | The header always syncs. Only the pinned-row sync depends on the placement | K3 |
+| M2 Zero-measure gates are fake green below the cache | The gates count `textTracks` invocations through a `vi.mock` wrapper above the cache, not canvas calls | §3.4, K1, K6 |
+| M3 Tabular figures measured as proportional | End-aligned columns are measured with each digit replaced by `0`, and the native check uses `1111` and `8888` counts | §3.1, K4 |
+| M4 The splitter is not a subset of the browser's break points | Split after a hyphen only when a letter follows, and only on breaking spaces (NBSP, U+202F and U+2007 excluded). Unit cases for `30-40`, NBSP and `Easy-going` | §3.1 |
+| M5 There is no native harness, and CANNOT RUN blocks nothing | The harness is named (Python Playwright 1.54, cached chromium-1255). **CANNOT RUN blocks K1, K3, K4, K6 and K7.** The script and its output are kept as PR evidence with hashes, and the reviewer re-runs it | §7 |
+| M6 The performance protocol cannot run and is mis-scaled | Use Alpine's real font stack (system-ui, since Alpine loads no Inter) and 576 rows (144 approved voices × 4 headroom). 10 runs, median and max, measured before any optimizing | §3.6 |
+| M7 jsdom geometry checks cannot run as written | Each check names its seam: a pure function (`fitColumns`, `voiceColumns`, `leadWindow`) or the native run | K3, K4, K6 |
+| M8 The FacetMenu note inside `role="menu"` is unreachable for assistive technology | The note renders outside `MenuContent` and is referenced by `aria-describedby` on the menu | K6 |
+| M9 VoiceProfile's click-focus and scrollbar claims are untrue | A click may focus the overflowing region; text selection is kept, and the ring shows only on `:focus-visible`. A visible scrollbar is **not** guaranteed (macOS overlay scrollbars), and that limit goes back to the designer. Both are tested truthfully | K7 |
+| Minor 1 Label in name | Accepted. The accessible name is "Tone: 3 chosen: Bright, Firm, Warm" | K5 |
+| Minor 2 The sort arrow is not counted in content width | Accepted. Sortable `fit: 'content'` columns add the arrow's width | §3.1 |
+| Minor 3 `document.fonts` is absent in jsdom and SSR | Accepted. The listener effect is guarded | §3.2 |
+| Minor 4 The witness disagrees with the trigger | Accepted. At most one recompute per event batch, coalesced in a frame | §3.2 |
+| Minor 5 A font load resets row heights after the current row was followed | Accepted. A font-driven track change re-runs KP2's `followCurrent` for a set `current` | §3.4 |
+| Minor 6 The kit owns VoiceProfile's label copy | Accepted. A `label` prop carries the host's string | K7 |
+| Minor 7 K5 widens search beyond #185 | Accepted. Only ids and URLs are excluded (`id`, `providerId`, `sampleURL`). `provider` and `qualityTier` stay searchable, and the test title is reworded | K5 |
+| Minor 8 Hiding a one-value Tone column contradicts K's "always stay" | Accepted. **Tone is always drawn** (K's words win), and the 2-or-more rule applies to the other traits. Noted for product | K6 |
+| Minor 9 The widened facet type may break Alpine's TypeScript | Accepted. K6 adds an Alpine `svelte-check` against the packed kit, in the builder's own Alpine lease | K6 |
+| Minor 10 Width taken with a classic scrollbar | Accepted. In no-truncation mode `fitColumns` uses the body scroller's `clientWidth` | K1 |
+| Minor 11 Padding in jsdom | Accepted. Unparseable padding counts as 0, and the red expects that | K1 |
+| Minor 12 Fragile provenance of the designer's answers | Accepted. Cited as uncommitted and relayed. The lead commits them to khaos-home's evidence folder | §0 |
+| Scope: K8 | UI Lead (relayed): "do NOT admit K8 to this release; retain as separate follow-up". Cut to a pointer | §4 |
 
 ## 0. Authority, inputs and baseline
 
 | Input | Revision | Role |
 |---|---|---|
-| `docs/research/evidence/2026-12-13-voice-phases/cast-legibility-design.md` | khaos-home `fc06ddb` | Designer's definition (D1–D6, §4 widths, §5 semantics, §7 risks) |
+| `docs/research/evidence/2026-12-13-voice-phases/cast-legibility-design.md` | khaos-home `fc06ddb` | The designer's definition (D1–D6, §4 widths, §5 semantics, §7 risks) |
 | `docs/research/evidence/2026-12-13-voice-phases/product-cast-decisions.md` | khaos-home `fc06ddb` | Product. **It wins any conflict with the design** |
-| `docs/research/evidence/2026-12-13-voice-phases/rulings.md` | khaos-home `fc06ddb` | K's rulings. These override product where they speak |
-| Kit source | `lib-0.219.0` = `origin/main` = `796d32c3d754e48bbfa39bce5a39c8dda2be0384` (measured 2026-12-13 with `git rev-parse`) | Baseline for every citation below |
-| KP2 (#186) current row | `origin/feat/perform-kp2-current` head `c47c852` | Overlap only. It is **not on main**, and `gh pr list --state open` returned no open PR on 2026-12-13 |
-| Template | kit `bdac3d5` (`docs/plans/2026-12-13-perform-release1-kit.md`, on branch `docs/perform-release1-kit-keyboard`, not main) | Shape of this plan |
+| `docs/research/evidence/2026-12-13-voice-phases/rulings.md` | khaos-home `fc06ddb` | K's rulings, as recorded by a lead (relayed). They override product where they speak |
+| The designer's answers to the kit plan | `/private/tmp/claude-501/s/882258686977/scratchpad/designer-kit-115/answers.md`, **uncommitted** and relayed | Q1 (profile keyboard) and Q2 (stable floors). The lead commits it to khaos-home evidence so the citation stays resolvable |
+| The red-team's findings on revision 3 | `/private/tmp/claude-501/s/882258686977/scratchpad/redteam-kit-115/findings.md`, uncommitted | Revision 4 inputs |
+| Kit source | `lib-0.219.0` = `origin/main` = `796d32c3d754e48bbfa39bce5a39c8dda2be0384` | Baseline for every citation |
+| KP2 (#186), current row | `origin/feat/perform-kp2-current` `c47c852`, not on main | Overlap |
 
 **Rulings carried (quoted, not proposals):**
 
-- K, #81, kept by product: "Narrator: a pinned row with the subtitle 'Action
-  and description'". The subtitle stays. Product §1.3 closed the designer's
-  "Reads the action lines".
-- K, #81, in the sketch: the Narrator row comes after the column header (design §0).
+- K, #81, kept by product: "Narrator: a pinned row with the subtitle 'Action and description'".
+- K, #81, sketch: the Narrator comes after the column header.
 - K, #94 §2: names are never truncated.
-- K, #81: "Play, ✓, Name and Tone always stay." These never drop for width.
-- Product §2: the drop order, first to last, is **Pitch → Language → Accent → Age → Gender → Used in
-  this story**. Columns are drawn left to right as Play, ✓, Name, Tone, Gender, Age,
-  Accent, Language, Pitch, Used in this story. A trait column is drawn only with 2 or more
-  distinct values. Region, Persona and Context are not columns.
-- K, 2026-12-13 (`rulings.md`): ethnicity is "Also filter and search". It is a facet and a search
-  term as well as a profile line with its source. Labels are "Free text", so the facet lists the
-  distinct labels in use. **This overrides product's profile-only rule (product §1.7, C6).**
-  Ethnicity is still not a table column, because K's ruling adds filter and search, not a column.
-- **Relayed, not consent:** `rulings.md` records K's "Build and release" for the #115 kit work.
-  That record was written by a lead, so this plan treats it as a relay. **UI Lead confirms release
-  consent with K directly** before any tag. This plan claims no release authority.
-- Product §4: the profile copy is exact. The profile's accessible name is "{name} details". The
-  tone-only line, the footer and the source suffixes are the host's strings.
+- K, #81: "Play, ✓, Name and Tone always stay."
+- Product §2: the drop order is **Pitch → Language → Accent → Age → Gender → Used in this story**.
+  The column order is Play, ✓, Name, Tone, Gender, Age, Accent, Language, Pitch, Used. Region,
+  Persona and Context are not columns.
+- K, `rulings.md` lines 14–15: ethnicity is "Also filter and search", with "Free text" labels, so
+  the facet lists the distinct labels in use. It is a profile line, a facet and a search term,
+  and **not a column**.
+- **Relayed, not consent:** `rulings.md` records "Build and release". UI Lead confirms release
+  consent with K directly before any tag.
+- UI Lead (relayed): K8 is not admitted to this release.
 
-**Evidence limits:** nothing here was rendered or run. Every width is the
-designer's estimate. Alpine's font loading is **unverified**: the kit's
-`--font-sans` is `"Inter",system-ui,…` (`tokens/tokens.css:145`), and the kit
-ships no `@font-face` (a `git grep` for `font-face|woff` in `tokens` and the
-catalog returned nothing), so the host loads any web font.
+**Evidence limits:**
 
-## 1. Source facts that shape the change (at `796d32c`)
+- Nothing has been rendered or run.
+- Alpine renders `system-ui`. The red-team probed khaos-alpine `origin/main` and found no
+  `@font-face`, no fontsource and no Inter. There is also no Inter on this machine.
+- The kit's `--font-sans` begins with "Inter" (`tokens/tokens.css:145`), but nothing loads it.
+
+## 1. Source facts (at `796d32c` unless KP2 is named)
 
 | Source | Fact | Consequence |
 |---|---|---|
-| `DataTable.svelte` style `.table__header, .table__cell` | `white-space: nowrap; overflow: hidden; text-overflow: ellipsis`. `.table__subtitle` also ellipsizes. `.table--wrap .table__cell` uses `overflow-wrap: anywhere`, which breaks inside words | The no-truncation mode needs its own CSS class. Reusing `wrap` would break words, against design D2.2 |
-| `DataTable.svelte` `variableRows`, `measure`, `itemOffsets`/`offsetWindow` | Measured-row virtualization already exists for `wrap` and subtitles. Heights reset when `tracks` or `width` change | The no-truncation mode joins `variableRows`, so no new virtualization path is needed |
-| `lib/table.js` `trackFloor`, `fitColumns` | The floor is read from the first px of `minmax(Npx, …)`. Columns drop by `priority`, highest first, until the floors fit | Measured floors are emitted as `minmax(<floor>px, …)` tracks. `fitColumns` and `trackFloor` stay unchanged |
-| `DataTable.svelte` pinned block | Pinned rows render **above** the header in their own rowgroup with a hairline. `aria-rowindex` is k+1 and the header is `pinned.length + 1`. The keyboard walks into them with `pinnedTarget` | The new placement keeps the pinned rows outside `items`, so sort, filter, count, type-ahead and KP1's row model are untouched, and only changes where they render |
-| `CastTable.svelte` | Role `minmax(100px, 1fr)`, Lines/Scenes `48px`, Voice `minmax(120px, 1fr)`. The Narrator subtitle is hard-coded | Adopt the new modes. No subtitle prop is needed (product kept K's words) |
-| `VoiceBrowser.svelte` | `fields` is a closed five-key list. Trait tracks are a fixed `80px`. A column shows with **1** value (`field.values.length`) and Tone always shows. Search matches `Object.values(voice)`, which includes `sampleURL` and `id` (#185). The Play and Current headers print text | Host-declared fields, the 2+ rule, measured tracks, hidden glyph labels and a scoped search |
-| `FacetMenu.svelte:14,34` | `shown = values.join(', ')`, and the aria-label repeats it | "N chosen" from 3 values. The accessible name keeps the full list |
-| `lib/types.js` `Voice` | Fixed optional fields. `gender` is a lowercase enum | Fields read values through host accessors. The `Voice` type is not widened |
-| KP2 `c47c852` diff to `DataTable.svelte` | It adds `current`, `focusedKey` retention, a `mounted` index list, absolute rows with `style:top`, `pinnedTabStop` and `gridTabStop` derivations, `followCurrent` over variable rows, and `tabindex="-1"` on the body | The DataTable parts below **must be based on main after KP2 merges**. They edit the same header, pinned, window and tab-stop code |
+| `DataTable.svelte` cell, header and subtitle CSS | `nowrap`, `overflow: hidden`, `text-overflow: ellipsis`. `wrap` uses `overflow-wrap: anywhere` | The no-truncation mode needs its own class |
+| `DataTable.svelte` `variableRows` and `measure` | Measured-row virtualization exists | The no-truncation mode joins `variableRows` |
+| `lib/table.js` `trackFloor`, `fitColumns` | The floor is the first px of `minmax`, and drops go by `priority` | Emit `minmax(<floor>px, …)` tracks. Both functions are unchanged |
+| `DataTable.svelte` pinned block | Renders above the header in every state, with a hairline | The body placement must keep "every state" (C3) |
+| KP2 `DataTable.svelte` | The body holds the status branch (loading, failed or empty) or the spacer. The header sits outside the scroller, with sideways sync on scroll | Pinned rows go before that branch. Header sync stays unconditional (M1) |
+| `PlayToggle.svelte` `.play-toggle__label` | `overflow: hidden; text-overflow: ellipsis; white-space: nowrap`, scoped style | CastTable's voice name is cut inside the button (C2). The fix belongs in PlayToggle |
+| `CastTable.svelte` | Role `minmax(100px, 1fr)`, Lines and Scenes `48px` end-aligned, Voice cell is PlayToggle with the name as its child, Narrator subtitle hard-coded | Adopt the modes and pass `wrapLabel` |
+| `VoiceBrowser.svelte` | Closed five-key fields, fixed `80px` tracks, columns with 1 value, Tone always shown, search over `Object.values(voice)` (#185), text headers on glyph columns | K5 and K6 |
+| `FacetMenu.svelte:14,34,37` | Joins every value; `MenuContent` is `role="menu"` | Opt-in summary. The note goes outside the menu (M8) |
+| `apps/catalog/src/vitest-setup.js` | `ResizeObserver` is a no-op, so `bind:clientWidth` and `bind:offsetHeight` stay 0 in jsdom | Geometry needs pure seams or the native run (M7) |
+| `CharacterTable.svelte:122` | Also passes `pinned` | The `'above'` default must stay |
 
 ## 2. Overlap with in-flight kit work
 
-| Item | State, 2026-12-13 | Overlap | Resolution |
-|---|---|---|---|
-| **KP2 #186**, current row (`c47c852`) | Branch only. No open PR. Kit release 1 | It rewrites the window rendering (absolute rows), pinned tab stops and focus retention. Part K3 moves pinned rows into the body scroller and adds an offset to every `topOf` and scroll call that KP2 introduces (`scrollIntoView`, `followCurrent`). K1 adds variable rows that KP2's `followCurrent` must settle over | **K1 and K3 start from main after KP2 merges.** K2, K5 and K7 do not touch the window code, so they have no code dependency on KP2. Like every part, they still wait for plan review and an explicit scheduling decision, and Perform goes first. K3 re-runs KP2's current-follow and retention tests with pinned rows in the body |
-| **KP1 #192**, multi-select | Open. Kit release 3 | It adds a coarse-pointer checkbox column with a **visible** tri-state header control, and ranges "over the row model" | K2's hidden label applies only to a column that opts in, so KP1's header checkbox is unaffected. K3 keeps pinned rows out of `items`, so KP1's ranges and ⌘A are unchanged. KP1 still has to decide whether pinned rows join a selection; this plan does not decide that. KP1's checkbox column declares no `fit`, so it keeps its declared width |
-| **#184**, provenance slot and host glyph names | Open | Same files (`VoiceBrowser`, `CastTable`). It covers **row** play-button names, not header labels | Not in this plan. K2's hidden header label is a column header's name and does not touch PlayToggle names. Serialize PRs on shared files |
-| **#185**, search matches `sampleURL` | Open | It is part K5 | K5's PR closes #185 |
-| #72 and #73 (DataTable scroll and focus of the host selection) | Open, older | None that this plan changes | Untouched |
+| Item | Overlap | Resolution |
+|---|---|---|
+| **KP2 #186** (`c47c852`, branch only) | Rewrites the window, pinned tab stops, focus retention and `followCurrent` | **K1, K3 and K4 are based on main after KP2 merges.** K3 adds `lead` to KP2's scroll paths and re-runs its tests with `'body'` |
+| **KP1 #192** (multi-select, release 3) | A coarse checkbox column with a visible header, and ranges over the row model | `labelHidden` is opt-in, and the checkbox column declares no `fit`. Pinned rows stay out of `items`. Whether pinned rows can be selected is KP1's decision |
+| **KP5 #189** (TakeStack uses PlayToggle) | K4 edits `PlayToggle.svelte` | `wrapLabel` is opt-in, and the default is unchanged. Serialize the PRs on that file |
+| **#184** (provenance and glyph names) | Same files | Not in this plan. Serialize |
+| **#185** | Search scope | Closed by K5 |
 
-## 3. Cross-cutting specification (before any build)
+## 3. Cross-cutting specification
 
-UI Lead required these settled first. They apply to K1 and to every adopter.
+### 3.1 Measurement and floors
 
-### 3.1 Text measurement and the word floor
+**What is measured.** For each `fit` column in a `truncate={false}` table:
 
-- **What is measured:** for each column that declares `fit` in a table with
-  `truncate={false}`, the kit measures the column's text value
-  (`col.value(row)`) and its subtitle (`col.subtitle(row)`) over **every row
-  supplied for measurement**: `measureRows` when it is given, otherwise `rows`
-  plus `pinned`. That is not the window, not `shown`, and not
-  only the rendered rows. The header label is measured too, unless the column
-  hides it (K2).
-- **Word floor:** the widest *token* after splitting at whitespace and **after**
-  each hyphen ("Easy-going" → "Easy-", "going"). This set of break points is a
-  subset of the browser's line-break opportunities, so the measured floor is
-  never narrower than what the browser needs. Any extra break the browser
-  allows (after "/", say) only makes the real need smaller.
-- **Content width** (for `fit: 'content'` columns): the widest whole value on one
-  line, including the header label.
-- **Track:** `fit: 'content'` → `minmax(<floor>px, <content>px)`.
-  `fit: 'fill'` → `minmax(<max(floor, declared px minimum)>px, 1fr)`. Every
-  width adds the cell's inline padding (read from computed style: twice
-  `--spacing-xs`) and the column's `fitInset` (px of non-text content such as a
-  glyph). It is then rounded up with `Math.ceil`, plus 1px against differences
-  between canvas and layout metrics. A column without `fit` keeps its declared
-  `width`.
-- **How:** a pure helper in `lib/table.js`,
-  `textTracks(columns, rows, measure) → Map<key, {floor, content}>`, takes an
-  injected `measure(text, font) → px`. The component supplies the measurer: one
-  canvas 2D context whose `font` is the **computed** `font` shorthand of the
-  grid (cells), of a header cell (headers) and of a subtitle (caption). Results
-  are cached in a `Map` keyed by font and text, and the cache is cleared when a
-  font string changes.
-- **No canvas** (SSR, or jsdom without a stub): the helper returns nothing, the
-  declared widths stand, and the no-ellipsis CSS still applies. This must not
-  throw (the RULES "module that throws at evaluation" class).
-- **Assumption, documented in the JSDoc:** letter-spacing is 0 (`--data-md-track`
-  and `--caption-track` are both `0`, `tokens.css:155-156`). A non-zero track is
-  added per character only if a token changes. That is not built now.
+- its text value and subtitle, over `measureRows` when given, otherwise `rows`
+  plus `pinned`;
+- its header label, unless the label is hidden.
 
-### 3.2 Native font-load re-measure
+**Tokens.**
 
-- Re-measure once after `document.fonts.ready` resolves and on every
-  `document.fonts` `loadingdone` event. Listeners are added in an `$effect` and
-  removed on destroy. On re-measure the computed font strings are read again;
-  if one has changed, the cache is cleared and tracks are recomputed.
-- Re-measure does **not** run on scroll, sort, selection, focus or current
-  change. Changing tracks resets the measured row heights (the existing effect
-  on `tracks`), so rows re-measure through the existing ResizeObserver path.
-- **Native witness (builder):** in the native Chromium harness, register a
-  `FontFace` that is wider than the fallback for the grid's family, and delay its
-  load. Before the load, assert that the floors match the fallback. After
-  `loadingdone`:
-  - assert exactly one recompute;
-  - assert that every rendered cell, header and subtitle has `scrollWidth <=
-    clientWidth` and a computed `text-overflow` other than `ellipsis`;
-  - assert that no column jumped while scrolling afterwards.
-- Alpine's own font loading stays **unverified** until Alpine's adoption e2e.
+- Split only on breaking whitespace: space, tab, the line breaks and U+2000–U+200A
+  except U+2007. U+00A0, U+202F and U+2007 never split.
+- Split after a hyphen (`-` or U+2010) only when a letter (`\p{L}`) follows.
+  So "Easy-going" gives "Easy-" and "going", while "30-40" stays one token.
+- These rules give a subset of the browser's break opportunities, so the floor is
+  never narrower than the browser needs. The native check confirms it.
 
-### 3.3 Wrap rules (`truncate={false}`)
+**Widths.**
+
+- **Floor:** the widest token.
+- **Content** (for `fit: 'content'`): the widest whole value on one line.
+  Sortable columns add the width of " ▾", because a sorted header shows the
+  arrow (Minor 2).
+- **Tabular figures:** end-aligned columns render `tabular-nums`, which canvas
+  cannot set. So their text is measured with every digit replaced by `0`. The
+  native check verifies this with counts of `1111` and `8888` (M3).
+
+**Tracks.**
+
+- `fit: 'content'` gives `minmax(F, C)`.
+- `fit: 'fill'` gives `minmax(max(F, declared px minimum), 1fr)`.
+- Each width adds the cell's inline padding, read from computed style
+  (unparseable counts as 0) and `fitInset`, then `Math.ceil` + 1px.
+- Columns without `fit` keep their declared `width`.
+
+**Helper.** `textTracks(columns, rows, measure)` in `lib/table.js`, where
+`measure` is injected. The component's `measure` is a canvas 2D context whose
+`font` is the computed `font` of the grid (cells), the header and the subtitle.
+A `Map` cache, keyed by font and text, sits inside the component's measurer.
+
+**No canvas.** With no canvas (SSR, or jsdom without a stub) there are no
+tracks: declared widths stand, and nothing throws.
+
+**Letter-spacing** is assumed 0 (`--data-md-track`, `--caption-track`) and
+documented in the JSDoc.
+
+### 3.2 Font-load re-measure (C1)
+
+- If `document.fonts` exists, the kit listens for `loadingdone` and for
+  `fonts.ready`. The check is guarded, so jsdom and SSR do not throw (Minor 3).
+- Each event **clears the cache unconditionally**, then schedules one recompute
+  in the next frame. Several events in one frame coalesce into a single
+  recompute (Minor 4).
+- **No re-measure on:** scroll, sort, selection, focus, current, `rows` changes
+  while `measureRows` is unchanged, or a filter.
+- **jsdom red:** with the canvas stub, the stub's widths change and a
+  `loadingdone` is dispatched on a stubbed `document.fonts`. The tracks must
+  change. The baseline (or the "clear only if the font string changes" design)
+  leaves the tracks stale, so the red fails as it should.
+- **Native witness (§7):**
+  - Load a delayed `FontFace` that is wider than system-ui for the grid's family
+    (a local font file present on the machine, path and SHA-256 recorded).
+  - After the load, every text fits (§3.3's check).
+  - The recompute count increases by exactly 1 per coalesced batch.
+
+### 3.3 Wrap rules and the no-clip check
+
+**CSS in no-truncation mode.**
 
 - Cells, headers and subtitles: `white-space: normal; overflow: visible;
-  text-overflow: clip; overflow-wrap: normal; word-break: normal`. Text breaks at
-  spaces and hyphens only, never inside a word. `wrap`'s `overflow-wrap:
-  anywhere` is not used. Headers wrap too, never ellipsize, and align to the top.
-- Rows are top-aligned (`align-items: start`, as in `wrap`). The minimum row
-  height is the effective one: 24px fine, at least 32px coarse (C1). A row grows
-  to fit its tallest cell.
-- Full-cell glyph buttons keep the existing `.table__cell:has(button)` stretch,
-  so they fill the grown row's height.
-- Order when the pane is too narrow (design D2): fit, then wrap, then drop
-  optional columns by `priority` (unchanged `fitColumns`, using the measured
-  floors), then scroll sideways under `--table-floor` (unchanged). Nothing
-  shrinks below its floor.
-- `wrap` and the default path are unchanged. Passing both `wrap` and
-  `truncate={false}`: the no-truncation rules win. This is documented and tested.
+  text-overflow: clip; overflow-wrap: normal; word-break: normal`.
+- Rows are top-aligned. The minimum row height is 24px on a fine pointer and
+  at least 32px on a coarse one (C1). Rows grow to fit their content.
+- Full-cell glyph buttons stretch to the row's height.
+- `wrap` and the default path are unchanged. With both `wrap` and
+  `truncate={false}`, the no-truncation rules win.
 
-### 3.4 Interaction with virtualization
+**PlayToggle.** It gets an opt-in `wrapLabel` (K4). The label then uses the same
+word-boundary rules, and the button grows in height with the cell.
 
-- `truncate={false}` sets `variableRows`. Unseen rows use the effective-height
-  estimate. Rendered rows are measured by the existing `measure` action and
-  batched to one update per frame.
-- Floors are global over the supplied rows, so tracks never change while
-  scrolling. **This is a functional gate, not a budget:** a test asserts that
-  the measure call count and the `tracks` string are unchanged across a virtual
-  scroll through the whole list, in jsdom with a counting measurer stub and
-  natively. A failure blocks the PR.
-- KP2's `followCurrent` already loops until `offsets` settle. K1 adds no second
-  scroll path.
-- **Floors are stable while filtering (designer Q2).** A new provisional,
-  opt-in `DataTable` prop, `measureRows?: readonly any[]`, holds the rows whose
-  text sets the floors. It defaults to `rows` plus `pinned`. `VoiceBrowser`
-  passes its full, unfiltered `voices`, so typing a search or choosing a facet
-  never changes a column's width, drops a column or brings one back. Floors
-  change only when `measureRows` changes (a reload, a new voice) or a font
-  loads. `CastTable` needs nothing, because it never filters. **Functional
-  gate:** a search keystroke and a facet change each make 0 measure calls and
-  leave the tracks string unchanged.
+**No-clip check (native, C2).** For every rendered cell, its descendants and
+every text node:
 
-### 3.5 Row height, keyboard and accessibility
+- no element with `overflow` hidden or clip has `scrollWidth > clientWidth` or
+  `scrollHeight > clientHeight`;
+- no element computes `text-overflow: ellipsis`;
+- every text node's `Range.getClientRects()` lie within its cell's border box,
+  give or take 0.5px.
 
-- Keyboard: no new keys. PageUp and PageDown keep using the effective height for
-  their page estimate, as in `wrap`. Home, ↑ and ↓ into pinned rows are
-  unchanged by K3, which changes only where pinned rows render.
-- Hidden glyph labels (K2) stay `role="columnheader"` and take their accessible
-  name from visually hidden text, using the kit's existing `.visually-hidden`
-  recipe (`EngineDetails.svelte:170-175`, `clip-path: inset(50%)`).
-- The no-truncation mode removes the need for tooltips or titles, and none are
-  added.
-- Pinned rows in the body (K3): they keep `role="row"`, selection, focus ring,
-  busy mark, KP2's `aria-current` and their tab-stop rules. Their
-  `aria-rowindex` becomes k+2 (the header is 1). Body rows become
-  `pinned.length + i + 2`, the same as today. `aria-rowcount` is unchanged.
-- Touch: the 32px minimum, whole-cell glyph hits, and double-tap never casts.
-  All of this is existing behaviour, kept by regression tests.
+**Mutation control.** The check runs once against the unchanged PlayToggle
+label CSS and must fail. That proves it detects a label that clips itself.
 
-### 3.6 Performance budget (provisional) and how it is measured
+**Order when the pane is too narrow:** fit, wrap, drop columns by `priority`,
+then scroll sideways under `--table-floor`.
 
-The numbers are **provisional**. They become binding only after the
-measurement protocol below has produced a baseline that UI Lead accepts.
+### 3.4 Virtualization and recompute gates
 
-| Case | Provisional budget (median) |
+- `truncate={false}` sets `variableRows`. Rows are measured through the existing
+  ResizeObserver path.
+- **Width used to fit columns:** in no-truncation mode, `fitColumns` uses the
+  body scroller's `clientWidth`, which excludes a classic scrollbar (Minor 10).
+  The legacy mode keeps the grid's width.
+- **`measureRows`:** `VoiceBrowser` passes its full `voices`, so filtering never
+  moves a floor (designer Q2).
+- **Functional gates (M2).** The jsdom tests wrap `textTracks` with
+  `vi.mock('…/lib/table.js', importOriginal)` in a `vi.fn`. This counts
+  recomputes above the cache. The invocation count must be unchanged across:
+  - a full virtual scroll;
+  - selection, focus and current changes;
+  - a `rows` change while `measureRows` is unchanged;
+  - a VoiceBrowser query and a facet change.
+
+  Each gate also asserts that the tracks string is unchanged.
+- **Causal control:** a deliberately broken build that recomputes on `rows`
+  changes must fail the gate.
+- **A font load moves the current row (Minor 5).** A font-driven track change
+  resets the row heights. If `current` is set and the table is following it,
+  the kit calls KP2's `followCurrent` again.
+
+### 3.5 Keyboard and accessibility
+
+- No new grid keys.
+- A hidden label stays `role="columnheader"`, with visually hidden text (the
+  recipe at `EngineDetails.svelte:170-175`).
+- Pinned rows in the body keep their row semantics, selection, focus, busy
+  state, KP2's `aria-current` and tab stop. The header is `aria-rowindex` 1,
+  pinned rows are k+2, and body rows are `pinned.length + i + 2`.
+- Touch: the 32px minimum and full-cell glyph targets stay. Double-tap never
+  casts.
+
+### 3.6 Performance (provisional, right-sized)
+
+**Scale.** K approved 144 voices. With 4× headroom the dataset is **576 rows**
+× 8 `fit` columns. The CastTable equivalent is 150 roles × 4 = 600 rows × 4
+columns.
+
+| Case (median of 10 runs) | Provisional budget |
 |---|---|
-| First floor computation, 2,200 rows × 8 `fit` columns, cold cache | ≤ 50 ms |
-| Re-measure after `loadingdone` (cache cleared), same size | ≤ 50 ms |
-The former 8 ms search-keystroke budget is withdrawn. With `measureRows`, a
-keystroke makes no measurement at all, which is now a functional gate.
+| First `textTracks` pass, 576 × 8, cold cache | ≤ 16 ms |
+| Recompute after a font load (cache cleared), same size | ≤ 16 ms |
 
-**Functional gates, not budgets** (they block the PR whatever the timings say):
+**Protocol.**
 
-- a virtual scroll through the whole list makes zero measure calls and zero
-  track changes (§3.4);
-- a search keystroke or a facet change in `VoiceBrowser` makes zero measure
-  calls and zero track changes (§3.4);
-- the DOM holds the window, the overscan and KP2's one retained row, unchanged
-  from today.
+- **Machine:** named by its model, CPU, RAM, macOS version and the
+  chromium-1255 build.
+- **Fonts:** Alpine's real stack, which on this machine renders system-ui, with
+  no added font. The font-load timing uses the same local `FontFace` as §3.2's
+  witness.
+- **Dataset:** a deterministic script, labelled diagnostic (D62/D74). It holds
+  the 30 captured voices from `voices.json`, index-suffixed to 576 rows, plus
+  fixed long values (40-character names, hyphenated tones). Its hash is
+  recorded.
+- **Runs:** 2 warm-ups, then 10 runs. Report the median, the max and the raw
+  values.
+- **Measure before optimizing.** Optimize only on a measured miss, then
+  re-measure. A change to a number needs UI Lead's agreement.
 
-**Measurement protocol:**
-
-- **Machine:** the builder names the machine (model, CPU, RAM, macOS version)
-  and the Chromium version, and records them with the results.
-- **Real fonts:** the grid uses a real loaded web font, Inter, loaded through a
-  `FontFace` from a font file already on the machine. The run records the file's
-  path and SHA-256, and makes no download. A fallback-only run does not count.
-  If no Inter file is present, the builder reports this as CANNOT RUN for the
-  budget and does not substitute another font.
-- **Scripted dataset:** a committed, deterministic generator script in the test
-  tree builds the 2,200-row diagnostic set. It is labelled diagnostic per
-  D62/D74: the 30 captured voices from `voices.json` repeated with index
-  suffixes, plus a fixed list of long values (40-character names, hyphenated
-  tones). The script and its output hash go in the evidence.
-- **Repeated runs:** 5 warm-up runs are discarded, then 30 measured runs per
-  case, each in a fresh page load for the cold cases. Report the minimum, the
-  median, p90 and the maximum, plus the raw values file.
-- **Measure before optimizing:** the first implementation is the
-  straightforward one. It is measured under this protocol before any
-  optimization, such as measuring only distinct strings. An optimization is
-  added only when a measured median misses its budget, and it is then
-  re-measured. A changed number needs UI Lead's agreement, recorded in the PR.
+**Functional gates** (§3.4) block a PR, whatever the timings.
 
 ## 4. The parts
 
-Each part is one PR, reversible by reverting that PR alone, with its own red
-witness and evidence. The workflow follows the template (`bdac3d5`, "Dependencies
-and PR order"):
+Each part is one PR, revertible alone, and follows the same sequence:
 
-1. Write the red witness and run it on the unchanged base.
-2. Seal the tests-only patch outside the worktree.
-3. Implement.
-4. Get green plus causal controls.
-5. Integrate the generated declarations, fixtures, `package.json`,
-   `package-lock.json` and `CHANGELOG.md` bump.
-6. Run all configured gates.
+1. Run the red witness on the unchanged base and seal it externally.
+2. Implement.
+3. Get green, plus causal controls.
+4. Integrate the generated declarations, fixtures, version and CHANGELOG.
+5. Run every gate.
+6. Run the native evidence where the part calls for it (§7).
 7. Get an independent reviewer PASS on the exact head.
-8. Open the PR. It merges on green `gates / gates`.
+8. Open the PR, then merge on a green `gates / gates`.
 
-Every builder and reviewer brief reports coverage of the changed lines, with
-uncovered new lines named.
+Builder and reviewer briefs report coverage of the changed lines.
 
 ### K1: `DataTable` no-truncation mode
 
-**First red:** in `apps/catalog/src/components/DataTable.test.js`, add
-`no-truncation mode floors a fit column at its widest word across all rows, not the window`.
-Stub `HTMLCanvasElement.prototype.getContext` with a deterministic measurer
-(width = characters × 7). Use 1,000 rows, `overscan: 0` and a 240px viewport.
-The longest word sits in row 900, outside the window. Assert:
+**Red 1:** `no-truncation mode floors a fit column at its widest word across
+all rows, not the window`.
 
-- the column's track in `--table-cols` starts `minmax(<7×len + padding + 1>px`;
-- the grid has the no-truncation class and not `table--wrap`.
+- Setup: a canvas stub (width = characters × 7), 1,000 rows, `overscan: 0`, a
+  240px viewport, and the longest word in row 900.
+- Assert: the track starts with `minmax(<7×len + 0 + 1>px`. The padding is 0
+  because jsdom resolves no `--spacing-xs` (Minor 11).
+- Assert: the grid has the no-truncation class and not `table--wrap`.
 
-The baseline has no `truncate` prop or `fit` column, so the test fails on the
-track assertion.
+**Red 2:** the §3.2 jsdom font-load red.
 
-**Second red:** in the source-read test (`cast-density.test.js` pattern,
-`readFileSync` of the component with comments stripped), add `no-truncation CSS
-never ellipsizes and never breaks inside words`. Assert that the no-truncation
-selectors set `text-overflow: clip` and `overflow-wrap: normal` for cells,
-headers and subtitles, and that `overflow-wrap: anywhere` appears only under
-`.table--wrap`. jsdom cannot see CSS (RULES, "Testing and delivery" class 1),
-so this source read is required.
+**Red 3** (source read): the no-truncation selectors set `text-overflow: clip`
+and `overflow-wrap: normal`. `overflow-wrap: anywhere` appears only under
+`.table--wrap`.
 
 **Mechanism:**
 
-- New `DataTable` prop `truncate?: boolean`, default `true` (the legacy path).
-- New `Column` fields in `lib/table.js`: `fit?: 'content' | 'fill'` and
-  `fitInset?: number`.
-- New pure helper `textTracks` (§3.1).
-- Font-load listeners (§3.2).
-- New prop `measureRows?: readonly any[]` (§3.4), default `rows` plus `pinned`.
-  A test asserts that changing `rows` with `measureRows` unchanged makes 0
-  measure calls and leaves the tracks string unchanged.
-- `variableRows` includes `!truncate`.
-- The class `table--whole` (the name is the builder's choice) carries §3.3's CSS.
-- The default path and `wrap` stay byte-identical in output.
+- Props `truncate` (default `true`) and `measureRows`.
+- `Column` gains `fit` and `fitInset`.
+- `textTracks` follows §3.1.
+- Font listeners follow §3.2.
+- `fitColumns` takes the scroller's width in this mode.
+- `variableRows` includes no-truncation mode.
 
 **Checks:**
 
-- **Helper unit tests:**
-  - hyphen split;
+- Helper units:
+  - hyphen-and-letter splitting, with `30-40`, NBSP and U+202F;
   - whitespace runs;
   - empty, null and numeric values;
-  - header included, and excluded for hidden labels;
-  - subtitle measured with the caption font;
+  - digits measured as `0` in end-aligned columns;
+  - the sort-arrow width added to sortable content columns;
+  - header included, and excluded when hidden;
+  - caption font used for subtitles;
   - `fitInset` added;
-  - the declared px minimum honoured for `fill`;
-  - no measurer → no tracks.
-- **Component tests:**
-  - `fitColumns` drops in priority order using the measured floors;
-  - zero measure calls on scroll;
-  - a font-change event re-measures once;
-  - the legacy `truncate` default renders today's class list and tracks for the
-    existing fixtures (snapshot of `--table-cols` before and after);
-  - `wrap` and `truncate={false}` together.
-- **Regression:** re-run the existing pinned, focus, cell-control, busy,
-  loading/failed, density, repeated-id and KP2 tests.
-- **Native (builder):**
-  - §3.2's font witness;
-  - a 260–1440px width sweep over the CastTable and VoiceBrowser fixtures that
-    asserts no cell or header overflows (`scrollWidth <= clientWidth`);
-  - §3.6's budget.
+  - the declared minimum kept for `fill` columns;
+  - no measurer.
+- `fitColumns` over `textTracks` output at stepped widths: a pure test, no DOM
+  geometry.
+- The §3.4 gates, with their causal control.
+- Legacy snapshot: with `truncate` left at its default, `--table-cols` and the
+  class list are unchanged on the existing fixtures.
+- Regression: the pinned, focus, cell-control, busy, density and KP2 suites.
+- Native (§7): the §3.3 no-clip sweep at 260–1440px, the font witness, and the
+  §3.6 timings.
 
-**Files:** `components/svelte/DataTable.svelte`, `components/svelte/lib/table.js`,
-generated `DataTable.svelte.d.ts` and `lib/table.d.ts` (whichever
-`build-types` produces), `apps/catalog/src/components/DataTable.test.js`,
-`apps/catalog/src/components/cast-density.test.js`, a `truncate={false}` example
-in `apps/catalog/src/fixtures.js` (DataTable entry, captured data), and the
-common PR files.
+**Files:**
+
+- `components/svelte/DataTable.svelte` and `components/svelte/lib/table.js`;
+- the generated declarations;
+- `DataTable.test.js` and `cast-density.test.js`;
+- a `fixtures.js` example on captured data;
+- the common files.
+
+**Depends on KP2 merged.**
 
 ### K2: glyph columns with a hidden header label
 
-**First red:** in `DataTable.test.js`, add `a glyph column hides its header text
-but keeps its accessible name`. A column with `labelHidden: true` and the label
-"Play": `getByRole('columnheader', { name: 'Play' })` exists, and the header's
-visible text node is inside a `.visually-hidden` span. The baseline renders a
-plain label, so the span assertion fails.
+**Red:** `a glyph column hides its header text but keeps its accessible name`.
+
+- `getByRole('columnheader', { name: 'Play' })` finds the header.
+- Its text sits in a `.visually-hidden` span.
 
 **Mechanism:**
 
-- New `Column` field `labelHidden?: boolean` (`lib/table.js` typedef).
-- The header renders `<span class="visually-hidden">{col.label}</span>`, with a
-  local `.visually-hidden` style (same recipe as `EngineDetails`).
-- No sort button for a hidden-label column. A glyph column is
-  `sortable: false` in both adopters today; if a host sets both, the button
-  keeps the hidden label as its name.
-- Excluded from the K1 header measurement.
-
-**Checks:** sort-button and plain-header variants, `aria-sort` unchanged, and a
-source-read check that the hidden recipe sits in DataTable's style block. KP1's
-visible header checkbox is unaffected, because that column does not set the flag.
-
-**Files:** `DataTable.svelte`, `lib/table.js`, generated declarations,
-`DataTable.test.js`, and the common files. It edits only the header markup, so
-it has no code dependency on KP2. It is still scheduled after Perform, under §6.
-
-### K3: pinned rows placed under the header
-
-**First red:** in `DataTable.test.js`, add `pinned rows in the body follow the
-header, scroll with the body and keep their keyboard`. With
-`pinnedPlacement: 'body'` and one pinned row, assert:
-
-- in DOM order, the pinned row comes after the header row and inside
-  `[data-body]`;
-- its `aria-rowindex` is 2 and the first body row's is 3;
-- there is no `.table__pinned` hairline element above the header;
-- Home and ↑ from the first body row ask for the pinned id, as today;
-- a sort or filter leaves it first and uncounted.
-
-The baseline renders it above the header, so the DOM-order assertion fails.
-
-**Mechanism:**
-
-- New prop `pinnedPlacement?: 'above' | 'body'`, default `'above'` (the legacy
-  path, unchanged).
-- With `'body'`, the pinned rows render as a non-virtualized block at the top of
-  the scroller, before `.table__spacer`. They are never windowed: hosts pass a
-  few. That limit is documented and tested, with a JSDoc note that pinned rows
-  are not virtualized.
-- The block's measured height (`lead`, via `bind:offsetHeight`) offsets the
-  body:
-  - the window is computed at `scrollTop - lead`;
-  - `scrollIntoView`, `reveal` and KP2's `followCurrent` add `lead` to `topOf(i)`;
-  - `focusPinned` scrolls to 0 before focusing.
-- Pinned rows keep their selection, focus ring, busy mark, KP2's `aria-current`,
-  `pinnedTabStop`, the D1 cell treatment and no hairline.
-- The header's and pinned rows' sideways scroll sync applies only to `'above'`.
+- `Column` gains `labelHidden`.
+- The header renders a visually hidden span, with the style kept local.
+- A hidden-label column with sorting enabled keeps the hidden text as its sort
+  button's name.
+- The label is excluded from measurement.
 
 **Checks:**
 
-- KP2's current-follow and focus-retention tests repeated with `'body'`: the
-  current body row is visible with `lead` > 0 and the pinned row offscreen.
-- PageDown, End and type-ahead positions with `lead`.
-- Wrapped pinned subtitle growth changes `lead` and the window recomputes.
-- A pinned row selected while the body is scrolled away from the top.
-- Fine 24 / coarse 32.
-- Both placements against the existing pinned tests: all existing pinned tests
-  stay green **unchanged** for `'above'`.
-- **Native:**
-  - Tab into a selected pinned row while scrolled;
-  - ⌥↑/⌥↓ are host keys, not tested here;
-  - a visual check that no hairline sits under the Narrator.
+- Both header variants.
+- `aria-sort` is unchanged.
+- A source read confirms the hidden recipe.
 
-**Files:** `DataTable.svelte`, generated declaration, `DataTable.test.js`,
-`cast-density.test.js` (geometry with `lead`), and the common files.
+**Files:**
+
+- `DataTable.svelte` and `lib/table.js`;
+- the generated declarations;
+- `DataTable.test.js`;
+- the common files.
+
+No code dependency on KP2. It is scheduled after Perform.
+
+### K3: pinned rows under the header
+
+**Red 1:** `pinned rows in the body follow the header, scroll with the body and
+keep their keyboard`.
+
+- With `pinnedPlacement: 'body'`, the pinned row comes after the header row and
+  inside `[data-body]`.
+- Its `aria-rowindex` is 2; the first body row is 3.
+- There is no `.table__pinned` element above the header.
+- Home, and ↑ from the first body row, ask for the pinned row.
+- Sorting or filtering leaves it first and uncounted.
+
+**Red 2 (C3):** `body-pinned rows render with zero rows, while loading and on
+failure`.
+
+- Use `rows: []` with each status: loaded (the empty text), loading (the
+  loading label) and failed (the alert and Try again).
+- In each state the pinned row is inside `[data-body]` and **before** the status
+  element.
+- Its `aria-rowindex` is 2, it has the only row tab stop, it is selectable by
+  click, and Space and Return work on it when selected.
+- The same test with the default `'above'` placement passes unchanged, as the
+  regression control.
+
+**Mechanism:**
+
+- `pinnedPlacement` takes `'above'` (the default, the legacy path) or `'body'`.
+- **`'body'`:** in every status branch, the pinned rows render as a block at the
+  top of the scroller, before the loading, failed or empty element or the
+  spacer.
+- They are never virtualized. Hosts pass only a few, and the JSDoc says so.
+- **`lead`** is the block's height, bound with `bind:offsetHeight`. The window
+  maths sits in a pure `leadWindow(…, lead)` helper.
+- `scrollIntoView`, `reveal` and KP2's `followCurrent` add `lead`.
+  `focusPinned` scrolls to the top.
+- **Sideways sync (M1):** the header always syncs. Pinned rows sync separately
+  only under `'above'`, because under `'body'` they scroll with the body.
+- No hairline under `'body'`.
+
+**Checks:**
+
+- **jsdom:**
+  - `leadWindow` units, with injected `lead` values (M7);
+  - all existing pinned tests unchanged under `'above'`;
+  - the KP2 current and retention suites repeated with `'body'`, using
+    `viewportHeight` and `lead` injected through the pure helper.
+- **Native (§7):**
+  - with `lead` > 0, the current body row is visible after following;
+  - a wrapped pinned subtitle grows `lead` and the window recomputes;
+  - Tab reaches a selected pinned row while the body is scrolled;
+  - the header stays aligned while the body scrolls sideways;
+  - no hairline at fine 24px or coarse 32px.
+
+**Files:**
+
+- `DataTable.svelte` and `lib/table.js` (`leadWindow`);
+- the generated declarations;
+- `DataTable.test.js` and `cast-density.test.js`;
+- the common files.
+
 **Depends on KP2 merged.**
 
-### K4: `CastTable` adopts the modes
+### K4: `CastTable` (and the `PlayToggle` label) adopt the modes
 
-**First red:** in `CastTable.test.js`, add `the Narrator is the first row under
-the header, its subtitle whole`. Assert:
+**Red 1:** `the Narrator is the first row under the header, its subtitle whole`.
 
-- the Narrator row follows the header inside `[data-body]`;
-- the subtitle "Action and description" is in full;
-- the grid is in the no-truncation mode;
-- the Narrator's Lines and Scenes cells are empty, not "0", when absent;
-- the counts show when they are supplied (product C8).
+- The Narrator follows the header inside `[data-body]`.
+- "Action and description" is shown in full.
+- The table runs in no-truncation mode.
+- Lines and Scenes for the Narrator are empty, not "0", when absent, and show
+  their counts when supplied (C8).
+- With `roles` holding only the Narrator, the Narrator row still renders above
+  "No characters yet…" (C3).
 
-The baseline renders the Narrator above the header.
+**Red 2 (C2), a source read and a render:** `the voice-cell label wraps and is
+never ellipsized`.
+
+- `PlayToggle` with `wrapLabel` renders a label class whose CSS (source read)
+  has no `ellipsis`, `nowrap` or `overflow: hidden`.
+- CastTable passes `wrapLabel` to every voice cell.
+- The default PlayToggle CSS and markup are unchanged (snapshot).
 
 **Mechanism:**
 
-- Pass `truncate={false}` and `pinnedPlacement="body"`.
-- Role: `fit: 'fill'` with the declared min.
-- Lines and Scenes: `fit: 'content'`, keeping their `priority` 1 and 2 (K, #81:
-  "Scenes then Lines drop"), end-aligned, tabular figures.
-- Voice: `fit: 'fill'`, with `fitInset` equal to PlayToggle's glyph plus gap,
-  read from its CSS by the builder.
-- The subtitle string is unchanged. No new prop: product kept K's words, so the
-  designer's D6 subtitle prop is not built.
+- **CastTable:**
+  - passes `truncate={false}` and `pinnedPlacement="body"`;
+  - Role is `fit: 'fill'`;
+  - Lines and Scenes are `fit: 'content'`, keep priorities 1 and 2 (K: "Scenes
+    then Lines drop"), and stay end-aligned with tabular figures;
+  - Voice is `fit: 'fill'`, with `fitInset` = the PlayToggle glyph plus its
+    gap, read from the CSS;
+  - the subtitle is unchanged.
+- **PlayToggle:** a new provisional `wrapLabel` prop. The label uses
+  `white-space: normal; overflow: visible; text-overflow: clip;
+  overflow-wrap: normal`, and the button aligns its content to the start and
+  stretches in height.
+- Every other PlayToggle consumer (VoiceBrowser, TakeList, and KP5 TakeStack
+  once it lands) keeps the default.
 
 **Checks:**
 
-- At 260px and 320px fixture widths: Scenes drops before Lines.
-- Role names wrap at spaces ("YOUNG / WOMAN").
-- The Voice cell is never cut.
-- The existing CastTable, CastWorkspace and cast-fixtures tests stay green.
+- **jsdom:**
+  - column config: `fit`, priorities and `fitInset`;
+  - `fitColumns` over the stubbed `textTracks` output at the widths that
+    correspond to 260 and 320 (Scenes drops before Lines; a pure test);
+  - the existing CastTable, CastWorkspace, cast-fixtures and PlayToggle tests
+    stay green.
+- **Native (§7):**
+  - at 260 and 320 Roles widths, role names wrap at spaces ("YOUNG / WOMAN");
+  - "Zubenelgenubi" and a 40-character "{name} ({accent})" are never clipped;
+    the §3.3 check covers the label and its text nodes;
+  - Lines and Scenes at `1111` and `8888` fit;
+  - the mutation control fails against the old label CSS.
 
-**Files:** `components/svelte/CastTable.svelte`, generated declaration,
-`apps/catalog/src/components/CastTable.test.js`, and the common files. A
-behaviour change for CastTable's consumer (Alpine), stated in the CHANGELOG.
+**Files:**
+
+- `components/svelte/CastTable.svelte` and `components/svelte/PlayToggle.svelte`;
+- the generated declarations;
+- `CastTable.test.js` and `PlayToggle.test.js` (create it if it is absent);
+- the common files.
+
 **Depends on K1 and K3.**
 
-### K5: facet summary and search scope (#185)
+### K5: facet summary (opt-in) and search scope (#185)
 
-**First red, FacetMenu:** in `FacetMenu.test.js`, add `with summary="count",
-three or more chosen values read as a count; the accessible name keeps the list;
-the default still lists`. With `summary="count"`, assert the trigger's visible
-text for each case:
+**Red, FacetMenu:** with `summary="count"`:
 
-- "Tone: Any";
-- "Tone: Firm";
-- "Tone: Firm, Warm";
-- "Tone: 3 chosen".
+| Chosen | Visible text | Accessible name |
+|---|---|---|
+| none | "Tone: Any" | "Tone: Any" |
+| Firm | "Tone: Firm" | "Tone: Firm" |
+| Firm, Warm | "Tone: Firm, Warm" | "Tone: Firm, Warm" |
+| Bright, Firm, Warm | "Tone: 3 chosen" | "Tone: 3 chosen: Bright, Firm, Warm" (Minor 1, label in name) |
 
-For three values, the accessible name is "Tone: Bright, Firm, Warm". Without the
-prop, three values still read "Tone: Bright, Firm, Warm", which is the public
-default, kept. The baseline has no `summary` prop, so the count assertion fails.
+Without the prop, the output is unchanged.
 
-**First red, search:** in `VoiceBrowser.test.js`, add `search never matches
-sample URLs, ids or provider fields`. The query "test-media" and an id-only query
-match nothing. The existing `hidden description`, `rare-tag` and `Local` cases
-still match. The baseline matches `sampleURL`, so it fails (#185).
+**Red, search:** `search covers every descriptive field but never ids or URLs`.
+
+- "test-media" (in `sampleURL`) and an id-only query match nothing.
+- The existing `hidden description`, `rare-tag` and `Local` cases still match.
+- The test title is reworded from "every supplied field" (Minor 7).
 
 **Mechanism:**
 
-- **FacetMenu:** a new provisional, opt-in prop `summary?: 'list' | 'count'`,
-  default `'list'`, which is today's public behaviour, unchanged. With
-  `'count'`, the visible text follows the rule above. `aria-label` is always
-  `"{label}: {full list | Any}"`. The trigger text wraps and never ellipsizes.
-- **VoiceBrowser (the Cast part) opts in:** it passes `summary="count"` to its
-  facets. This is a visible change to VoiceBrowser only, recorded in the
-  CHANGELOG.
-- **VoiceBrowser, without host fields (the legacy default):** search covers
-  `name`, `description`, `tone`, `gender`, `ageRange`, `accent`, `language`,
-  `personalityTags` and `tags`. It never covers `id`, `sampleURL`, `provider`,
-  `providerId` or `qualityTier`.
-- **VoiceBrowser, with host fields (K6):** search covers name, `description` and
-  each field whose `search` is not `false`.
+- **FacetMenu:** `summary` takes `'list'` (the default) or `'count'`. The
+  trigger wraps.
+- **VoiceBrowser:**
+  - passes `summary="count"`;
+  - search excludes `id`, `providerId` and `sampleURL` only, as #185 and product
+    ask;
+  - with `fields`, search covers the name, the description and each field
+    whose `search` is not false.
 
 **Checks:**
 
-- The existing FacetMenu focus-restore and layering tests stay unchanged, and so
-  do the existing VoiceBrowser search cases.
-- FacetMenu's default output is unchanged for every consumer.
+- The FacetMenu focus-restore and layering tests are unchanged.
+- The default output is unchanged.
 
-**Files:** `components/svelte/FacetMenu.svelte`,
-`components/svelte/VoiceBrowser.svelte`, generated declarations,
-`apps/catalog/src/components/FacetMenu.test.js`,
-`apps/catalog/src/components/VoiceBrowser.test.js`, and the common files.
+**Files:**
+
+- `FacetMenu.svelte` and `VoiceBrowser.svelte`;
+- the generated declarations;
+- `FacetMenu.test.js` and `VoiceBrowser.test.js`;
+- the common files.
+
 No code dependency on KP2.
 
 ### K6: `VoiceBrowser` host-declared trait fields
 
-**First red:** in `VoiceBrowser.test.js`, add `host fields set columns, facets,
-search and drop order; one distinct value draws no column or facet`. The
-fixture:
+**Red (jsdom):** `host fields set columns, facets and search; one distinct value
+draws no column or facet except Tone`.
 
-- the 30 captured voices from `apps/catalog/src/data/voices.json`, plus labelled
-  diagnostic trait values per D62/D74;
-- uniform Accent;
-- two Gender values;
-- three Age bands;
-- two free-text ethnicity labels.
+- **Fixture:** the 30 captured voices from `voices.json`, plus labelled
+  diagnostic traits (D62/D74). Accent is uniform, there are two Genders, three
+  Age bands, two free-text ethnicity labels, and one uniform Tone variant.
+- **Columns:** the order is Play, ✓, Name, Tone, Gender, Age. There is no
+  Accent column and no Accent facet (C4).
+- **Tone:** a Tone column is drawn even when every voice has the same tone
+  (Minor 8; K: "always stay").
+- **Ethnicity:** no column. The facet lists exactly the labels in use, and
+  search finds them.
+- **Glyph columns:** Play and "Current voice" are hidden-label column headers.
+- **Facet note:** a field's `note` renders outside the menu, and the menu has
+  `aria-describedby` pointing to it (M8).
+- **Stable floors:** a query and a facet change leave the `textTracks` count
+  and the tracks unchanged (§3.4).
 
-Assert:
-
-- the column order is Play, ✓, Name, Tone, Gender, Age;
-- there is no Accent column and no Accent facet (C4);
-- there is no Ethnicity column, but an Ethnicity facet listing exactly the
-  distinct labels in use, and a search for one label finds its voices (K's
-  ruling);
-- the Play and Current headers are hidden-label columnheaders named "Play" and
-  "Current voice";
-- with `fitColumns` widths stepped down (stubbed measurer), columns drop in the
-  order Pitch, Language, Accent, Age, Gender, Used, and Play, ✓, Name and Tone
-  remain (C3);
-- a field with `note` shows that note at the top of its facet menu (C5).
-
-The baseline has no `fields` prop, so it fails.
+**Red (pure, M7):** `voiceColumns(fields, voices, marks)` is a new pure helper
+in `components/svelte/lib/voice-fields.js` that produces the column list.
+`fitColumns` is run over it, with stubbed `textTracks` floors, at stepped widths.
+Columns drop Pitch, then Language, Accent, Age, Gender and Used, while Play, ✓,
+Name and Tone stay (C3).
 
 **Mechanism:**
 
-- New prop `fields?: readonly VoiceField[]`. The typedef goes in `lib/types.js`
-  so that K7 shares it:
+- `fields?: readonly VoiceField[]`. The typedef lives in `lib/types.js`:
 
-  ```js
-  /** @typedef {Object} VoiceField
-   * @property {string} key
-   * @property {string} label
-   * @property {(voice: any) => string | undefined} value  Display value, host-formatted.
-   * @property {(voice: any) => string | undefined} [source] Profile suffix text; never shown in the table.
-   * @property {number} [priority]  Column drop priority; 0 never drops. "Used in this story" is 1.
-   * @property {boolean} [column]  Default true.
-   * @property {boolean} [facet]   Default true.
-   * @property {boolean} [search]  Default true.
-   * @property {string} [note]     Host copy shown at the top of the facet menu.
-   */
-  ```
+  | Property | Purpose |
+  |---|---|
+  | `key`, `label` | Identity and header |
+  | `value(voice)` | Host-formatted value |
+  | `source?(voice)` | Profile suffix only |
+  | `priority?` | Drop order; 0 never drops; Used is 1 |
+  | `column?`, `facet?`, `search?` | Each defaults to true |
+  | `note?` | Host copy for the facet |
 
-- Absent `fields` → today's five keys become the default declarations, with
-  their current priorities.
-- The facet and column rule is 2 or more distinct non-empty values over the
-  supplied `voices`. This applies to **every** field, Tone included (product
-  §2). Today Tone shows with one value; that changes.
-- Trait tracks are `fit: 'content'`. Name is `fit: 'fill'`, minmax 120 as the
-  declared minimum. "Used in this story" is `fit: 'fill'` with its 120px floor
-  (design D3) and `priority: 1`.
-- The table runs with `truncate={false}` and `measureRows={voices}` (the full
-  catalog, designer Q2). A test asserts that a query and a facet change leave
-  the tracks string unchanged and make 0 measure calls.
-- Play and Current use `labelHidden`, and
-  the Current label becomes "Current voice" (design D2).
-- `facets` and `onfilter` key types widen from the closed `FacetField` union to
-  `string`. This is a type-level change for Alpine's own `FacetField` alias at
-  adoption, recorded in the CHANGELOG.
-- `FacetMenu` gains an optional, provisional `note?: string` prop, rendered as
-  a non-interactive first line of the menu content. VoiceBrowser passes the
-  field's `note`. This meets product C5 (`product-cast-decisions.md` §1.1 at
-  line 49, and the facet-note copy at §4, "Other states"). **The host supplies
-  the text and decides when to show it. The kit never infers provenance:** it
-  does not read `source()` to decide, and no `note` means no line.
+- **Defaults:** with no `fields`, today's five fields apply. The
+  2-or-more-distinct-values rule (over `voices`) applies to every field except
+  Tone.
+- **Tracks:** trait columns are `fit: 'content'`. Name is `fit: 'fill'`, with a
+  minimum of 120. Used is `fit: 'fill'`, with a 120 floor and priority 1.
+- **Table props:** `truncate={false}` and `measureRows={voices}`. Play and
+  Current are `labelHidden`, and Current is relabelled "Current voice".
+- **FacetMenu `note`:**
+  - it renders in the popover above `MenuContent`, outside `role="menu"`, as
+    plain text with an id;
+  - `MenuContent` gets `aria-describedby={id}`;
+  - the host supplies the note, and the kit never infers provenance.
+- **Types:** the `facets` and `onfilter` keys widen to `string` (CHANGELOG).
 
 **Checks:**
 
-- The legacy default (no `fields`) keeps today's facets, except the 2+ column
-  rule.
-- A voice missing a value: a blank cell, and no match for a set facet. The count
-  stays visible ("8 of 30").
-- Free-text labels that differ only in case are distinct options. That is data
-  hygiene, Engine's, and noted.
-- Facet order equals field order.
-- Accessible names on hidden headers.
-- Native at 400, 444, 768 and 1440 Voices widths, against design §4's estimates.
-- No ellipsis anywhere (C2).
+- **Values:** a blank cell where a value is missing, and the count stays
+  visible. Labels that differ only in case stay distinct (Engine's data
+  hygiene).
+- **Order:** facets follow field order.
+- **Alpine typecheck (Minor 9):** in the builder's own khaos-alpine Treehouse
+  lease, `npm pack` the kit and run Alpine's `svelte-check` against it. Report
+  any errors from the widened facet type. This counts as one heavy job.
+- **Native (§7):** Voices at 400, 444, 768 and 1440px, the §3.3 no-clip sweep,
+  and the §3.6 timings at 576 rows.
 
-**Files:** `components/svelte/VoiceBrowser.svelte`,
-`components/svelte/FacetMenu.svelte` (note), `components/svelte/lib/types.js`,
-generated declarations, `VoiceBrowser.test.js`, `FacetMenu.test.js`,
-`fixtures.js` (a VoiceBrowser example with fields), and the common files.
+**Files:**
+
+- `VoiceBrowser.svelte` and `FacetMenu.svelte`;
+- `lib/types.js` and `lib/voice-fields.js` (new);
+- the generated declarations;
+- `VoiceBrowser.test.js` and `FacetMenu.test.js`;
+- `fixtures.js`;
+- the common files.
+
 **Depends on K1, K2 and K5.**
 
 ### K7: `VoiceProfile` part
 
-**First red:** new file `apps/catalog/src/components/VoiceProfile.test.js`, test
-`the profile lists every declared trait in field order with source suffixes,
-then the description and footer`. Assert:
+**Red:** `the profile lists every declared trait in field order with source
+suffixes, then the description and footer`.
 
-- the region is named "Zubenelgenubi details";
-- the lines include a trait dropped from the table and a single-valued trait;
-- Age reads "40s · from Google's description";
-- Perceived ethnicity reads "{label} · labelled by listening, Dec 2026";
-- a voice missing Pitch has no Pitch line and no "Unknown";
-- the description is verbatim and uncut;
-- the footer is the host's string;
-- with `note` (the tone-only case, C7), the note follows Tone;
-- there are no tab stops when the content fits;
-- with an overflow stub (`scrollHeight` > `clientHeight`), the section has
-  `tabindex="0"` and its accessible name;
-- when the overflow ends while the section is focused, it keeps focus and loses
-  `tabindex` on blur;
-- a new `voice` resets `scrollTop` to 0.
-
-The component is initially absent. After it is created, the behavioural
-assertions are the oracle: a missing import alone is not proof.
+- The region is named by the host's `label` ("Zubenelgenubi details"). The kit
+  has no default copy (Minor 6).
+- A trait dropped from the table still gets a line, and so does a
+  single-valued trait.
+- "Age 40s · from Google's description".
+- "Perceived ethnicity {label} · labelled by listening, Dec 2026".
+- A missing trait has no line and no "Unknown".
+- The description is verbatim.
+- The host's footer follows.
+- The `note` follows Tone (C7).
+- **Tab stop:**
+  - fits: no `tabindex`;
+  - overflow stub: `tabindex="0"`;
+  - overflow ends while focused: focus is kept, and `tabindex` is removed on
+    blur;
+  - a new `voice` resets `scrollTop` to 0.
 
 **Mechanism:**
 
-- New `VoiceProfile.svelte`. Props:
-  - `voice`;
-  - `fields` (the K6 `VoiceField[]`, the same declarations Alpine passes to
-    VoiceBrowser);
-  - `note?: string`;
-  - `footer?: string`;
-  - `uiId`.
-- It renders a labelled `<section aria-label="{name} details">` holding:
-  - a `<dl>` of label and value pairs, with " · {source}" appended when
-    `source(voice)` returns text;
-  - `voice.description` as a paragraph capped at 70ch, in secondary text;
+- **Props:** `voice`, `fields` (`VoiceField[]`), `label`, `note?`, `footer?`
+  and `uiId`.
+- **Markup:** `<section aria-label={label}>`, containing:
+  - a `<dl>` of field lines, each with " · {source}" when the host supplies a
+    source;
+  - the description paragraph (at most 70ch, secondary text);
   - the footer.
-- Values wrap at word boundaries and are never clamped.
-- Overflow: `max-height: var(--voice-profile-max, none); overflow: auto`. The
-  host sets the cap (about 40% of the pane, Alpine's call).
-- **Keyboard access to overflow is the kit's** (designer Q1, amending D4 to "no
-  tab stops unless it scrolls"):
-  - A `ResizeObserver` compares `scrollHeight` with `clientHeight`.
-  - **While it overflows:** the section takes `tabindex="0"`, an inset focus
-    ring drawn with the kit's focus token, and stays visible in the tab order
-    between the host's preceding and following controls. The browser's own
-    scroll keys scroll it: arrows, Page Up and Page Down, Home, End and Space.
-    No custom keys are added. The platform scrollbar stays visible; there is no
-    fade.
-  - **While it fits:** no tab stop.
-  - **If it stops overflowing while focused:** it keeps focus, and drops out of
-    the tab order on blur. Focus is never pulled away.
-  - **When the `voice` changes:** it scrolls to the top and decides again
-    whether it is a stop. It is not announced.
-  - A pointer click inside does not focus it.
-  - The cap value and the name string are Alpine's.
-- It is not a live region. There is no play control.
-- **Motion is Alpine's.** The kit part has no entrance or exit transition.
-  Alpine's placement owns the 150ms height change and its reduced-motion
-  behaviour.
+- **Text:** never clamped.
+- **Overflow:** `max-height: var(--voice-profile-max, none); overflow: auto`.
+- **Keyboard (designer Q1, truthful, M9):**
+  - A `ResizeObserver` toggles `tabindex="0"` while the content overflows.
+  - It keeps focus if the overflow ends while focused.
+  - It scrolls to the top when the voice changes.
+  - Native scroll keys only.
+  - An inset focus ring on `:focus-visible` only.
+  - **A pointer click on an overflowing profile may give it focus**, which is
+    native behaviour. Text selection is not blocked, and no ring shows for a
+    mouse click.
+  - **The scrollbar's visibility follows the platform setting.** macOS overlay
+    scrollbars hide it, and the kit adds no custom scrollbar. This falls short
+    of the designer's "kept visible"; see Q1.
+- **No motion** (Alpine's). Not a live region. No play control.
 
 **Checks:**
 
-- **States:** no fields (tone only), a partial voice, a long description,
-  single-valued traits, both themes.
-- **Contrast:** secondary text in both themes, natively.
-- **Native keyboard, at 768:** with a long description, Tab reaches the
-  profile and ↓ scrolls it. With a short description, Tab skips it. A
-  screen-reader pass is **unverified** and belongs to Alpine's adoption.
+- **States:** no fields (tone only), partial values, a long description, both
+  themes.
+- **Native (§7):**
+  - At 768px with a long description, Tab reaches it and ↓ scrolls it.
+  - With a short description, Tab skips it.
+  - A mouse click inside it, then drag-selecting text, selects the text, and
+    `:focus-visible` does not match.
+  - Contrast in both themes.
+- **Source read:** 70ch, no transition, the ring only under `:focus-visible`.
 - **Packaging:**
-  - a source-read check of the 70ch measure, and that the root has no
-    transition;
-  - catalog fixture registration under the existing `storyCast` group with
-    captured voices;
-  - barrel and generated index;
-  - `docs/using-the-library.md` roster;
-  - consumer probe.
+  - the fixture under `storyCast`;
+  - the barrel and index;
+  - `docs/using-the-library.md`;
+  - the consumer probe;
+  - `props-schema.test.js` expectations.
 
-**Files (create or edit):** `components/svelte/VoiceProfile.svelte`, generated
-`VoiceProfile.svelte.d.ts`, `components/svelte/index.js` and generated
-`index.d.ts`, `apps/catalog/src/components/VoiceProfile.test.js`,
-`apps/catalog/src/fixtures.js`, `docs/using-the-library.md`,
-`scripts/check-consumer.mjs`, `apps/catalog/src/editor/props-schema.test.js`
-(only the expectations its JSDoc produces), and the common files.
+**Files:**
 
-**Preparable now, separate from adoption.** K7 depends only on the `VoiceField`
-typedef, not on K6's `VoiceBrowser` work. The typedef lands in `lib/types.js`
-with whichever of K6 and K7 merges first, and the other part reuses it. K7 does
-not touch DataTable, KP2's code or VoiceBrowser. **Adoption dependency:**
-Alpine places the profile under its CastBar and passes the same `fields` as it
-gives VoiceBrowser. That adoption needs K6 in the same release, and Engine
-#313's data before it shows anything beyond Tone.
+- `components/svelte/VoiceProfile.svelte`, new, with its generated declaration;
+- `index.js` and `index.d.ts`;
+- `VoiceProfile.test.js`;
+- `fixtures.js`;
+- `docs/using-the-library.md`;
+- `scripts/check-consumer.mjs`;
+- `props-schema.test.js`;
+- the common files.
 
-### K8 (optional; scope pending product and UI Lead): long facet menus
+**Dependencies:** this part can be prepared separately. It needs only the
+`VoiceField` typedef, which lands with whichever of K6 and K7 merges first.
+Alpine's adoption needs K6 in the same release.
 
-**Status:** not admitted. UI Lead's review keeps the long-menu redesign
-separate unless it is explicitly required. The designer argues that it is
-required (answers Q3): with K's 144 approved voices, Accent has about 32–37
-options on day one, and the full catalog has 79. K8 is built only if product and
-UI Lead both admit it. If it is not admitted, nothing in K1–K7 depends on it,
-and the menu keeps today's scrolling list.
+### Not in this release: long facet menus (formerly K8)
 
-**First red:** in `FacetMenu.test.js`, add `a menu with more than 12 options
-shows a filter field that matches option text and group headings; chosen
-options hidden by the filter stay chosen`. Assert:
-
-- with 13 grouped options, a filter field is present;
-- typing "spanish" shows every option in the Spanish group;
-- a group with no match hides its heading;
-- "Any" and "Clear" are never filtered out;
-- a chosen option filtered out still appears in the trigger summary and its
-  accessible name;
-- the filter text resets when the menu reopens;
-- with 12 or fewer options, the menu is byte-for-byte today's `menu`.
-
-The baseline has no filter, so it fails.
-
-**Mechanism (designer contract, answers Q3):**
-
-- **Threshold:** a filter field appears automatically above 12 options. The
-  threshold is a constant, as the designer recommends; UI Lead may make it a
-  prop.
-- **Layout:**
-  - The field is pinned at the top of the menu, and the list scrolls beneath it
-    within the existing height cap.
-  - Group headings stay pinned while their group scrolls, and are not
-    selectable.
-  - "Any" stays at the top and "Clear" at the bottom.
-- **Matching:**
-  - Substring matching, ignoring case and diacritics, over each option and its
-    group heading.
-  - With no match, one line of host copy replaces the list.
-- **Keyboard:**
-  - Opening by keyboard focuses the field.
-  - ↑ and ↓ move the active option and skip headings.
-  - Space or Enter toggles the option, and the menu stays open.
-  - Esc clears the text if there is any; otherwise Esc closes the menu and
-    returns focus to the trigger.
-  - Tab closes the menu.
-- **Touch:** opening by touch does not focus the field. The field and the
-  options keep the 32px coarse minimum.
-- **Semantics:** the filtered variant is a filter field controlling a
-  multi-select list of labelled groups, not an ARIA `menu`. The active option is
-  exposed while focus stays in the field. A polite count status (host copy)
-  updates after typing settles. Short menus keep today's `menu` semantics.
-- **Grouping:** `FacetMenu` takes provisional `groups`, a list of
-  `{label, options}` with ungrouped options last under a host label.
-  `VoiceField` gains a provisional `group?: (voice) => string | undefined`
-  accessor. `VoiceBrowser` derives the groups from the whole catalog, so options
-  never narrow to other active facets. An accent served under two languages
-  takes the group of its first voice in catalog order, and a test covers that
-  case.
-- **Copy:** every string is the host's (field label, no-match line, count
-  status, ungrouped heading). The kit's defaults are neutral fallbacks.
-- **Alpine's part:** Accent declares its group as the Language display name.
-  Language and Ethnicity are flat. Perceived ethnicity comes last in field
-  order.
-
-**Checks:**
-
-- Both variants in light and dark, at 24px and 32px rows.
-- The 768px popover with pinned headings.
-- A native keyboard walk: open, type, arrows, toggle, Esc twice, Tab out.
-- Touch open without the on-screen keyboard.
-- The existing FacetMenu focus-restore and layering tests stay unchanged.
-
-A screen-reader pass of the filtered list is **unverified** until Alpine's
-adoption.
-
-**Files:** `components/svelte/FacetMenu.svelte`,
-`components/svelte/VoiceBrowser.svelte`, `components/svelte/lib/types.js`
-(`VoiceField.group`), generated declarations, `FacetMenu.test.js`,
-`VoiceBrowser.test.js`, a long-menu example in `fixtures.js` (captured voices,
-labelled diagnostic accents per D62/D74), and the common files.
-
-**Depends on K5 and K6.** If admitted, it joins the single #115 release.
+UI Lead (relayed): "do NOT admit K8 to this release; retain as separate
+follow-up". The designer's contract (`designer-kit-115/answers.md`, Q3) goes to
+its own plan and its own red team when it is admitted.
 
 ## 5. Acceptance map
 
-Product's C1–C10, as amended by K. Rows not listed belong to Engine or Alpine.
-
 | Criterion | Kit check |
 |---|---|
-| C1 Narrator first below the header, "Action and description", never cut at 260–1440 | K3 red, K4 red, K1 native sweep |
-| C2 No ellipsis for the longest name, including the accent suffix (about 40 characters) | K1 source-read red, K1 native sweep with a 40-character diagnostic name, K6 native |
-| C3 Drop order Pitch → Language → Accent → Age → Gender → Used; Play, ✓, Name and Tone never drop | K6 red |
-| C4 A one-value trait has no column and no facet, and shows in the profile | K6 red, K7 red |
-| C5 A curated value in the table, facet and profile with its suffix; the facet note | K6 red (`note`), K7 red (suffix) |
-| C6 **replaced by K's later rulings** (`rulings.md` lines 14–15, "Also filter and search", "Free text"). Product's C6 text ("search for its value finds nothing") is overtaken and is not tested. The new criterion: ethnicity is shown in the profile as "Perceived ethnicity" with its source; it is a facet listing the distinct free-text labels in use; search finds it; it is not a table column | K6 red, K7 red |
-| C7 Tone-only profile shows Tone and the host's note | K7 red |
-| C8 Narrator counts shown when served, empty (not 0) when absent | K4 red |
-| Design D2: glyph headers carry no visible text and keep their names | K2 red, K6 red |
-| Design D3: facet summary "3 chosen" (Cast opts in; FacetMenu's default unchanged); search never covers URLs or ids (#185) | K5 reds |
+| C1: the Narrator is first below the header with its full subtitle, at 260–1440, including with no characters, while loading and on error | K3 reds 1 and 2, K4 red 1, the native sweep |
+| C2: no ellipsis or clipping, including a 40-character name with its accent | K1 red 3, K4 red 2, the §3.3 native check with its mutation control |
+| C3: the drop order holds, and Play, ✓, Name and Tone never drop | K6 pure red |
+| C4: a trait with one value gets no column or facet (Tone excepted), and still shows in the profile | K6 red, K7 red |
+| C5: a curated value shows with its suffix, plus the facet note, reachable by assistive technology | K6 red (`aria-describedby`), K7 red |
+| C6, replaced by `rulings.md` lines 14–15: ethnicity shows in the profile with its source, as a facet of the labels in use, and is searchable; it is not a column | K6 red, K7 red |
+| C7: the profile of a tone-only voice shows Tone and the host's note | K7 red |
+| C8: the Narrator's counts show when served, and are empty (never 0) when not | K4 red 1 |
+| D2: glyph column headers are hidden but still named | K2 red, K6 red |
+| D3: the count summary is opt-in, and search never matches ids or URLs (#185) | K5 reds |
 
-## 6. Scheduling, PR order and release (recommendation)
+## 6. Scheduling, PR order and release
 
-**Gate before any code:** this plan must pass red-team and plan review, and
-there must be an explicit scheduling decision. Perform's kit work goes first.
-No #115 code and no heavy job runs before both.
+**Gate:** plan review passed, an explicit scheduling decision, and Perform
+first. No #115 code and no heavy job before all three.
 
 ```text
-(plan reviewed + scheduling decision; Perform first)
-  K2, K5, K7  ── no code dependency on KP2
-  KP2 merged ─> K1 ─> K3 ─> K4
-  K1 + K2 + K5 ─> K6
-  K5 + K6 ─> K8  (only if admitted: scope pending product and UI Lead)
-  all of K1–K7 (+ K8 if admitted) merged ─> one #115 release
+K2, K5, K7       no code dependency on KP2
+KP2 merged ─> K1 ─> K3 ─> K4
+K1 + K2 + K5 ─> K6
+K1–K7 merged ─> one #115 release
 ```
 
-- **One combined #115 release** after all seven parts merge. There is no
-  default second adoption cycle. A split is revisited only if a concrete,
-  measured adoption need appears and K authorizes it.
-- Each part is still its own PR, independently green and revertible. Each PR
-  bumps the version from the actual merged manifest at the time. No number is
-  guessed here, and unpublished intermediate bumps need no tags.
-- **Release consent:** `rulings.md` (`fc06ddb`) records K's "Build and release"
-  as a relay, which is not consent. UI Lead confirms with K directly before any
-  tag. The release then runs through `scripts/release-lib.sh` after a green
-  main, per the kit `AGENTS.md`, "Releases".
-- Serialize the shared global files (`fixtures.js`, `index.js`, consumer probes,
-  `CHANGELOG.md`, version). Never dispatch two writers against them at once.
+- **One combined release.** A split is revisited only on a concrete, measured
+  adoption need that K authorizes.
+- Each PR bumps the version from the manifest on main as merged. No version
+  number is guessed here.
+- **Release consent:** UI Lead confirms with K directly, because the record in
+  `rulings.md` is a relay. Then run `scripts/release-lib.sh` on a green main.
+- Serialize the shared files: `fixtures.js`, `index.js`, the consumer probes,
+  `CHANGELOG.md`, the version, and `PlayToggle.svelte` (KP5).
 
-## 7. Common verification (every PR)
+## 7. Verification and the native harness (M5)
 
-Run targeted tests, for example
-`npm test --workspace apps/catalog -- src/components/DataTable.test.js`. Then
-run the `gates.yml` sequence serially, keeping each exit code:
+**Gates.** Run targeted Vitest, then the `gates.yml` sequence serially, keeping
+each exit code:
 
 1. `npm ci`
 2. `npm test --workspace apps/catalog`
@@ -860,60 +779,60 @@ run the `gates.yml` sequence serially, keeping each exit code:
 8. `scripts/check-issue-refs.test.sh`
 9. `npm run check-issue-refs`
 
-Exit 2 is red. `npm run build-types` regenerates the declarations; inspect
-their diff.
+Exit 2 is red.
 
-The native evidence comes from the known installed Playwright and Chromium in
-the builder's own Treehouse lease, with an own port (not 5173), no download and
-an isolated profile. That availability is **unverified** here: Playwright is not
-a catalog dependency (`apps/catalog/package.json`). If it is not installed, the
-builder reports CANNOT RUN rather than substituting jsdom.
+**Native harness.**
 
-The red evidence is persisted outside the worktree:
+| Item | Setting |
+|---|---|
+| Driver | Python Playwright 1.54, which the KP5 builder used |
+| Browser | The cached Chromium in `~/Library/Caches/ms-playwright`, `chromium-1255` |
+| Download | None (`PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD` semantics) |
+| Profile | Isolated |
+| Page | The catalog dev server in the builder's own Treehouse lease, on its own port (never 5173) |
 
-- base SHA;
+Each run records the driver and browser versions, which this plan has **not**
+verified.
+
+**Blocking.** The native evidence is required for K1, K3, K4, K6 and K7.
+**CANNOT RUN blocks the PR.** It is a red, not a pass. The builder reports it
+to the parent, and nothing substitutes jsdom.
+
+**Evidence handling.**
+
+- The script stays outside the kit tree. It is not committed: the kit has no
+  Python or e2e infrastructure, and adding some is out of scope.
+- The script's SHA-256, its command, its output and any screenshots go in the
+  PR evidence.
+- The reviewer re-runs the same script on the exact head.
+- Regression protection after the merge rests on the jsdom pure and source-read
+  tests. That limit is stated in each PR.
+
+**Red evidence**, kept outside the worktree:
+
+- the base SHA;
 - source hashes;
-- the tests-only patch SHA-256;
+- the SHA-256 of the tests-only patch;
 - the command;
 - the failing output.
 
-The reviewer reconstructs the red independently.
+## 8. Safety and capacity
 
-## 8. Safety and capacity (carry into every brief)
-
-- No secret on a command line.
-- Never print the environment.
-- No reading of secret-bearing files.
-- At most two machine-wide heavy jobs. Check `df` before dispatch.
+- No secret on a command line, no environment printing, and no secret-bearing
+  files.
+- At most two machine-wide heavy jobs: the Alpine `svelte-check` and the native
+  runs each count as one. Run `df` before dispatching.
 - Treehouse leases only. Never touch another agent's lease or port 5173.
 - No attribution trailers.
-- Builders never open PRs before reviewer PASS.
+- No PR before the reviewer passes it.
 
-This planning task wrote only this plan document, on a docs branch in the
-planner's own Treehouse lease. No build, issue, code or release was made.
+## 9. Open questions
 
-## 9. Settled by UI Lead's first review (relayed through the coordinator)
-
-- The API names are kept, provisional, opt-in and documented.
-- FacetMenu keeps its public default, and Cast opts in to the count summary.
-- The estimates note is optional and host-supplied, and the kit infers no
-  provenance.
-- Alpine owns the profile's motion, and the kit owns its content, overflow and
-  keyboard access.
-- The budgets are provisional and measured under §3.6's protocol.
-- There is one combined release.
-- Perform goes first, and nothing is built before review and a scheduling
-  decision.
-- The long-menu redesign stays separate unless it is explicitly required. It
-  is planned as optional K8, with scope pending product and UI Lead.
-
-## 10. Open questions
-
-| # | Question | For | Current default in this plan |
+| # | Question | For | Default in this plan |
 |---|---|---|---|
-| Q1 | Is K8 (long facet menus) admitted to #115? The designer says it is required (about 35 accents on day one). UI Lead keeps it separate unless it is explicitly required | Product and UI Lead | Planned as optional K8, built only if both admit it |
-| Q2 | The facet note's wording ("Some {trait plural} are estimates") reads wrongly for Perceived ethnicity, whose values are labels (designer open item) | Product | The kit renders whatever the host supplies, so no plan change follows |
-| — | Perceived ethnicity last in the filter row (designer) | Alpine | No kit change: facets render in field declaration order |
-| Q3 | Should KP1 multi-select include pinned (body) rows? | KP1 owner | Not decided here. K3 keeps pinned rows outside the row model |
-| Q4 | Who records the named machine and confirms an Inter font file is on it for §3.6? | UI Lead | The builder, at build time. CANNOT RUN if the file is missing |
-| Q5 | Does K confirm release consent? | UI Lead, with K directly | No tag until it is confirmed |
+| Q1 | The designer wanted the profile's scrollbar "kept visible", but macOS overlay scrollbars cannot guarantee that without custom styling. Accept the platform behaviour, or ask for a visible overflow cue? | Designer | Platform behaviour. No custom scrollbar |
+| Q2 | Keep Tone always drawn (K's "always stay"), even though product's rule says a column needs 2 or more distinct values? | Product | Tone is always drawn |
+| Q3 | Should pinned rows take part in KP1's multi-select? | KP1 owner | Not decided here |
+| Q4 | The facet-note wording reads wrongly for Perceived ethnicity (the designer's point) | Product | The host's copy. No kit change |
+| Q5 | Confirm release consent with K | UI Lead, with K directly | No tag until confirmed |
+| Q6 | Which local font file should the font-load witness use? It needs a wider face than system-ui | Builder, reporting to UI Lead | Any installed face, with its path and SHA-256 recorded |
