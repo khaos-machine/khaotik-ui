@@ -416,6 +416,20 @@ The host owns Engine adapters, permissions, catalog refresh and retry policy.
 The catalog's local diagnostic host and bundled khaosd clips prove neither
 Engine V2/narrator persistence nor provider/Alpine listening acceptance.
 
+### TransportStrip
+
+`TransportStrip` is a thin, controlled transport: Play from here / Stop, the
+host's position text, the elapsed time in mono, "{n} skipped" once `skipped` is
+above zero, an optional status word (`status`, `statusTone`) and a provenance
+`caption`. The host passes `state` (`stopped`, `busy` or `playing`) and every
+word, including full accessible names (`playName`, `stopName`) beside the
+visible labels. It creates no player, keeps no clock and infers no order: it
+reports `onplay` / `onstop` and shows Stop only once the host passes the new
+`state`. One button carries both actions, so focus stays put across the flip.
+A `disabledReason` keeps the button focusable with `aria-disabled`, sends no
+callback, and renders the reason as a visible line the button is described by.
+Nothing is revealed only on hover. Drive it from the window's one playback owner.
+
 ## 5. The conventions that will bite you
 
 ### The story's tables select by id
