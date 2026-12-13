@@ -92,6 +92,7 @@ import SoundStudio from '@khaos-machine/khaotik-ui/components/svelte/SoundStudio
 import VoicePresetPanel from '@khaos-machine/khaotik-ui/components/svelte/VoicePresetPanel.svelte'
 import SceneReadStatus from '@khaos-machine/khaotik-ui/components/svelte/SceneReadStatus.svelte'
 import TakeList from '@khaos-machine/khaotik-ui/components/svelte/TakeList.svelte'
+import TakeStack from '@khaos-machine/khaotik-ui/components/svelte/TakeStack.svelte'
 import InstallScript from '@khaos-machine/khaotik-ui/components/svelte/InstallScript.svelte'
 import SetupProgress from '@khaos-machine/khaotik-ui/components/svelte/SetupProgress.svelte'
 import ResourceCatalog from '@khaos-machine/khaotik-ui/components/svelte/ResourceCatalog.svelte'
@@ -580,6 +581,20 @@ const noTakesReason = 'kspd: document does not conform: story transaction needs 
 // revision 4 makes the answer for a take whose audio file is missing.
 const takeConflict = 'kspd: story data differs from committed snapshot'
 const takeHandlers = { onGenerate: () => {}, onChoose: () => {}, onDelete: () => {}, onDownload: () => {} }
+// TakeStack (#189). The same ILLUSTRATIVE takes (D62), as Perform's host would pass
+// them: newest first, its names, and its accessible names ("AI-generated" is Alpine's
+// word). The length is MEASURED: every clip in public/samples/ is 4.36 s by `afinfo`
+// (2026-12-13). Madison's cast voice is not in the captured catalog, so the voice is
+// the first captured voice with a sample, paired illustratively. Directions, stale
+// reasons and failure words are invented to show the shape; Engine serves none of
+// them to the kit.
+const stackVoice = voicesData.find((v) => v.sampleURL) ?? null
+const stackTakes = illustrativeTakes.slice(-3).map((take, i) => ({
+  id: take.id, name: take.label, accessibleName: `${take.label}, AI-generated`, durationMs: 4358,
+  direction: ['Quieter, as if she has just woken', '', 'Brisk'][i], voice: stackVoice?.name ?? '', playable: Boolean(stackVoice?.sampleURL),
+}))
+const stackHandlers = { onplay: () => {}, onstop: () => {}, onchoose: () => {}, onfocustake: () => {} }
+const stackCaption = 'Voices are AI-generated.'
 // VoiceStudio's lock mode (D90): a designed voice, made up for the catalog — see its examples.
 const lockLine = dialoguesData.find((d) => d.character === 'Madison' && !/[.!?]\s/.test(d.text))
 const lockingVoice = { name: 'Narrator', description: 'A calm, low storyteller who lets each line land', locked: false }
@@ -3562,6 +3577,25 @@ export const fixtures = [
       { label: 'Takes, none chosen', props: { takes: takesAfter(3), ...takeHandlers } },
       // #273: the host is saving Take 2's audio; that row's Download is busy until it clears.
       { label: 'Downloading', props: { takes: takesAfter(3), downloadingId: takesAfter(3)[1].id, ...takeHandlers } },
+    ],
+  },
+  {
+    // A line's takes for Perform (#189): composed from PlayToggle on the window's one
+    // playback owner, with a roving item per take (↑↓ move, Space plays, Return
+    // chooses). Controlled: Chosen moves only when the host answers. The examples
+    // have no owner, so nothing plays here; the shared-owner proof is the Perform
+    // diagnostic host.
+    id: 'take-stack', name: 'TakeStack', kind: 'component', section: 'components', group: 'lists', component: TakeStack,
+    examples: [
+      { label: 'Takes, one chosen', props: { takes: stackTakes, chosenId: stackTakes[2].id, caption: stackCaption, ...stackHandlers, ondelete: () => {} } },
+      { label: 'Stale, with and without a reason', props: { takes: stackTakes.map((t, i) => (i === 0 ? { ...t, stale: true, staleReason: 'The line changed after this take.' } : i === 1 ? { ...t, stale: true } : t)), chosenId: stackTakes[0].id, caption: stackCaption, ...stackHandlers } },
+      { label: 'Choosing (pending)', props: { takes: stackTakes.map((t, i) => (i === 1 ? { ...t, pending: true } : t)), chosenId: stackTakes[2].id, caption: stackCaption, ...stackHandlers } },
+      { label: 'Failed and uncertain, with host actions', props: { takes: stackTakes.map((t, i) => (i === 0 ? { ...t, playable: false, durationMs: null, unavailableReason: "This take didn't finish.", problem: { kind: 'failed', text: "This take didn't finish.", actions: [{ id: 'retry', label: 'Try again', accessibleName: `Try ${t.name} again` }] } } : i === 1 ? { ...t, problem: { kind: 'uncertain', text: "We can't confirm this take was saved.", actions: [{ id: 'check', label: 'Check again' }] } } : t)), caption: stackCaption, ...stackHandlers, onaction: () => {}, ondelete: () => {} } },
+      { label: 'Unknown length, no audio', props: { takes: [{ ...stackTakes[0], durationMs: null, playable: false }], caption: stackCaption, ...stackHandlers } },
+      { label: 'Long direction, name and voice', props: { takes: [{ ...stackTakes[0], name: 'Take 12 of the second pass through the cellar scene', direction: 'Slower and lower, holding the pause after "door" until the house settles, then almost a whisper on the last word', voice: 'A long stored voice name that a narrow Takes pane has to wrap' }], caption: stackCaption, ...stackHandlers } },
+      { label: 'No takes', props: { takes: [], caption: stackCaption } },
+      { label: 'Reading', props: { status: 'reading', caption: stackCaption } },
+      { label: 'Error', props: { status: 'error', message: "Couldn't read this line's takes. Try again in a moment." } },
     ],
   },
   {
