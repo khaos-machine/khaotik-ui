@@ -26,9 +26,22 @@ Revision history:
 |---|---|---|
 | 2 | `af04524` | UI Lead's first review |
 | 3 | `a315509` | The designer's answers |
-| 4 | this commit | The red-team's findings on revision 3 (`scratchpad/redteam-kit-115/findings.md`) and UI Lead's K8 ruling |
+| 4 | `65a115a` | The red-team's findings on revision 3 and UI Lead's K8 ruling |
+| 5 | this commit | The six conditions of the plan review ("APPROVED WITH CONDITIONS" on rev 4, relayed by the lead) |
 
-Not plan-reviewed, not built. **No #115 code and no heavy work until this plan
+**Revision 5: conditions → changes**
+
+| # | Condition | Change | Where |
+|---|---|---|---|
+| 1 | Harness launch | An explicit `executable_path` to the cached chromium-1255 binary (Chrome for Testing 159.0.8154.6), because the 1.54 driver's own pin is chromium 1181, which is not cached. A step 0 smoke launch is recorded before any red. If it fails, every native-gated part is CANNOT RUN and UI Lead picks another driver before K1. The unverified "which the KP5 builder used" is removed | §7 |
+| 2 | Product decisions | `product-arch-decisions.md` added to §0. The replaced C6 and the new C11 are in the acceptance map. The K6 fixture holds labelled, unlabelled and designed voices, and a K6 test shows product's §5 note, as host copy, on the Perceived ethnicity facet. The old Q4 is closed | §0, K6, §5, §9 |
+| 3 | Search with `fields` | The bullet moves from K5 to K6 | K5, K6 |
+| 4 | Citations | The designer's answers and the red-team's findings are cited at khaos-home `f7dca5e` | §0 |
+| 5 | "The common files" | Defined in §4. K7 also lists the export-count mentions and the `taxonomy.js` filing | §4, K7 |
+| 6 | The `fill` minimum | It is a px literal computed in JavaScript, never CSS `max()`, because `trackFloor`'s regex (`lib/table.js:150`) parses only a leading `minmax(<n>px` | §3.1 |
+| — | Flagged: §3.2 serves no current host | Kept in the plan, and marked "UI Lead decision: keep or defer §3.2", with both options | §3.2 |
+
+Plan-reviewed with conditions (rev 4). Not built. **No #115 code and no heavy work until this plan
 has passed review and there is an explicit scheduling decision. Perform (KP2
 onward) stays first.**
 
@@ -81,8 +94,9 @@ path changes, except the ones §4 names.
 | `docs/research/evidence/2026-12-13-voice-phases/cast-legibility-design.md` | khaos-home `fc06ddb` | The designer's definition (D1–D6, §4 widths, §5 semantics, §7 risks) |
 | `docs/research/evidence/2026-12-13-voice-phases/product-cast-decisions.md` | khaos-home `fc06ddb` | Product. **It wins any conflict with the design** |
 | `docs/research/evidence/2026-12-13-voice-phases/rulings.md` | khaos-home `fc06ddb` | K's rulings, as recorded by a lead (relayed). They override product where they speak |
-| The designer's answers to the kit plan | `/private/tmp/claude-501/s/882258686977/scratchpad/designer-kit-115/answers.md`, **uncommitted** and relayed | Q1 (profile keyboard) and Q2 (stable floors). The lead commits it to khaos-home evidence so the citation stays resolvable |
-| The red-team's findings on revision 3 | `/private/tmp/claude-501/s/882258686977/scratchpad/redteam-kit-115/findings.md`, uncommitted | Revision 4 inputs |
+| `docs/research/evidence/2026-12-13-voice-phases/product-arch-decisions.md` | khaos-home `f7dca5e` (added in `7cc7e3e`) | Product. §2 supersedes product's C6 and §1.7 ethnicity rows. §5 gives the Perceived ethnicity facet note. §7 adds C11 |
+| `docs/research/evidence/2026-12-13-voice-phases/designer-kit-115-answers.md` | khaos-home `f7dca5e` | The designer's answers: Q1 (profile keyboard), Q2 (stable floors), Q3 (long menus, not admitted) |
+| `docs/research/evidence/2026-12-13-voice-phases/redteam-kit-115-findings.md` | khaos-home `f7dca5e` | The red-team's findings on revision 3 |
 | Kit source | `lib-0.219.0` = `origin/main` = `796d32c3d754e48bbfa39bce5a39c8dda2be0384` | Baseline for every citation |
 | KP2 (#186), current row | `origin/feat/perform-kp2-current` `c47c852`, not on main | Overlap |
 
@@ -167,7 +181,11 @@ path changes, except the ones §4 names.
 **Tracks.**
 
 - `fit: 'content'` gives `minmax(F, C)`.
-- `fit: 'fill'` gives `minmax(max(F, declared px minimum), 1fr)`.
+- `fit: 'fill'` gives `minmax(<M>px, 1fr)`, where `M` is computed in
+  JavaScript as `Math.max(F, the declared px minimum)` and written as a px
+  literal. It is never CSS `max()`, because `trackFloor`'s regex
+  (`lib/table.js:150`) parses only a leading `minmax(<n>px`. A unit test
+  asserts that `trackFloor` reads every emitted track's minimum.
 - Each width adds the cell's inline padding, read from computed style
   (unparseable counts as 0) and `fitInset`, then `Math.ceil` + 1px.
 - Columns without `fit` keep their declared `width`.
@@ -184,6 +202,21 @@ tracks: declared widths stand, and nothing throws.
 documented in the JSDoc.
 
 ### 3.2 Font-load re-measure (C1)
+
+**UI Lead decision: keep or defer §3.2.** No current host loads a web font:
+Alpine renders system-ui, and the kit ships no `@font-face`. So this section
+guards a future host or a future token change, not today's Cast pane.
+
+- **Option A, keep (this plan's default):** build §3.2 in K1 as specified
+  below. It costs one guarded effect, one jsdom red, the native font witness
+  and the font-load timing in §3.6. It prevents text from spilling into the
+  next column on the day a host loads a wider face.
+- **Option B, defer:** K1 drops the font listeners, the cache-clear, the
+  font-load red, the native font witness and the font-load timing row in §3.6.
+  The JSDoc of `truncate` states that floors are measured once per
+  `measureRows` and font string change, and that a host loading a web font
+  must load it before mounting the table. A follow-up issue records the gap.
+  Nothing else in K1–K7 depends on §3.2.
 
 - If `document.fonts` exists, the kit listens for `loadingdone` and for
   `fonts.ready`. The check is guarded, so jsdom and SSR do not throw (Minor 3).
@@ -310,6 +343,32 @@ Each part is one PR, revertible alone, and follows the same sequence:
 8. Open the PR, then merge on a green `gates / gates`.
 
 Builder and reviewer briefs report coverage of the changed lines.
+
+**"The common files"** means every one of these that the part's change
+affects:
+
+- `package.json` and `package-lock.json`: the version bump, made with
+  `npm install --package-lock-only`.
+- `CHANGELOG.md`: one entry.
+- Declarations regenerated by `npm run build-types`, with their diff inspected:
+  the component `*.svelte.d.ts`, `lib/*.d.ts` and `index.d.ts`.
+- `apps/catalog/src/fixtures.js`: a fixture for any new or changed public
+  behaviour, with literal `name`, `section` and `group` before any nested
+  example.
+- `apps/catalog/src/editor/props-schema.test.js`: only the expectations the new
+  JSDoc produces.
+
+A **new export** (K7 only) also needs:
+
+- `components/svelte/index.js`;
+- `apps/catalog/src/taxonomy.js` filing in a declared, labelled group, checked
+  by `check-taxonomy.mjs`. `VoiceProfile` goes in the existing `storyCast`
+  group ("Story · Cast");
+- every export-count mention that `check-export-count.mjs` scans (root `*.md`
+  and `docs/*.md`, excluding `CHANGELOG.md` and `docs/decisions.md`). The script
+  names the files: run it and update each mention it flags, including the
+  roster in `docs/using-the-library.md`;
+- `scripts/check-consumer.mjs`: probe additions.
 
 ### K1: `DataTable` no-truncation mode
 
@@ -548,9 +607,7 @@ Without the prop, the output is unchanged.
 - **VoiceBrowser:**
   - passes `summary="count"`;
   - search excludes `id`, `providerId` and `sampleURL` only, as #185 and product
-    ask;
-  - with `fields`, search covers the name, the description and each field
-    whose `search` is not false.
+    ask.
 
 **Checks:**
 
@@ -573,13 +630,27 @@ draws no column or facet except Tone`.
 
 - **Fixture:** the 30 captured voices from `voices.json`, plus labelled
   diagnostic traits (D62/D74). Accent is uniform, there are two Genders, three
-  Age bands, two free-text ethnicity labels, and one uniform Tone variant.
+  Age bands, and one uniform Tone variant. For ethnicity the fixture has three
+  kinds of voice:
+  - **labelled** prebuilt voices, carrying two distinct free-text labels;
+  - **unlabelled** prebuilt voices, with no label;
+  - **designed** voices, whose label's source is "designed by Khaos".
 - **Columns:** the order is Play, ✓, Name, Tone, Gender, Age. There is no
   Accent column and no Accent facet (C4).
 - **Tone:** a Tone column is drawn even when every voice has the same tone
   (Minor 8; K: "always stay").
-- **Ethnicity:** no column. The facet lists exactly the labels in use, and
-  search finds them.
+- **Ethnicity (replaced C6):**
+  - no column;
+  - the Perceived ethnicity facet lists exactly the distinct labels served,
+    from both the labelled and the designed voices;
+  - unlabelled voices appear under no facet value, and they show when the facet
+    has no selection;
+  - searching a label finds exactly the voices that carry it.
+- **C11:** the host declares the Perceived ethnicity field with product's §5
+  note as its `note`: "Labels describe how a voice sounds to a listener, or how
+  Khaos designed it. Each voice's details give the source." That exact text is
+  the facet's `aria-describedby` target, outside the menu. A second field with
+  the generic note keeps its own text, and a field with no `note` shows none.
 - **Glyph columns:** Play and "Current voice" are hidden-label column headers.
 - **Facet note:** a field's `note` renders outside the menu, and the menu has
   `aria-describedby` pointing to it (M8).
@@ -617,6 +688,8 @@ Name and Tone stay (C3).
     plain text with an id;
   - `MenuContent` gets `aria-describedby={id}`;
   - the host supplies the note, and the kit never infers provenance.
+- **Search with `fields`** (moved here from K5): it covers the name, the
+  description and each field whose `search` is not false.
 - **Types:** the `facets` and `onfilter` keys widen to `string` (CHANGELOG).
 
 **Checks:**
@@ -700,8 +773,9 @@ suffixes, then the description and footer`.
     `:focus-visible` does not match.
   - Contrast in both themes.
 - **Source read:** 70ch, no transition, the ring only under `:focus-visible`.
-- **Packaging:**
-  - the fixture under `storyCast`;
+- **Packaging:** the new-export list in §4's "common files":
+  - the `storyCast` filing in `taxonomy.js`, which `check-taxonomy` checks;
+  - every export-count mention flagged by `check-export-count`;
   - the barrel and index;
   - `docs/using-the-library.md`;
   - the consumer probe;
@@ -713,7 +787,9 @@ suffixes, then the description and footer`.
 - `index.js` and `index.d.ts`;
 - `VoiceProfile.test.js`;
 - `fixtures.js`;
-- `docs/using-the-library.md`;
+- `apps/catalog/src/taxonomy.js`;
+- `docs/using-the-library.md`, and any other export-count mention that
+  `check-export-count` flags;
 - `scripts/check-consumer.mjs`;
 - `props-schema.test.js`;
 - the common files.
@@ -725,7 +801,7 @@ Alpine's adoption needs K6 in the same release.
 ### Not in this release: long facet menus (formerly K8)
 
 UI Lead (relayed): "do NOT admit K8 to this release; retain as separate
-follow-up". The designer's contract (`designer-kit-115/answers.md`, Q3) goes to
+follow-up". The designer's contract (khaos-home `f7dca5e`, `designer-kit-115-answers.md` Q3) goes to
 its own plan and its own red team when it is admitted.
 
 ## 5. Acceptance map
@@ -737,7 +813,8 @@ its own plan and its own red team when it is admitted.
 | C3: the drop order holds, and Play, ✓, Name and Tone never drop | K6 pure red |
 | C4: a trait with one value gets no column or facet (Tone excepted), and still shows in the profile | K6 red, K7 red |
 | C5: a curated value shows with its suffix, plus the facet note, reachable by assistive technology | K6 red (`aria-describedby`), K7 red |
-| C6, replaced by `rulings.md` lines 14–15: ethnicity shows in the profile with its source, as a facet of the labels in use, and is searchable; it is not a column | K6 red, K7 red |
+| C6, as replaced by `product-arch-decisions.md` §2 (from K's `rulings.md` lines 14–15): "Perceived ethnicity appears in the profile labelled 'Perceived ethnicity' with its source; as a facet listing exactly the distinct labels served; and in search, where searching a label finds the voices carrying it. It is never a table column." The suggestion-input clause is Engine's | K6 red (labelled, unlabelled and designed fixture), K7 red |
+| C11 (`product-arch-decisions.md` §7): the Perceived ethnicity facet always shows the §5 note; other facets keep the generic note rule | K6 red (§5 text as host copy, via `aria-describedby`) |
 | C7: the profile of a tone-only voice shows Tone and the host's note | K7 red |
 | C8: the Narrator's counts show when served, and are empty (never 0) when not | K4 red 1 |
 | D2: glyph column headers are hidden but still named | K2 red, K6 red |
@@ -785,14 +862,30 @@ Exit 2 is red.
 
 | Item | Setting |
 |---|---|
-| Driver | Python Playwright 1.54, which the KP5 builder used |
-| Browser | The cached Chromium in `~/Library/Caches/ms-playwright`, `chromium-1255` |
-| Download | None (`PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD` semantics) |
+| Driver | Python Playwright 1.54 |
+| Browser | Launched with an explicit `executable_path` to the cached Chrome for Testing 159.0.8154.6 binary: `/Users/k/Library/Caches/ms-playwright/chromium-1255/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing` |
+| Download | None. No `playwright install` |
 | Profile | Isolated |
 | Page | The catalog dev server in the builder's own Treehouse lease, on its own port (never 5173) |
 
-Each run records the driver and browser versions, which this plan has **not**
-verified.
+**Why the explicit path.** Driver 1.54's own `browsers.json` pins chromium
+**1181** (Chrome 139), and that build is not cached. Launching without an
+explicit path would try to resolve 1181 and fail.
+
+**Precedent.** kit178 used Node Playwright with `executablePath` pointing at
+chromium-1255. The binary's path was confirmed by `find` on 2026-12-13. That a
+1.54 driver drives a Chrome 159 binary is **unverified** until step 0 below.
+
+**Step 0, the smoke launch**, before any red of any native-gated part:
+
+1. Launch that binary through the driver.
+2. Open `about:blank`, then the catalog page.
+3. Record `browser.version`, the driver version, the page title, and the exit
+   status and output, in the evidence.
+
+If step 0 fails, **every native-gated part (K1, K3, K4, K6, K7) is CANNOT RUN**.
+UI Lead then chooses a different driver, for example Node Playwright as in
+kit178, before K1 starts. No builder substitutes a driver on their own.
 
 **Blocking.** The native evidence is required for K1, K3, K4, K6 and K7.
 **CANNOT RUN blocks the PR.** It is a red, not a pass. The builder reports it
@@ -833,6 +926,7 @@ to the parent, and nothing substitutes jsdom.
 | Q1 | The designer wanted the profile's scrollbar "kept visible", but macOS overlay scrollbars cannot guarantee that without custom styling. Accept the platform behaviour, or ask for a visible overflow cue? | Designer | Platform behaviour. No custom scrollbar |
 | Q2 | Keep Tone always drawn (K's "always stay"), even though product's rule says a column needs 2 or more distinct values? | Product | Tone is always drawn |
 | Q3 | Should pinned rows take part in KP1's multi-select? | KP1 owner | Not decided here |
-| Q4 | The facet-note wording reads wrongly for Perceived ethnicity (the designer's point) | Product | The host's copy. No kit change |
+| ~~Q4~~ | **Closed.** Product supplied the Perceived ethnicity note wording (`product-arch-decisions.md` §5). K6 tests it as host copy | — | — |
+| Q7 | Keep or defer §3.2 (font-load re-measure)? | UI Lead | Option A, keep |
 | Q5 | Confirm release consent with K | UI Lead, with K directly | No tag until confirmed |
 | Q6 | Which local font file should the font-load witness use? It needs a wider face than system-ui | Builder, reporting to UI Lead | Any installed face, with its path and SHA-256 recorded |
