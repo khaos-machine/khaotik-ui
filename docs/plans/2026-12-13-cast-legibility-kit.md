@@ -16,16 +16,17 @@ source string. The kit owns layout, measurement and keyboard mechanics.
 Vitest and testing-library, a canvas 2D context for text metrics (precedent:
 `lib/atlas/drawing.js`), and the semantic tokens. No new dependency.
 
-**Status:** planner revision 2 for UI Lead (the kit lead), 2026-12-13. It
-folds in UI Lead's first review, which the coordinator relayed. Not
+**Status:** planner revision 3 for UI Lead (the kit lead), 2026-12-13. It
+folds in UI Lead's first review (relayed by the coordinator) and the
+designer's answers. Not
 red-teamed, not plan-reviewed, not built. **No #115 code and no heavy work
 until this plan has passed review and there is an explicit scheduling
 decision. Perform (KP2 onward) stays first.**
 
 **API status:** every new name in this plan is **provisional, opt-in and
 documented**: `truncate={false}`, column `fit` and `fitInset`, `labelHidden`,
-`pinnedPlacement='body'`, `fields` and `VoiceField`, and `FacetMenu`
-`summary`. JSDoc marks each one "provisional" until a release has been
+`pinnedPlacement='body'`, `measureRows`, `fields` and `VoiceField`, and
+`FacetMenu` `summary` and `note`. JSDoc marks each one "provisional" until a release has been
 adopted. No default path changes, except where §4 names the change.
 
 **Revision 2 changes (UI Lead's review):**
@@ -43,10 +44,18 @@ adopted. No default path changes, except where §4 names the change.
 - the stale C6 is replaced;
 - `VoiceProfile` can be prepared separately from its adoption.
 
-The designer's answers file
-(`/private/tmp/claude-501/s/882258686977/scratchpad/designer-kit-115/answers.md`)
-did not exist when this revision was written. Q1 and Q2 stay open until it
-does.
+**Revision 3 folds in the designer's answers**
+(`/private/tmp/claude-501/s/882258686977/scratchpad/designer-kit-115/answers.md`,
+uncommitted scratchpad, read 2026-12-13):
+
+- **Q1:** the profile is a keyboard stop only while it overflows. Its contract
+  is in K7.
+- **Q2:** floors are fixed to the whole supplied catalog, built in K1, and
+  VoiceBrowser passes its full `voices`.
+- **The designer's Q3** (long facet menus with type-to-filter and accent
+  groups): this is planned as **K8, a separate optional part, with scope pending
+  product and UI Lead**. It is not folded into K5 or K6, and it is not in the
+  release unless both admit it.
 
 ## 0. Authority, inputs and baseline
 
@@ -120,7 +129,8 @@ UI Lead required these settled first. They apply to K1 and to every adopter.
 - **What is measured:** for each column that declares `fit` in a table with
   `truncate={false}`, the kit measures the column's text value
   (`col.value(row)`) and its subtitle (`col.subtitle(row)`) over **every row
-  supplied**: `rows` plus `pinned`. That is not the window, not `shown`, and not
+  supplied for measurement**: `measureRows` when it is given, otherwise `rows`
+  plus `pinned`. That is not the window, not `shown`, and not
   only the rendered rows. The header label is measured too, unless the column
   hides it (K2).
 - **Word floor:** the widest *token* after splitting at whitespace and **after**
@@ -200,10 +210,15 @@ UI Lead required these settled first. They apply to K1 and to every adopter.
   natively. A failure blocks the PR.
 - KP2's `followCurrent` already loops until `offsets` settle. K1 adds no second
   scroll path.
-- **Note for adopters:** `VoiceBrowser` passes its *filtered* list as `rows`. So
-  floors and drops follow the filtered set while the user types. That is
-  correct, but columns may change width or reappear during a search. See open
-  question Q2.
+- **Floors are stable while filtering (designer Q2).** A new provisional,
+  opt-in `DataTable` prop, `measureRows?: readonly any[]`, holds the rows whose
+  text sets the floors. It defaults to `rows` plus `pinned`. `VoiceBrowser`
+  passes its full, unfiltered `voices`, so typing a search or choosing a facet
+  never changes a column's width, drops a column or brings one back. Floors
+  change only when `measureRows` changes (a reload, a new voice) or a font
+  loads. `CastTable` needs nothing, because it never filters. **Functional
+  gate:** a search keystroke and a facet change each make 0 measure calls and
+  leave the tracks string unchanged.
 
 ### 3.5 Row height, keyboard and accessibility
 
@@ -231,12 +246,15 @@ measurement protocol below has produced a baseline that UI Lead accepts.
 |---|---|
 | First floor computation, 2,200 rows × 8 `fit` columns, cold cache | ≤ 50 ms |
 | Re-measure after `loadingdone` (cache cleared), same size | ≤ 50 ms |
-| Recompute after a search keystroke (rows change, warm cache), 2,200 rows | ≤ 8 ms |
+The former 8 ms search-keystroke budget is withdrawn. With `measureRows`, a
+keystroke makes no measurement at all, which is now a functional gate.
 
 **Functional gates, not budgets** (they block the PR whatever the timings say):
 
 - a virtual scroll through the whole list makes zero measure calls and zero
   track changes (§3.4);
+- a search keystroke or a facet change in `VoiceBrowser` makes zero measure
+  calls and zero track changes (§3.4);
 - the DOM holds the window, the overscan and KP2's one retained row, unchanged
   from today.
 
@@ -311,6 +329,9 @@ so this source read is required.
   `fitInset?: number`.
 - New pure helper `textTracks` (§3.1).
 - Font-load listeners (§3.2).
+- New prop `measureRows?: readonly any[]` (§3.4), default `rows` plus `pinned`.
+  A test asserts that changing `rows` with `measureRows` unchanged makes 0
+  measure calls and leaves the tracks string unchanged.
 - `variableRows` includes `!truncate`.
 - The class `table--whole` (the name is the builder's choice) carries §3.3's CSS.
 - The default path and `wrap` stay byte-identical in output.
@@ -566,7 +587,10 @@ The baseline has no `fields` prop, so it fails.
 - Trait tracks are `fit: 'content'`. Name is `fit: 'fill'`, minmax 120 as the
   declared minimum. "Used in this story" is `fit: 'fill'` with its 120px floor
   (design D3) and `priority: 1`.
-- The table runs with `truncate={false}`. Play and Current use `labelHidden`, and
+- The table runs with `truncate={false}` and `measureRows={voices}` (the full
+  catalog, designer Q2). A test asserts that a query and a facet change leave
+  the tracks string unchanged and make 0 measure calls.
+- Play and Current use `labelHidden`, and
   the Current label becomes "Current voice" (design D2).
 - `facets` and `onfilter` key types widen from the closed `FacetField` union to
   `string`. This is a type-level change for Alpine's own `FacetField` alias at
@@ -613,7 +637,10 @@ then the description and footer`. Assert:
 - with `note` (the tone-only case, C7), the note follows Tone;
 - there are no tab stops when the content fits;
 - with an overflow stub (`scrollHeight` > `clientHeight`), the section has
-  `tabindex="0"` and its accessible name.
+  `tabindex="0"` and its accessible name;
+- when the overflow ends while the section is focused, it keeps focus and loses
+  `tabindex` on blur;
+- a new `voice` resets `scrollTop` to 0.
 
 The component is initially absent. After it is created, the behavioural
 assertions are the oracle: a missing import alone is not proof.
@@ -635,12 +662,22 @@ assertions are the oracle: a missing import alone is not proof.
 - Values wrap at word boundaries and are never clamped.
 - Overflow: `max-height: var(--voice-profile-max, none); overflow: auto`. The
   host sets the cap (about 40% of the pane, Alpine's call).
-- **Keyboard access to overflow is the kit's.** A `ResizeObserver` compares
-  `scrollHeight` with `clientHeight`. While the content overflows, the section
-  takes `tabindex="0"` and a visible focus ring, and arrow keys and Page keys
-  scroll it natively. While it fits, it has no tab stop (design D4). This is
-  provisional until the designer's answer arrives (Q1); a different answer
-  changes only this bullet.
+- **Keyboard access to overflow is the kit's** (designer Q1, amending D4 to "no
+  tab stops unless it scrolls"):
+  - A `ResizeObserver` compares `scrollHeight` with `clientHeight`.
+  - **While it overflows:** the section takes `tabindex="0"`, an inset focus
+    ring drawn with the kit's focus token, and stays visible in the tab order
+    between the host's preceding and following controls. The browser's own
+    scroll keys scroll it: arrows, Page Up and Page Down, Home, End and Space.
+    No custom keys are added. The platform scrollbar stays visible; there is no
+    fade.
+  - **While it fits:** no tab stop.
+  - **If it stops overflowing while focused:** it keeps focus, and drops out of
+    the tab order on blur. Focus is never pulled away.
+  - **When the `voice` changes:** it scrolls to the top and decides again
+    whether it is a stop. It is not announced.
+  - A pointer click inside does not focus it.
+  - The cap value and the name string are Alpine's.
 - It is not a live region. There is no play control.
 - **Motion is Alpine's.** The kit part has no entrance or exit transition.
   Alpine's placement owns the 150ms height change and its reduced-motion
@@ -651,8 +688,9 @@ assertions are the oracle: a missing import alone is not proof.
 - **States:** no fields (tone only), a partial voice, a long description,
   single-valued traits, both themes.
 - **Contrast:** secondary text in both themes, natively.
-- **Native keyboard:** Tab reaches an overflowing profile, and arrow keys and
-  Page keys scroll it.
+- **Native keyboard, at 768:** with a long description, Tab reaches the
+  profile and ↓ scrolls it. With a short description, Tab skips it. A
+  screen-reader pass is **unverified** and belongs to Alpine's adoption.
 - **Packaging:**
   - a source-read check of the 70ch measure, and that the root has no
     transition;
@@ -676,6 +714,90 @@ not touch DataTable, KP2's code or VoiceBrowser. **Adoption dependency:**
 Alpine places the profile under its CastBar and passes the same `fields` as it
 gives VoiceBrowser. That adoption needs K6 in the same release, and Engine
 #313's data before it shows anything beyond Tone.
+
+### K8 (optional; scope pending product and UI Lead): long facet menus
+
+**Status:** not admitted. UI Lead's review keeps the long-menu redesign
+separate unless it is explicitly required. The designer argues that it is
+required (answers Q3): with K's 144 approved voices, Accent has about 32–37
+options on day one, and the full catalog has 79. K8 is built only if product and
+UI Lead both admit it. If it is not admitted, nothing in K1–K7 depends on it,
+and the menu keeps today's scrolling list.
+
+**First red:** in `FacetMenu.test.js`, add `a menu with more than 12 options
+shows a filter field that matches option text and group headings; chosen
+options hidden by the filter stay chosen`. Assert:
+
+- with 13 grouped options, a filter field is present;
+- typing "spanish" shows every option in the Spanish group;
+- a group with no match hides its heading;
+- "Any" and "Clear" are never filtered out;
+- a chosen option filtered out still appears in the trigger summary and its
+  accessible name;
+- the filter text resets when the menu reopens;
+- with 12 or fewer options, the menu is byte-for-byte today's `menu`.
+
+The baseline has no filter, so it fails.
+
+**Mechanism (designer contract, answers Q3):**
+
+- **Threshold:** a filter field appears automatically above 12 options. The
+  threshold is a constant, as the designer recommends; UI Lead may make it a
+  prop.
+- **Layout:**
+  - The field is pinned at the top of the menu, and the list scrolls beneath it
+    within the existing height cap.
+  - Group headings stay pinned while their group scrolls, and are not
+    selectable.
+  - "Any" stays at the top and "Clear" at the bottom.
+- **Matching:**
+  - Substring matching, ignoring case and diacritics, over each option and its
+    group heading.
+  - With no match, one line of host copy replaces the list.
+- **Keyboard:**
+  - Opening by keyboard focuses the field.
+  - ↑ and ↓ move the active option and skip headings.
+  - Space or Enter toggles the option, and the menu stays open.
+  - Esc clears the text if there is any; otherwise Esc closes the menu and
+    returns focus to the trigger.
+  - Tab closes the menu.
+- **Touch:** opening by touch does not focus the field. The field and the
+  options keep the 32px coarse minimum.
+- **Semantics:** the filtered variant is a filter field controlling a
+  multi-select list of labelled groups, not an ARIA `menu`. The active option is
+  exposed while focus stays in the field. A polite count status (host copy)
+  updates after typing settles. Short menus keep today's `menu` semantics.
+- **Grouping:** `FacetMenu` takes provisional `groups`, a list of
+  `{label, options}` with ungrouped options last under a host label.
+  `VoiceField` gains a provisional `group?: (voice) => string | undefined`
+  accessor. `VoiceBrowser` derives the groups from the whole catalog, so options
+  never narrow to other active facets. An accent served under two languages
+  takes the group of its first voice in catalog order, and a test covers that
+  case.
+- **Copy:** every string is the host's (field label, no-match line, count
+  status, ungrouped heading). The kit's defaults are neutral fallbacks.
+- **Alpine's part:** Accent declares its group as the Language display name.
+  Language and Ethnicity are flat. Perceived ethnicity comes last in field
+  order.
+
+**Checks:**
+
+- Both variants in light and dark, at 24px and 32px rows.
+- The 768px popover with pinned headings.
+- A native keyboard walk: open, type, arrows, toggle, Esc twice, Tab out.
+- Touch open without the on-screen keyboard.
+- The existing FacetMenu focus-restore and layering tests stay unchanged.
+
+A screen-reader pass of the filtered list is **unverified** until Alpine's
+adoption.
+
+**Files:** `components/svelte/FacetMenu.svelte`,
+`components/svelte/VoiceBrowser.svelte`, `components/svelte/lib/types.js`
+(`VoiceField.group`), generated declarations, `FacetMenu.test.js`,
+`VoiceBrowser.test.js`, a long-menu example in `fixtures.js` (captured voices,
+labelled diagnostic accents per D62/D74), and the common files.
+
+**Depends on K5 and K6.** If admitted, it joins the single #115 release.
 
 ## 5. Acceptance map
 
@@ -705,7 +827,8 @@ No #115 code and no heavy job runs before both.
   K2, K5, K7  ── no code dependency on KP2
   KP2 merged ─> K1 ─> K3 ─> K4
   K1 + K2 + K5 ─> K6
-  all of K1–K7 merged ─> one #115 release
+  K5 + K6 ─> K8  (only if admitted: scope pending product and UI Lead)
+  all of K1–K7 (+ K8 if admitted) merged ─> one #115 release
 ```
 
 - **One combined #115 release** after all seven parts merge. There is no
@@ -781,14 +904,16 @@ planner's own Treehouse lease. No build, issue, code or release was made.
 - There is one combined release.
 - Perform goes first, and nothing is built before review and a scheduling
   decision.
-- The long-menu redesign is a separate item, out of this plan.
+- The long-menu redesign stays separate unless it is explicitly required. It
+  is planned as optional K8, with scope pending product and UI Lead.
 
 ## 10. Open questions
 
 | # | Question | For | Current default in this plan |
 |---|---|---|---|
-| Q1 | How does the keyboard reach an overflowing profile? A designer is settling this | Designer (answers to `designer-kit-115/answers.md`, absent at this revision) | Focusable named region only while it overflows (K7) |
-| Q2 | Should Voices column widths stay stable over the full catalog rather than the filtered rows? A designer is settling this | Designer | Floors over the rows supplied. A "yes" adds one small provisional `DataTable` prop (the rows that set the floors) to K1, and VoiceBrowser passes all voices |
+| Q1 | Is K8 (long facet menus) admitted to #115? The designer says it is required (about 35 accents on day one). UI Lead keeps it separate unless it is explicitly required | Product and UI Lead | Planned as optional K8, built only if both admit it |
+| Q2 | The facet note's wording ("Some {trait plural} are estimates") reads wrongly for Perceived ethnicity, whose values are labels (designer open item) | Product | The kit renders whatever the host supplies, so no plan change follows |
+| — | Perceived ethnicity last in the filter row (designer) | Alpine | No kit change: facets render in field declaration order |
 | Q3 | Should KP1 multi-select include pinned (body) rows? | KP1 owner | Not decided here. K3 keeps pinned rows outside the row model |
 | Q4 | Who records the named machine and confirms an Inter font file is on it for §3.6? | UI Lead | The builder, at build time. CANNOT RUN if the file is missing |
 | Q5 | Does K confirm release consent? | UI Lead, with K directly | No tag until it is confirmed |
