@@ -213,7 +213,7 @@ export type Voice = {
      */
     qualityTier?: string;
     /**
-     * Without it the audition button renders disabled.
+     * Without it PlayToggle shows a no-sample dash; retained AudioPlayback-based prototypes disable play when their source is absent.
      */
     sampleURL?: string;
 };

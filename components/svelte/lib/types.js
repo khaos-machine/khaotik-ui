@@ -146,7 +146,7 @@
  * @property {string} [provider] Display name; also what the provider filter groups by.
  * @property {string} [providerId] Matched against `providerStatus` to resolve render-readiness.
  * @property {string} [qualityTier] `premium` (compared case-insensitively) marks the voice premium; anything else reads as standard.
- * @property {string} [sampleURL] Without it the audition button renders disabled.
+ * @property {string} [sampleURL] Without it PlayToggle shows a no-sample dash; retained AudioPlayback-based prototypes disable play when their source is absent.
  */
 
 /**
