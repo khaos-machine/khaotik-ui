@@ -1,8 +1,8 @@
 /**
- * A decimal string at two significant figures, rounded half up, with at least two decimals so
- * a whole-cent figure still reads as money: "0.000594" → "0.00059", "0.0392" → "0.039",
- * "1.5" → "1.50". A positive figure never reads as zero. Null for anything but a non-negative
- * plain decimal string (no sign, exponent, or bare point).
+ * A decimal string at max(2, the decimals two significant figures need) places, rounded half
+ * up: "12.345" → "12.35", "996" → "996.00", "0.000594" → "0.00059", "0.0392" → "0.039",
+ * "0.995" → "1.00", "0" → "0.00". A positive figure never reads as zero. Null for anything but
+ * a non-negative plain decimal string (no sign, exponent, or bare point).
  * @param {string | null | undefined} decimal
  * @returns {string | null}
  */
