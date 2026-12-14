@@ -146,7 +146,7 @@ declare const DataTable: import("svelte").Component<{
      */
     onselection?: (selection: Set<string>) => void;
     /**
-     * Multi-select: the focused row's id, owned by the host. It takes the keyboard, Space and Return, and is drawn by the focus ring, or a quieter outline while the grid lacks DOM focus.
+     * Multi-select: the focused row's id, owned by the host. It takes the keyboard, Space and Return, and is drawn by the focus ring, or a quieter outline while the grid lacks DOM focus. The host may echo it back late, keeping the order of the reports: moves, type-ahead, Space, Return and the anchor's fallback start from the table's latest focus report, and a `focused` matching no unechoed report is the host's own move, which the table adopts.
      */
     focused?: string;
     /**
@@ -301,7 +301,7 @@ type Props = {
      */
     onselection?: (selection: Set<string>) => void;
     /**
-     * Multi-select: the focused row's id, owned by the host. It takes the keyboard, Space and Return, and is drawn by the focus ring, or a quieter outline while the grid lacks DOM focus.
+     * Multi-select: the focused row's id, owned by the host. It takes the keyboard, Space and Return, and is drawn by the focus ring, or a quieter outline while the grid lacks DOM focus. The host may echo it back late, keeping the order of the reports: moves, type-ahead, Space, Return and the anchor's fallback start from the table's latest focus report, and a `focused` matching no unechoed report is the host's own move, which the table adopts.
      */
     focused?: string;
     /**

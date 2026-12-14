@@ -228,7 +228,9 @@ describe('keyboard (macOS convention)', () => {
 
   it('type-ahead selects the found row alone', async () => {
     const t = host({ focused: 'l0', selection: new Set(['l0', 'l1']) })
-    await key('l'); await key('i'); await key('n'); await key('e'); await key(' ')
+    // One letter: each further letter searches on from the table's latest focus, as type-ahead
+    // always has from the focused row, so "line" would walk l1 to l4 (host echo or not).
+    await key('l'); await key(' ')
     // Space is a host action, never type-ahead or a toggle.
     expect(t.onselection).toHaveBeenLastCalledWith(new Set(['l1']))
   })

@@ -60,7 +60,7 @@
    * @property {boolean} [multiselect] Turns on multi-selection (khaotik-ui#192): `selection` and `focused` replace `selected`, which is then ignored. Off, the table is single-select as before.
    * @property {ReadonlySet<string>} [selection] Multi-select: the selected ids, owned by the host. Drawn as the neutral selected fill with `aria-selected`; rows hidden by a filter stay selected.
    * @property {(selection: Set<string>) => void} [onselection] Multi-select: asked with the whole next selection. Click selects a row alone, Shift extends from the anchor, ⌘-click (Ctrl off a Mac) toggles, a scene header selects its scene, ↑ ↓ PageUp PageDown Home End and type-ahead select the destination alone (with Shift they extend), and ⌘A selects every row passing the filters. Ranges and ⌘A run over the body rows only: pinned rows join by click, ⌘-click or a plain move, and a Shift move never enters them. There is no keyboard toggle for one row. A Shift range is the selection as it stood when the anchor was set (or after ⌘A or a host replacement) plus the shown rows from the anchor to the target; a range never removes a row hidden by the filters. Ids that leave `rows` are pruned once a read has loaded. The host may echo `selection` back late, as long as the echoes keep the order of the reports: each gesture builds on the table's latest report. A `selection` matching no unechoed report is the host's own replacement (an earlier report echoed after a later one included); one that only drops ids leaving `rows` in the same update is a prune. A host Select all equal to the current selection does not reset the range base the way ⌘A does.
-   * @property {string} [focused] Multi-select: the focused row's id, owned by the host. It takes the keyboard, Space and Return, and is drawn by the focus ring, or a quieter outline while the grid lacks DOM focus.
+   * @property {string} [focused] Multi-select: the focused row's id, owned by the host. It takes the keyboard, Space and Return, and is drawn by the focus ring, or a quieter outline while the grid lacks DOM focus. The host may echo it back late, keeping the order of the reports: moves, type-ahead, Space, Return and the anchor's fallback start from the table's latest focus report, and a `focused` matching no unechoed report is the host's own move, which the table adopts.
    * @property {(id: string) => void} [onfocuschange] Multi-select: asked with the row focus moves to, including off a row a filter hid (the next shown row in story order, else the last).
    * @property {(row: any) => boolean} [rowFilter] Hides the rows it rejects as `filter` does, while they stay in the collection, so a host's own filters keep their selection.
    */
@@ -273,11 +273,23 @@
     if (focusedItem >= 0 && !indices.includes(focusedItem)) indices.push(focusedItem)
     return indices.sort((a, b) => a - b)
   })
-  /** The row the keyboard is on: the selection in single-select, the host's `focused` in multi-select. */
+  /** The row the focus marks are drawn on: the selection in single-select, the host's `focused` in multi-select. */
   const focusId = $derived(multiselect ? focused : selected)
   const selectedItem = $derived(focusId === '' ? -1 : items.findIndex((item) => item.kind === 'row' && rowKey(item.row) === focusId))
   /** The focused pinned row's index, or -1. */
   const pinnedAt = $derived(focusId === '' ? -1 : pinned.findIndex((row) => rowKey(row) === focusId))
+  // A host may echo `focused` back late too, so the keyboard, Space and Return, the anchor's
+  // fallback and the hand-off off a hidden row start from the working focus: the kit's latest
+  // focus report until the host has echoed every one, or the host's own move. The marks drawn
+  // (focus ring, roving tab stop) stay the host's, as the selection fill does.
+  /** The focus every gesture starts from. */
+  let workingFocus = $state('')
+  /** The focus reports the host has not echoed yet, oldest first. */
+  let unechoedFocus = /** @type {string[]} */ ([])
+  /** The row gestures start from: the selection in single-select, the working focus in multi-select. */
+  const fromId = $derived(multiselect ? workingFocus : selected)
+  const fromItem = $derived(fromId === '' ? -1 : items.findIndex((item) => item.kind === 'row' && rowKey(item.row) === fromId))
+  const fromPinned = $derived(fromId === '' ? -1 : pinned.findIndex((row) => rowKey(row) === fromId))
   /** @param {string} id */
   const isSelected = (id) => (multiselect ? selection.has(id) : selected !== '' && id === selected)
   const intendedTabStop = $derived(pinnedAt >= 0 ? -1 : selectedItem >= 0 ? selectedItem : (rowItems[0] ?? -1))
@@ -348,9 +360,11 @@
 
   /** Moves the focus mark: `onselect` in single-select, `onfocuschange` in multi-select. @param {string} id */
   function askFocus(id) {
-    if (id === focusId) return
-    if (multiselect) onfocuschange?.(id)
-    else onselect?.(id)
+    if (id === fromId) return
+    if (!multiselect) return onselect?.(id)
+    workingFocus = id
+    unechoedFocus.push(id)
+    onfocuschange?.(id)
   }
 
   // Multi-select (khaotik-ui#192). The anchor and the base are the kit's alone: the host never sees
@@ -382,7 +396,7 @@
   }
   /** An anchor that left the shown rows falls back to the focused row, else `id`. @param {string} id */
   function ensureAnchor(id) {
-    if (!rowIds.includes(anchor)) setAnchor(rowIds.includes(focusId) ? focusId : id, working)
+    if (!rowIds.includes(anchor)) setAnchor(rowIds.includes(fromId) ? fromId : id, working)
     return anchor
   }
   /** @param {string} id */
@@ -538,13 +552,37 @@
       if (next) report(next)
     })
   })
+  // An incoming `focused` equal to an unechoed focus report is an echo: it and every earlier
+  // report settle, and once none is left the host's focus is the working one. Anything else is
+  // the host's own move (an earlier report echoed after a later one included), which the table
+  // adopts. As with `selection`, the effect re-runs on another prop's update with the same
+  // `focused`; that one has already been handled, and taking it again would read a settled echo
+  // as a host move.
+  let arrivedFocus = /** @type {string | undefined} */ (undefined)
+  $effect(() => {
+    if (!multiselect) return
+    const now = focused
+    untrack(() => {
+      if (now === arrivedFocus) return
+      arrivedFocus = now
+      const echoed = unechoedFocus.indexOf(now)
+      if (echoed >= 0) {
+        unechoedFocus = unechoedFocus.slice(echoed + 1)
+        if (unechoedFocus.length === 0) workingFocus = now
+        return
+      }
+      unechoedFocus = []
+      workingFocus = now
+    })
+  })
   // A focused row a filter hid hands focus to the next shown row in story order, else the last.
   $effect(() => {
-    if (!multiselect || !focused || rowIds.includes(focused)) return
+    const from = workingFocus
+    if (!multiselect || !from || rowIds.includes(from)) return
     const story = rows.map((row) => rowKey(row))
-    if (!story.includes(focused)) return
-    const next = nextShown(story, new Set(rowIds), focused)
-    if (next) untrack(() => onfocuschange?.(next))
+    if (!story.includes(from)) return
+    const next = nextShown(story, new Set(rowIds), from)
+    if (next) untrack(() => askFocus(next))
   })
 
   /** Focus pinned row `k` without changing controlled selection. @param {number} k */
@@ -589,9 +627,9 @@
   function pinnedTarget(k, at) {
     if (pinned.length === 0) return -1
     if (k === 'Home') return 0
-    if (pinnedAt >= 0) {
-      if (k === 'ArrowUp') return Math.max(0, pinnedAt - 1)
-      return k === 'ArrowDown' && pinnedAt < pinned.length - 1 ? pinnedAt + 1 : -1
+    if (fromPinned >= 0) {
+      if (k === 'ArrowUp') return Math.max(0, fromPinned - 1)
+      return k === 'ArrowDown' && fromPinned < pinned.length - 1 ? fromPinned + 1 : -1
     }
     return k === 'ArrowUp' && at === 0 ? pinned.length - 1 : -1
   }
@@ -606,7 +644,7 @@
   function typeAhead(text) {
     const first = columns[0]
     if (!first || rowItems.length === 0) return -1
-    const from = Math.max(0, rowItems.indexOf(selectedItem))
+    const from = Math.max(0, rowItems.indexOf(fromItem))
     for (let step = 1; step <= rowItems.length; step += 1) {
       const i = rowItems[(from + step) % rowItems.length]
       const item = items[i]
@@ -631,13 +669,13 @@
     const extend = multiselect && e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && MOVES.includes(e.key)
     if (!extend && (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey)) return
     if (e.key === ' ') {
-      if (onspace && focusId && (selectedItem >= 0 || pinnedAt >= 0)) {
+      if (onspace && fromId && (fromItem >= 0 || fromPinned >= 0)) {
         e.preventDefault()
-        onspace(focusId)
+        onspace(fromId)
       }
       return
     }
-    const at = rowItems.indexOf(selectedItem)
+    const at = rowItems.indexOf(fromItem)
     const page = Math.max(1, Math.floor(height / effectiveRowHeight) - 1)
     /** @type {number | null} */
     let to = null
@@ -655,9 +693,9 @@
     else if (e.key === 'Home') to = 0
     else if (e.key === 'End') to = rowItems.length - 1
     else if (e.key === 'Enter') {
-      if (focusId && (selectedItem >= 0 || pinnedAt >= 0)) {
+      if (fromId && (fromItem >= 0 || fromPinned >= 0)) {
         e.preventDefault()
-        onopen?.(focusId)
+        onopen?.(fromId)
       }
       return
     } else if (e.key.length === 1 && e.key !== ' ') {

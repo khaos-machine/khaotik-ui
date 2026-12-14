@@ -209,10 +209,133 @@ describe('a host Select all equal to the current selection (A9)', () => {
   })
 })
 
+// Focus takes the same model as selection: the table keeps its own latest focus report and the
+// reports the host has not echoed yet. Moves, the anchor's fallback, Space and Return, and the
+// hand-off off a hidden row all start from that focus. An incoming `focused` equal to an unechoed
+// report is an echo (it and every earlier report settle); anything else is the host's own move,
+// which the table adopts.
+describe('focus under a host that echoes late', () => {
+  const key = (k, mods = {}) => fireEvent.keyDown(screen.getByRole('grid'), { key: k, ...mods })
+  const focusReports = (t) => t.queue.filter((n) => n.focused !== undefined).map((n) => n.focused)
+
+  it('two ↓ before their echoes move two rows', async () => {
+    const t = lateHost()
+    await fireEvent.click(t.row('l2')); await t.flush()
+    await key('ArrowDown')
+    await key('ArrowDown')
+    expect(focusReports(t)).toEqual(['l3', 'l4'])
+    expect(t.picked()).toEqual(['l4'])
+    await t.flush()
+    await key('ArrowDown', { shiftKey: true })
+    expect(t.picked()).toEqual(['l4', 'l5'])
+  })
+
+  it('a move back to the row the host still shows is reported', async () => {
+    const t = lateHost()
+    await fireEvent.click(t.row('l2')); await t.flush()
+    await fireEvent.click(t.row('l5'))
+    await fireEvent.click(t.row('l2'))
+    expect(focusReports(t)).toEqual(['l5', 'l2'])
+    await t.flush()
+    await key('ArrowDown')
+    expect(focusReports(t)).toEqual(['l3'])
+  })
+
+  it('an echo of an earlier report is not a host move: moves keep building on the latest', async () => {
+    const t = lateHost()
+    await fireEvent.click(t.row('l2')); await t.flush()
+    await key('ArrowDown')
+    await key('ArrowDown')
+    // Deliver the first move's selection and focus only; the second is still unechoed.
+    await t.flushOne(); await t.flushOne()
+    await key('ArrowDown')
+    expect(focusReports(t).at(-1)).toBe('l5')
+  })
+
+  it('the host moving focus while a report is unechoed is adopted', async () => {
+    const t = lateHost()
+    await fireEvent.click(t.row('l2')); await t.flush()
+    await key('ArrowDown')
+    t.queue.length = 0
+    await t.view.rerender({ focused: 'l8' })
+    await key('ArrowDown')
+    expect(focusReports(t)).toEqual(['l9'])
+  })
+
+  it('an earlier focus report echoed after a later one is a host move', async () => {
+    const t = lateHost()
+    await fireEvent.click(t.row('l2')); await t.flush()
+    await key('ArrowDown')
+    await key('ArrowDown')
+    t.queue.length = 0
+    await t.view.rerender({ focused: 'l4' })
+    await t.view.rerender({ focused: 'l3' })
+    await key('ArrowDown')
+    expect(focusReports(t)).toEqual(['l4'])
+  })
+
+  it('Return and Space act on the latest focus', async () => {
+    const onopen = vi.fn(), onspace = vi.fn()
+    const t = lateHost({ onopen, onspace })
+    await fireEvent.click(t.row('l2')); await t.flush()
+    await key('ArrowDown')
+    await key('Enter')
+    await key(' ')
+    expect(onopen).toHaveBeenLastCalledWith('l3')
+    expect(onspace).toHaveBeenLastCalledWith('l3')
+  })
+
+  it('a filter hiding the latest focus hands it on, and an anchor it hid falls back to it', async () => {
+    const t = lateHost()
+    await fireEvent.click(t.row('l2')); await t.flush()
+    await fireEvent.click(t.row('l5'), { ctrlKey: true })
+    // The host still shows focus on l2; the table's focus and anchor are l5.
+    await t.view.rerender({ rowFilter: (r) => r.id !== 'l5' })
+    expect(focusReports(t)).toEqual(['l5', 'l6'])
+    await fireEvent.click(t.row('l8'), { shiftKey: true })
+    expect(t.picked()).toEqual(['l2', 'l5', ...ids(6, 8)])
+  })
+
+  it('the pinned rows are walked from the latest focus', async () => {
+    const pinned = [{ id: 'p0', text: 'Narrator', scene: '' }, { id: 'p1', text: 'Crowd', scene: '' }]
+    const t = lateHost({ pinned })
+    await fireEvent.click(t.row('l0')); await t.flush()
+    await key('ArrowUp')
+    await key('ArrowUp')
+    await key('ArrowUp')
+    expect(focusReports(t)).toEqual(['p1', 'p0'])
+    await key('ArrowDown')
+    await key('ArrowDown')
+    expect(focusReports(t)).toEqual(['p1', 'p0', 'p1', 'l0'])
+  })
+
+  it('Return and Space do nothing once the latest focus has left the rows', async () => {
+    const onopen = vi.fn(), onspace = vi.fn()
+    const t = lateHost({ onopen, onspace })
+    await fireEvent.click(t.row('l2')); await t.flush()
+    await key('ArrowDown')
+    await t.view.rerender({ rows: lines.filter((r) => r.id !== 'l3') })
+    await key('Enter')
+    await key(' ')
+    expect(onopen).not.toHaveBeenCalled()
+    expect(onspace).not.toHaveBeenCalled()
+  })
+
+  it('a re-sent focused prop with the same id changes nothing', async () => {
+    const t = lateHost()
+    await fireEvent.click(t.row('l2')); await t.flush()
+    await key('ArrowDown')
+    await t.view.rerender({ focused: 'l2' })
+    await key('ArrowDown')
+    expect(focusReports(t)).toEqual(['l3', 'l4'])
+  })
+})
+
 // Review 3's independent property test, with its model, seeds and gesture mix, run twice: with a
 // host that echoes at once, and with a host that echoes each report in order after 0 to 3 gestures.
-// After every step the table's own selection (its latest report, or the host's replacement) must
-// equal the model.
+// After every step the table's own selection (its latest report, or the host's replacement) and its
+// own focus (its latest focus report) must equal the model. The model's moves and anchor fallback
+// step from its own focus, never from the host's possibly stale one.
 const N = 40
 const all = Array.from({ length: N }, (_, i) => ({ id: `r${i}`, text: `Row ${i}`, scene: `Scene ${'ABCD'[Math.floor(i / 10)]}` }))
 const propColumns = [
@@ -245,6 +368,8 @@ describe('the Shift model holds whenever the host echoes, in order (review 3 pro
         let present = [...all], hidden = new Set(), query = ''
         // What the host has given the table, and the table's own selection.
         let sel = new Set(), focus = '', kit = new Set()
+        // The model's focus, and the table's latest focus report.
+        let mfocus = '', kitFocus = ''
         /** @type {Array<{ due: number, selection?: Set<string>, focused?: string }>} */
         const pending = []
         let step = 0, lastDue = 0, maxPending = 0
@@ -257,7 +382,10 @@ describe('the Shift model holds whenever the host echoes, in order (review 3 pro
           kit = new Set(s)
           enqueue({ selection: s })
         })
-        const onfocuschange = vi.fn((f) => enqueue({ focused: f }))
+        const onfocuschange = vi.fn((f) => {
+          kitFocus = f
+          enqueue({ focused: f })
+        })
         const props = () => ({ rows: present, rowFilter: hidden.size ? (x) => !hidden.has(x.id) : undefined, filter: query, selection: sel, focused: focus })
         const view = render(DataTable, { props: { columns: propColumns, rowKey: (x) => x.id, label: 'R', viewportHeight: 480, rowHeight: 24, overscan: 80, multiselect: true, groupBy: (x) => x.scene, onselection, onfocuschange, ...props() } })
         const grid = screen.getByRole('grid')
@@ -281,7 +409,7 @@ describe('the Shift model holds whenever the host echoes, in order (review 3 pro
         const ensure = (target) => {
           const v = vis()
           if (!v.includes(anchor)) {
-            anchor = v.includes(focus) ? focus : target
+            anchor = v.includes(mfocus) ? mfocus : target
             mbase = new Set(kit)
           }
         }
@@ -316,32 +444,37 @@ describe('the Shift model holds whenever the host echoes, in order (review 3 pro
           }
           if (pending.some((n) => n.selection)) unechoed++
           if (g.startsWith('s') && g !== 'shiftHead' && hiddenSel.length) guarded++
-          const page = 19, at = v.indexOf(focus)
+          const page = 19, at = v.indexOf(mfocus)
           if (g === 'click') {
             const id = pick(v)
             await fireEvent.click(el(id))
             exp = new Set([id])
+            mfocus = id
             anchor = id
             mbase = new Set(exp)
           } else if (g === 'ctrl') {
             const id = pick(v)
             await fireEvent.click(el(id), { ctrlKey: true })
             exp = toggle(before, [id])
+            mfocus = id
             anchor = id
             mbase = new Set(exp)
           } else if (g === 'shiftClick') {
             const id = pick(v)
             exp = shift(id)
+            mfocus = id
             await fireEvent.click(el(id), { shiftKey: true })
           } else if (g === 'head' || g === 'shiftHead' || g === 'ctrlHead') {
             const sc = sceneOf(pick(v)), list = v.filter((id) => sceneOf(id) === sc)
             if (g === 'head') {
               exp = new Set(list)
+              mfocus = list[0]
               anchor = list[0]
               mbase = new Set(exp)
               await fireEvent.click(hd(sc))
             } else if (g === 'ctrlHead') {
               exp = toggle(before, list)
+              mfocus = list[0]
               anchor = list[0]
               mbase = new Set(exp)
               await fireEvent.click(hd(sc), { ctrlKey: true })
@@ -351,6 +484,7 @@ describe('the Shift model holds whenever the host echoes, in order (review 3 pro
               const last = v.indexOf(list.at(-1))
               const to = from > last ? list[0] : list.at(-1)
               exp = shift(to)
+              mfocus = to
               await fireEvent.click(hd(sc), { shiftKey: true })
             }
           } else if (['down', 'sDown', 'sUp', 'sHome', 'sEnd', 'sPgDn', 'sPgUp'].includes(g)) {
@@ -362,6 +496,7 @@ describe('the Shift model holds whenever the host echoes, in order (review 3 pro
               anchor = v[to]
               mbase = new Set(exp)
             } else exp = shift(v[to])
+            mfocus = v[to]
             await fireEvent.keyDown(grid, { key: k, shiftKey: g !== 'down' })
           } else if (g === 'cmdA') {
             await fireEvent.keyDown(grid, { key: 'a', ctrlKey: true })
@@ -391,18 +526,30 @@ describe('the Shift model holds whenever the host echoes, in order (review 3 pro
             exp = new Set(next)
             mbase = new Set(next)
           }
+          // A focused row the filters hide hands focus to the next shown row in story order, else the
+          // nearest before it; a focused row that left the rows keeps focus where it is.
+          const vNow = vis()
+          if (mfocus && vNow.length && !vNow.includes(mfocus) && present.some((x) => x.id === mfocus)) {
+            const story = present.map((x) => x.id), at2 = story.indexOf(mfocus)
+            mfocus = story.slice(at2 + 1).find((id) => vNow.includes(id)) ?? story.slice(0, at2).reverse().find((id) => vNow.includes(id))
+          }
           await settle()
           const where = `${mode} seed ${SEED.toString(16)} step ${step} ${g}`
           expect(srt(kit), where).toEqual(srt(exp))
+          expect(kitFocus, `${where} focus`).toBe(mfocus)
           if (!['click', 'cmdA', 'head', 'replace', 'prune'].includes(g) && g !== 'down') for (const id of hiddenSel) expect(kit.has(id), `${where} dropped hidden ${id}`).toBe(true)
           if (pending.length === 0) {
             expect(srt(sel), `${where} host and table agree`).toEqual(srt(kit))
+            expect(focus, `${where} host and table agree on focus`).toBe(mfocus)
+            const marked = [...view.container.querySelectorAll('.table__data--focus')].map((node) => node.getAttribute('data-ui-id'))
+            expect(marked, `${where} focus mark`).toEqual(present.some((x) => x.id === mfocus) ? [`table.row.${mfocus}`] : [])
             const vv = vis()
             if (vv.length && present.some((x) => x.id === focus)) expect(vv.includes(focus), `${where} focus ${focus} not shown`).toBe(true)
           }
         }
         await settle(Infinity)
         expect(srt(sel), `${mode} seed ${SEED.toString(16)}: the host ends on the table's selection`).toEqual(srt(kit))
+        expect(focus, `${mode} seed ${SEED.toString(16)}: the host ends on the table's focus`).toBe(kitFocus)
         console.log(`echo property ${mode} 0x${SEED.toString(16)}: steps ${STEPS}, gestures ${JSON.stringify(seen)}, guarded ${guarded}, steps with an unechoed report ${unechoed}, most pending ${maxPending}`)
         expect(Object.keys(seen).length).toBe(new Set(G).size)
         expect(guarded).toBeGreaterThan(20)

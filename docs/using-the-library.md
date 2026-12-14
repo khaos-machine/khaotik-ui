@@ -555,6 +555,13 @@ earlier report echoed after a later one. If you delete rows, you may drop their
 ids from `selection` in the same update; the table treats that as a prune, not
 a replacement.
 
+`focused` may be echoed late on the same terms. The move keys, type-ahead,
+Space, Return and the anchor's fallback start from the table's own latest focus
+report, and a filter hiding that row hands focus on from it. A `focused` that
+matches no unechoed report is your own move, and the table adopts it. The focus
+ring and the Tab stop stay where your `focused` puts them, as the selection fill
+follows your `selection`.
+
 Filter with `filter` or `rowFilter`, not by passing fewer `rows`. A row a filter
 hides keeps its selection. An id that leaves `rows` is pruned through
 `onselection` once `status` is loaded. The table shows no count and announces
