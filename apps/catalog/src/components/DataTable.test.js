@@ -495,6 +495,31 @@ describe('type-ahead refining (#234)', () => {
     expect(t.at()).toBe('r4') // "l" moved on from r3; "lx" found nothing and stayed
     expect(t.onselect).toHaveBeenCalledTimes(1)
   })
+
+  // The search origin (#234): with no focus, or focus on a pinned row, the search starts before the
+  // first body row, so row 0 is a candidate; a second "a" row proves it is found first, not last.
+  describe('search origin', () => {
+    const fruit = ['Apple', 'Lamp', 'Avocado', 'Lid'].map((name, i) => ({ id: `f${i}`, name }))
+    const pinned = [{ id: 'narrator', name: 'Narrator' }]
+    const typeA = async (selected, extra = {}) => {
+      const onselect = vi.fn()
+      render(DataTable, { props: { ...props, rows: fruit, selected, onselect, ...extra } })
+      await fireEvent.keyDown(screen.getByRole('grid'), { key: 'a' })
+      return onselect
+    }
+
+    it('with no focus, the first row is found', async () => {
+      expect(await typeA('')).toHaveBeenLastCalledWith('f0')
+    })
+
+    it('with focus on a pinned row, the first row is found', async () => {
+      expect(await typeA('narrator', { pinned })).toHaveBeenLastCalledWith('f0')
+    })
+
+    it('with focus on the first row, its letter cycles on to the next match', async () => {
+      expect(await typeA('f0')).toHaveBeenLastCalledWith('f2')
+    })
+  })
 })
 
 describe('Cast collection contracts (#174)', () => {

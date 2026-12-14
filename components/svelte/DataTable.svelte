@@ -642,11 +642,15 @@
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let typedTimer
 
-  /** The next row after row `origin` whose first column starts with `text`, wrapping. @param {string} text @param {string} origin */
+  /**
+   * The next row after row `origin` whose first column starts with `text`, wrapping. An origin that
+   * is no body row (none, or a pinned row) searches from before the first body row (#234).
+   * @param {string} text @param {string} origin
+   */
   function typeAhead(text, origin) {
     const first = columns[0]
     if (!first || rowItems.length === 0) return -1
-    const from = Math.max(0, rowItems.findIndex((i) => keyAt(i) === origin))
+    const from = rowItems.findIndex((i) => keyAt(i) === origin)
     for (let step = 1; step <= rowItems.length; step += 1) {
       const i = rowItems[(from + step) % rowItems.length]
       const item = items[i]

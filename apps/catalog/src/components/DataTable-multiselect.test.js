@@ -260,6 +260,32 @@ describe('keyboard (macOS convention)', () => {
     expect(t.picked()).toEqual(['l3'])
   })
 
+  // The search origin (#234): no focus, or focus on a pinned row, searches from before the first
+  // body row; a second "a" row proves row 0 is found first, not last.
+  const fruitRows = ['Apple', 'Lamp', 'Avocado', 'Lid'].map((text, i) => ({ id: `l${i}`, text, scene: 'S' }))
+  const fruitPinned = [{ id: 'narrator', text: 'Narrator', scene: '' }]
+
+  it('type-ahead with no focus finds the first row (#234)', async () => {
+    const t = host({ rows: fruitRows })
+    await key('a')
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('l0')
+    expect(t.onselection).toHaveBeenLastCalledWith(new Set(['l0']))
+  })
+
+  it('type-ahead with focus on a pinned row finds the first row (#234)', async () => {
+    const t = host({ rows: fruitRows, pinned: fruitPinned, focused: 'narrator' })
+    await key('a')
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('l0')
+    expect(t.onselection).toHaveBeenLastCalledWith(new Set(['l0']))
+  })
+
+  it('type-ahead with focus on the first row cycles on to the next match (#234)', async () => {
+    const t = host({ rows: fruitRows, focused: 'l0' })
+    await key('a')
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('l2')
+    expect(t.onselection).toHaveBeenLastCalledWith(new Set(['l2']))
+  })
+
   it('⌘A selects every row passing the filters, off-screen included, and replaces the selection', async () => {
     const many = Array.from({ length: 1912 }, (_, i) => ({ id: `l${i}`, text: i % 2 ? 'odd' : 'even', scene: 'S' }))
     const t = host({ rows: many, filter: 'odd', selection: new Set(['l0', 'l3']), focused: 'l1' })
