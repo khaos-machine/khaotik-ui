@@ -24,6 +24,7 @@ import PlayToggle from '@khaos-machine/khaotik-ui/components/svelte/PlayToggle.s
 import TransportStrip from '@khaos-machine/khaotik-ui/components/svelte/TransportStrip.svelte'
 import FacetMenu from '@khaos-machine/khaotik-ui/components/svelte/FacetMenu.svelte'
 import CastWorkspaceFixture from './components/cast/CastWorkspaceFixture.svelte'
+import PerformTakesFixture from './components/perform/PerformTakesFixture.svelte'
 import Menu from '@khaos-machine/khaotik-ui/components/svelte/Menu.svelte'
 import SegmentedControl from '@khaos-machine/khaotik-ui/components/svelte/SegmentedControl.svelte'
 import StatusPill from '@khaos-machine/khaotik-ui/components/svelte/StatusPill.svelte'
@@ -595,6 +596,9 @@ const stackTakes = illustrativeTakes.slice(-3).map((take, i) => ({
 }))
 const stackHandlers = { onplay: () => {}, onstop: () => {}, onchoose: () => {}, onfocustake: () => {} }
 const stackCaption = 'Voices are AI-generated.'
+// The Perform diagnostic host's takes: the same three, each on a different bundled
+// sample so a listener hears which take the one owner is playing. Test media, not takes.
+const performTakes = stackTakes.map((take, i) => ({ ...take, playable: true, url: ['samples/female.m4a', 'samples/male.m4a', 'samples/neutral.m4a'][i] }))
 // VoiceStudio's lock mode (D90): a designed voice, made up for the catalog — see its examples.
 const lockLine = dialoguesData.find((d) => d.character === 'Madison' && !/[.!?]\s/.test(d.text))
 const lockingVoice = { name: 'Narrator', description: 'A calm, low storyteller who lets each line land', locked: false }
@@ -3584,18 +3588,31 @@ export const fixtures = [
     // playback owner, with a roving item per take (↑↓ move, Space plays, Return
     // chooses). Controlled: Chosen moves only when the host answers. The examples
     // have no owner, so nothing plays here; the shared-owner proof is the Perform
-    // diagnostic host.
+    // diagnostic host ('perform-takes').
     id: 'take-stack', name: 'TakeStack', kind: 'component', section: 'components', group: 'lists', component: TakeStack,
     examples: [
       { label: 'Takes, one chosen', props: { takes: stackTakes, chosenId: stackTakes[2].id, caption: stackCaption, ...stackHandlers, ondelete: () => {} } },
       { label: 'Stale, with and without a reason', props: { takes: stackTakes.map((t, i) => (i === 0 ? { ...t, stale: true, staleReason: 'The line changed after this take.' } : i === 1 ? { ...t, stale: true } : t)), chosenId: stackTakes[0].id, caption: stackCaption, ...stackHandlers } },
       { label: 'Choosing (pending)', props: { takes: stackTakes.map((t, i) => (i === 1 ? { ...t, pending: true } : t)), chosenId: stackTakes[2].id, caption: stackCaption, ...stackHandlers } },
+      { label: 'Choosing blocked, with the host’s reason', props: { takes: stackTakes.map((t) => ({ ...t, chooseReason: 'Read the takes before choosing.' })), chosenId: stackTakes[2].id, caption: stackCaption, ...stackHandlers } },
       { label: 'Failed and uncertain, with host actions', props: { takes: stackTakes.map((t, i) => (i === 0 ? { ...t, playable: false, durationMs: null, unavailableReason: "This take didn't finish.", problem: { kind: 'failed', text: "This take didn't finish.", actions: [{ id: 'retry', label: 'Try again', accessibleName: `Try ${t.name} again` }] } } : i === 1 ? { ...t, problem: { kind: 'uncertain', text: "We can't confirm this take was saved.", actions: [{ id: 'check', label: 'Check again' }] } } : t)), caption: stackCaption, ...stackHandlers, onaction: () => {}, ondelete: () => {} } },
       { label: 'Unknown length, no audio', props: { takes: [{ ...stackTakes[0], durationMs: null, playable: false }], caption: stackCaption, ...stackHandlers } },
       { label: 'Long direction, name and voice', props: { takes: [{ ...stackTakes[0], name: 'Take 12 of the second pass through the cellar scene', direction: 'Slower and lower, holding the pause after "door" until the house settles, then almost a whisper on the last word', voice: 'A long stored voice name that a narrow Takes pane has to wrap' }], caption: stackCaption, ...stackHandlers } },
       { label: 'No takes', props: { takes: [], caption: stackCaption } },
       { label: 'Reading', props: { status: 'reading', caption: stackCaption } },
       { label: 'Error', props: { status: 'error', message: "Couldn't read this line's takes. Try again in a moment." } },
+    ],
+  },
+  {
+    // The Perform diagnostic host (#189): TakeStack on one real playback owner, as
+    // Alpine's Takes pane hosts it. ILLUSTRATIVE (D62): the bundled samples stand in
+    // for takes and the choose answer is local; no Engine adapter. Space plays through
+    // the owner, Return chooses, and Chosen moves when the local answer arrives.
+    id: 'perform-takes', name: 'Perform takes', kind: 'screen', section: 'screens', group: 'audio', component: PerformTakesFixture,
+    examples: [
+      { label: 'Local host — bundled samples and a local answer, not Engine', props: { takes: performTakes, chosenId: performTakes[2].id, caption: stackCaption } },
+      { label: 'Choosing blocked', props: { takes: performTakes, chosenId: performTakes[2].id, caption: stackCaption, chooseReason: 'Read the takes before choosing.' } },
+      { label: 'Empty', props: { takes: [], caption: stackCaption } },
     ],
   },
   {

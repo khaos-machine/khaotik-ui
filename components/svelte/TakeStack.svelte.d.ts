@@ -49,9 +49,13 @@ declare const TakeStack: import("svelte").Component<{
          */
         staleReason?: string;
         /**
-         * A choose request for this take is in flight: the row is `aria-busy` and offers no second choose.
+         * A choose request for this take is in flight: the row is `aria-busy` and offers no second choose. Without a `chooseReason` it says "Choosing…".
          */
         pending?: boolean;
+        /**
+         * Why this take can't be chosen now, in the host's words ("Read the takes before choosing."). Shown in the row and describes the take and its "Use this take", which stays focusable, `aria-disabled`, and sends nothing; Return sends nothing either.
+         */
+        chooseReason?: string;
         /**
          * A failed or uncertain take, with the host's words and actions.
          */
@@ -182,9 +186,13 @@ type Props = {
          */
         staleReason?: string;
         /**
-         * A choose request for this take is in flight: the row is `aria-busy` and offers no second choose.
+         * A choose request for this take is in flight: the row is `aria-busy` and offers no second choose. Without a `chooseReason` it says "Choosing…".
          */
         pending?: boolean;
+        /**
+         * Why this take can't be chosen now, in the host's words ("Read the takes before choosing."). Shown in the row and describes the take and its "Use this take", which stays focusable, `aria-disabled`, and sends nothing; Return sends nothing either.
+         */
+        chooseReason?: string;
         /**
          * A failed or uncertain take, with the host's words and actions.
          */

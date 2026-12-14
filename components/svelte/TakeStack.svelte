@@ -49,7 +49,8 @@
    * @property {string} [unavailableReason] Why this take can't be played, in the host's words.
    * @property {boolean} [stale] The take predates a change to its line.
    * @property {string} [staleReason] The host's explanation for the stale mark.
-   * @property {boolean} [pending] A choose request for this take is in flight: the row is `aria-busy` and offers no second choose.
+   * @property {boolean} [pending] A choose request for this take is in flight: the row is `aria-busy` and offers no second choose. Without a `chooseReason` it says "Choosing…".
+   * @property {string} [chooseReason] Why this take can't be chosen now, in the host's words ("Read the takes before choosing."). Shown in the row and describes the take and its "Use this take", which stays focusable, `aria-disabled`, and sends nothing; Return sends nothing either.
    * @property {TakeProblem} [problem] A failed or uncertain take, with the host's words and actions.
    */
 
@@ -113,6 +114,9 @@
   const isPlaying = (take) => playback?.id === take.id && (playback.state === 'playing' || playback.state === 'busy')
   /** @param {StackTake} take */
   const reasonOf = (take) => take.unavailableReason || (take.playable ? '' : `There's no audio for ${take.name} yet.`)
+  // Why "Use this take" is offered but blocked. Nothing when it isn't offered at all.
+  /** @param {StackTake} take */
+  const blockOf = (take) => (isChosen(take) || !onchoose ? '' : take.chooseReason || (take.pending ? 'Choosing…' : ''))
   /** @param {number | null | undefined} ms */
   function duration(ms) {
     if (typeof ms !== 'number' || !Number.isFinite(ms) || ms < 0) return null
@@ -142,7 +146,7 @@
       if (isPlaying(take)) onstop?.(take.id)
       else onplay?.(take.id)
     } else if (event.key === 'Enter') {
-      if (isChosen(take) || take.pending || !onchoose) return
+      if (isChosen(take) || blockOf(take) || !onchoose) return
       event.preventDefault()
       onchoose(take.id)
     }
@@ -164,8 +168,10 @@
     <p class="take-stack__note">{message || 'No takes yet.'}</p>
   {:else}
     <ul class="take-stack__list" aria-label={label} aria-describedby={caption ? `${uid}-caption` : undefined}>
-      {#each takes as take (take.id)}
+      {#each takes as take, i (take.id)}
         {@const chosen = isChosen(take)}
+        {@const block = blockOf(take)}
+        {@const blockId = `${uid}-block-${i}`}
         {@const name = nameOf(take)}
         {@const length = duration(take.durationMs)}
         <!-- A roving list item: the keyboard contract above, not an interactive role
@@ -177,6 +183,7 @@
           tabindex={take.id === roving ? 0 : -1}
           aria-label={name}
           aria-busy={take.pending || undefined}
+          aria-describedby={block ? blockId : undefined}
           data-chosen={chosen || undefined}
           onkeydown={(event) => keydown(event, take)}
           onfocusin={() => focusin(take)}
@@ -214,7 +221,7 @@
             {/if}
             <div class="take-stack__actions">
               {#if !chosen && onchoose}
-                <Button disabled={take.pending} onclick={() => onchoose(take.id)}><span aria-hidden="true">Use this take</span><span class="visually-hidden">Use this take: {name}</span></Button>
+                <Button disabled={Boolean(block)} describedby={block ? blockId : undefined} onclick={() => onchoose(take.id)}><span aria-hidden="true">Use this take</span><span class="visually-hidden">Use this take: {name}</span></Button>
               {/if}
               {#if ondelete}
                 <Button icon="trash" onclick={() => ondelete(take.id)}><span aria-hidden="true">Delete</span><span class="visually-hidden">Delete {name}</span></Button>
@@ -228,6 +235,7 @@
                 {/each}
               {/if}
             </div>
+            {#if block}<p class="take-stack__reason" id={blockId}>{block}</p>{/if}
           </div>
         </li>
       {/each}

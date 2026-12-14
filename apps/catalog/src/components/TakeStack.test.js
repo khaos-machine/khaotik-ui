@@ -211,6 +211,53 @@ describe('TakeStack (#189)', () => {
     expect(screen.queryByText('Voices are AI-generated.')).toBeNull()
   })
 
+  it('shows and describes why a take cannot be chosen, and Return, Enter and Space choose nothing', async () => {
+    const user = userEvent.setup()
+    const onchoose = vi.fn()
+    const reason = 'Read the takes before choosing.'
+    const takes = [take(3, { chooseReason: reason }), take(2, { pending: true }), take(1, { chooseReason: reason })]
+    render(TakeStack, { props: { takes, chosenId: 't1', focusedId: 't3', onchoose, onfocustake: () => {} } })
+    const [t3, t2, t1] = screen.getAllByRole('listitem')
+
+    // Visible in the row, and the description of both the item and its blocked button.
+    expect(within(t3).getByText(reason)).toBeVisible()
+    const use3 = within(t3).getByRole('button', { name: 'Use this take: Take 3, AI-generated' })
+    expect(use3).toHaveAttribute('aria-disabled', 'true')
+    expect(use3).toHaveAccessibleDescription(reason)
+    expect(t3).toHaveAccessibleDescription(reason)
+    // A pending take says it is being chosen, in the design's word.
+    expect(within(t2).getByText('Choosing…')).toBeVisible()
+    expect(within(t2).getByRole('button', { name: 'Use this take: Take 2, AI-generated' })).toHaveAccessibleDescription('Choosing…')
+    expect(t2).toHaveAccessibleDescription('Choosing…')
+    // The chosen take offers no choose, so it gives no reason either.
+    expect(within(t1).queryByText(reason)).toBeNull()
+    expect(t1).not.toHaveAttribute('aria-describedby')
+
+    await user.tab()
+    expect(document.activeElement).toBe(t3)
+    await user.keyboard('{Enter}')
+    use3.focus()
+    await user.keyboard('{Enter}')
+    await user.keyboard(' ')
+    expect(onchoose).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(use3)
+  })
+
+  it('gives no reason without onchoose, and none once the host clears it', async () => {
+    const reason = 'Read the takes before choosing.'
+    const { rerender } = render(TakeStack, { props: { takes: [take(1, { chooseReason: reason })] } })
+    expect(screen.queryByText(reason)).toBeNull()
+    expect(screen.getByRole('listitem')).not.toHaveAttribute('aria-describedby')
+    const onchoose = vi.fn()
+    await rerender({ onchoose })
+    expect(screen.getByText(reason)).toBeVisible()
+    await rerender({ takes: [take(1)] })
+    expect(screen.queryByText(reason)).toBeNull()
+    const use = screen.getByRole('button', { name: 'Use this take: Take 1, AI-generated' })
+    expect(use).not.toHaveAttribute('aria-disabled')
+    expect(use).not.toHaveAttribute('aria-describedby')
+  })
+
   it('keeps each take node and its focus when the host prepends a newer take', async () => {
     const user = userEvent.setup()
     const { rerender } = render(TakeStack, { props: { takes: three(), focusedId: 't2', onfocustake: () => {} } })
