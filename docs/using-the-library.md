@@ -538,9 +538,12 @@ The gestures follow the macOS list convention:
 
 Ranges and ⌘A run over the body rows only and never include `pinned` rows. A
 pinned row joins the selection by a click, a ⌘-click or a plain move, and a
-Shift move never enters the pinned rows. A Shift range replaces the previous
-one only while the selection is still the one that range produced. After ⌘A,
-or once you replace `selection` yourself, the next Shift range only adds.
+Shift move never enters the pinned rows.
+
+A Shift range is the selection as it stood when the anchor was set, plus the
+shown rows from the anchor to the target. It decides only those shown rows, so
+a range never removes a row hidden by the filters. After ⌘A, or once you
+replace `selection` yourself, that selection is the one the next range adds to.
 
 Filter with `filter` or `rowFilter`, not by passing fewer `rows`. A row a filter
 hides keeps its selection. An id that leaves `rows` is pruned through

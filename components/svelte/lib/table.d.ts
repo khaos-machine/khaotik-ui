@@ -143,17 +143,16 @@ export function leadWindow(scrollTop: number, viewportHeight: number, lead: numb
  */
 export function rangeIds(order: readonly string[], from: string, to: string): string[];
 /**
- * A Shift range replacing the previous one from the same anchor: the ids the previous range
- * added are dropped, the new range is added, and everything selected before it stays.
- * @param {ReadonlySet<string>} selection
- * @param {ReadonlySet<string>} previous The ids the previous range added.
+ * A Shift gesture's selection: `base` (the selection when the anchor was set), the shown `range`
+ * from the anchor to the target, and every selected id in `hidden` (the rows the filters hide).
+ * The range decides only the shown rows between its ends, so it never removes a hidden row.
+ * @param {ReadonlySet<string>} base
  * @param {readonly string[]} range
- * @returns {{ selection: Set<string>, added: Set<string> }} `added` is what this range added, for the next.
+ * @param {ReadonlySet<string>} selection
+ * @param {ReadonlySet<string>} hidden
+ * @returns {Set<string>}
  */
-export function replaceRange(selection: ReadonlySet<string>, previous: ReadonlySet<string>, range: readonly string[]): {
-    selection: Set<string>;
-    added: Set<string>;
-};
+export function shiftSelection(base: ReadonlySet<string>, range: readonly string[], selection: ReadonlySet<string>, hidden: ReadonlySet<string>): Set<string>;
 /**
  * Removes `ids` when every one is selected, otherwise adds them all: a ⌘-click on a row or a
  * scene header.

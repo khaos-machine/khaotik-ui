@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/svelte'
 import { createRawSnippet } from 'svelte'
 import DataTable from '@khaos-machine/khaotik-ui/components/svelte/DataTable.svelte'
-import { rangeIds, replaceRange, toggleIds, pruneSelection, nextShown } from '@khaos-machine/khaotik-ui/components/svelte/lib/table.js'
+import { rangeIds, shiftSelection, toggleIds, pruneSelection, nextShown } from '@khaos-machine/khaotik-ui/components/svelte/lib/table.js'
 import tableSource from '@khaos-machine/khaotik-ui/components/svelte/DataTable.svelte?raw'
 
 // DataTable multi-selection (khaotik-ui#192, KP1). The settled semantics are the designer's
@@ -385,11 +385,11 @@ describe('pinned rows and pointer details', () => {
   })
 })
 
-describe('a Shift range replaces only the selection it produced (review of #192)', () => {
+describe('a Shift range is the base plus the shown range (reviews of #192)', () => {
   const key = (k, mods = {}) => fireEvent.keyDown(screen.getByRole('grid'), { key: k, ...mods })
   const pinned = [{ id: 'narrator', text: 'Narrator', scene: '' }]
 
-  it('after ⌘A, a Shift-click keeps the rows an earlier range added', async () => {
+  it('P1: after ⌘A, a Shift-click keeps every row, since ⌘A becomes the base', async () => {
     const t = host()
     await fireEvent.click(t.row('l2')); await t.echo()
     await fireEvent.click(t.row('l5'), { shiftKey: true }); await t.echo()
@@ -399,7 +399,7 @@ describe('a Shift range replaces only the selection it produced (review of #192)
     expect(t.picked()).toEqual(ids(0, 11))
   })
 
-  it('after the host replaces the selection, a Shift-click keeps the rows an earlier range added', async () => {
+  it('P1b: after the host replaces the selection, that selection becomes the base', async () => {
     const t = host()
     await fireEvent.click(t.row('l2')); await t.echo()
     await fireEvent.click(t.row('l5'), { shiftKey: true }); await t.echo()
@@ -413,7 +413,7 @@ describe('a Shift range replaces only the selection it produced (review of #192)
     expect(t.picked()).toEqual([...ids(2, 5), 'l9'])
   })
 
-  it('a second Shift range from the same anchor still replaces the first, also when the host echoes a copy', async () => {
+  it('P4: a second Shift range from the same anchor still replaces the first, also when the host echoes a copy', async () => {
     const t = host()
     const copy = async () => t.rerender({ selection: new Set(t.onselection.mock.lastCall[0]) })
     await fireEvent.click(t.row('l2')); await copy()
@@ -423,7 +423,7 @@ describe('a Shift range replaces only the selection it produced (review of #192)
     expect(t.picked()).toEqual(ids(2, 4))
   })
 
-  it('Shift+Home extends to the first body row, never into the pinned rows', async () => {
+  it('pinned: Shift+Home extends to the first body row, never into the pinned rows', async () => {
     const t = host({ pinned })
     await fireEvent.click(t.row('l3')); await t.echo()
     await key('Home', { shiftKey: true }); await t.echo()
@@ -431,7 +431,7 @@ describe('a Shift range replaces only the selection it produced (review of #192)
     expect(t.onfocuschange).toHaveBeenLastCalledWith('l0')
   })
 
-  it('Shift+↑ from the first body row keeps the range instead of entering the pinned rows', async () => {
+  it('pinned: Shift+↑ from the first body row keeps the range instead of entering the pinned rows', async () => {
     const t = host({ pinned })
     await fireEvent.click(t.row('l2')); await t.echo()
     await key('ArrowUp', { shiftKey: true }); await t.echo()
@@ -442,11 +442,216 @@ describe('a Shift range replaces only the selection it produced (review of #192)
     expect(t.onfocuschange).not.toHaveBeenCalledWith('narrator')
   })
 
+  it('pinned: Shift+PageUp stops at the first body row, never entering the pinned rows', async () => {
+    const t = host({ pinned })
+    await fireEvent.click(t.row('l3')); await t.echo()
+    await key('PageUp', { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual(ids(0, 3))
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('l0')
+    expect(t.onfocuschange).not.toHaveBeenCalledWith('narrator')
+  })
+
+  it('P4 reversed: a host echoing the Shift result in another order is still the table’s own result', async () => {
+    const t = host()
+    const reversed = async () => t.rerender({ selection: new Set([...t.onselection.mock.lastCall[0]].reverse()) })
+    await fireEvent.click(t.row('l2')); await reversed()
+    await fireEvent.click(t.row('l7'), { shiftKey: true }); await reversed()
+    await fireEvent.click(t.row('l4'), { shiftKey: true }); await reversed()
+    expect(t.picked()).toEqual(ids(2, 4))
+  })
+
+  it('P2: Shift, ⌘-click, Shift ranges from the ⌘-clicked row and keeps the first range', async () => {
+    const t = host()
+    await fireEvent.click(t.row('l2')); await t.echo()
+    await fireEvent.click(t.row('l5'), { shiftKey: true }); await t.echo()
+    await fireEvent.click(t.row('l9'), { ctrlKey: true }); await t.echo()
+    await fireEvent.click(t.row('l7'), { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual([...ids(2, 5), ...ids(7, 9)])
+    await fireEvent.click(t.row('l8'), { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual([...ids(2, 5), 'l8', 'l9'])
+  })
+
+  it('P2b: a ⌘-click that deselects inside a range anchors there, and later ranges keep the rest of the first', async () => {
+    const t = host()
+    await fireEvent.click(t.row('l2')); await t.echo()
+    await fireEvent.click(t.row('l5'), { shiftKey: true }); await t.echo()
+    await fireEvent.click(t.row('l4'), { ctrlKey: true }); await t.echo()
+    expect(t.picked()).toEqual(['l2', 'l3', 'l5'])
+    await fireEvent.click(t.row('l6'), { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual(ids(2, 6))
+    await fireEvent.click(t.row('l3'), { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual(ids(2, 5))
+  })
+
+  it('P3a: a range never removes a selected row the filters hide', async () => {
+    const t = host()
+    await fireEvent.click(t.row('l2')); await t.echo()
+    await fireEvent.click(t.row('l5'), { shiftKey: true }); await t.echo()
+    await t.rerender({ rowFilter: (r) => r.id !== 'l4' })
+    await fireEvent.click(t.row('l5'), { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual(ids(2, 5))
+  })
+
+  it('P3b: extending past a hidden selected row keeps it', async () => {
+    const t = host()
+    await fireEvent.click(t.row('l2')); await t.echo()
+    await fireEvent.click(t.row('l5'), { shiftKey: true }); await t.echo()
+    await t.rerender({ rowFilter: (r) => r.id !== 'l4' })
+    await fireEvent.click(t.row('l7'), { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual(ids(2, 7))
+    // Shown again, the row is the range's to decide.
+    await t.rerender({ rowFilter: undefined })
+    await fireEvent.click(t.row('l3'), { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual(['l2', 'l3'])
+  })
+
+  it('P5: after the kit prunes a row, the next range still extends from the anchor', async () => {
+    const t = host()
+    await fireEvent.click(t.row('l2')); await t.echo()
+    await fireEvent.click(t.row('l5'), { shiftKey: true }); await t.echo()
+    await t.rerender({ rows: lines.filter((r) => r.id !== 'l3') }); await t.echo()
+    expect(t.picked()).toEqual(['l2', 'l4', 'l5'])
+    await fireEvent.click(t.row('l7'), { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual(['l2', ...ids(4, 7)])
+  })
+
+  it('P5b: a prune the kit reports is not a host replacement, so the range still shrinks', async () => {
+    const t = host()
+    await fireEvent.click(t.row('l2')); await t.echo()
+    await fireEvent.click(t.row('l5'), { shiftKey: true }); await t.echo()
+    await t.rerender({ rows: lines.filter((r) => r.id !== 'l3') }); await t.echo()
+    await fireEvent.click(t.row('l2'), { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual(['l2'])
+  })
+
   it('a focused row hidden with no other row shown keeps focus where it is', async () => {
     const t = host({ focused: 'l5' })
     await t.rerender({ rowFilter: () => false })
     expect(t.onfocuschange).not.toHaveBeenCalled()
   })
+})
+
+describe('a seeded run of random gestures holds the Shift model', () => {
+  // The model, kept here apart from the kit: a gesture that sets the anchor captures `base` as
+  // the selection after it; ⌘A and the kit's prune adjust `base`; every Shift result is
+  // base ∪ range(anchor, target, shown rows) ∪ (selection ∩ rows the filters hide).
+  const SEED = 0x192c0de
+  const STEPS = 500
+  /** mulberry32: a small seeded generator, so a failure replays exactly. @param {number} seed */
+  function random(seed) {
+    let a = seed >>> 0
+    return () => {
+      a = (a + 0x6d2b79f5) >>> 0
+      let t = a
+      t = Math.imul(t ^ (t >>> 15), t | 1)
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+    }
+  }
+  const sorted = (ids) => [...ids].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)))
+
+  it(`${STEPS} gestures from seed 0x${SEED.toString(16)}: hidden rows survive, and every Shift result is the formula`, async () => {
+    const rnd = random(SEED)
+    const pick = (list) => list[Math.floor(rnd() * list.length)]
+    let present = [...lines]
+    let hiddenIds = new Set()
+    let sel = new Set()
+    let focus = ''
+    const onselection = vi.fn((next) => { sel = next })
+    const onfocuschange = vi.fn((id) => { focus = id })
+    const rowFilter = () => (hiddenIds.size ? (r) => !hiddenIds.has(r.id) : undefined)
+    const view = render(DataTable, { props: { ...base, selection: sel, focused: focus, onselection, onfocuschange } })
+    const grid = screen.getByRole('grid')
+    const row = (id) => view.container.querySelector(`[data-ui-id="table.row.${id}"]`)
+    // Echo until the kit stops asking: a filter can move focus, a prune reports a selection.
+    const settle = async () => {
+      for (let n = 0; n < 3; n += 1) await view.rerender({ rows: present, rowFilter: rowFilter(), selection: sel, focused: focus })
+    }
+    const shown = () => present.map((r) => r.id).filter((id) => !hiddenIds.has(id))
+    const hidden = () => present.map((r) => r.id).filter((id) => hiddenIds.has(id))
+
+    // The model's own anchor and base.
+    let anchor = ''
+    let modelBase = new Set()
+    const shiftModel = (target) => {
+      const vis = shown()
+      if (!vis.includes(anchor)) {
+        anchor = vis.includes(focus) ? focus : target
+        modelBase = new Set(sel)
+      }
+      const a = vis.indexOf(anchor), b = vis.indexOf(target)
+      const range = vis.slice(Math.min(a, b), Math.max(a, b) + 1)
+      return new Set([...modelBase, ...range, ...hidden().filter((id) => sel.has(id))])
+    }
+
+    const gestures = ['click', 'toggle', 'shiftClick', 'shiftClick', 'shiftDown', 'shiftUp', 'selectAll', 'filter', 'filter', 'prune']
+    const counts = {}
+    let guarded = 0
+    for (let step = 0; step < STEPS; step += 1) {
+      const g = pick(gestures)
+      counts[g] = (counts[g] ?? 0) + 1
+      const before = new Set(sel)
+      const hiddenBefore = hidden().filter((id) => before.has(id))
+      let expected = before
+      const vis = shown()
+      if (g.startsWith('shift') && hiddenBefore.length) guarded += 1
+      if (g === 'click') {
+        const id = pick(vis)
+        await fireEvent.click(row(id))
+        anchor = id
+        modelBase = new Set([id])
+        expected = new Set([id])
+      } else if (g === 'toggle') {
+        const id = pick(vis)
+        await fireEvent.click(row(id), { ctrlKey: true })
+        expected = toggleIds(before, [id])
+        anchor = id
+        modelBase = new Set(expected)
+      } else if (g === 'shiftClick') {
+        const id = pick(vis)
+        expected = shiftModel(id)
+        await fireEvent.click(row(id), { shiftKey: true })
+      } else if (g === 'shiftDown' || g === 'shiftUp') {
+        const at = vis.indexOf(focus)
+        const to = at < 0 ? 0 : g === 'shiftDown' ? Math.min(vis.length - 1, at + 1) : Math.max(0, at - 1)
+        expected = shiftModel(vis[to])
+        await fireEvent.keyDown(grid, { key: g === 'shiftDown' ? 'ArrowDown' : 'ArrowUp', shiftKey: true })
+      } else if (g === 'selectAll') {
+        await fireEvent.keyDown(grid, { key: 'a', ctrlKey: true })
+        expected = new Set(vis)
+        modelBase = new Set(expected)
+      } else if (g === 'filter') {
+        // On: hide up to four present rows, always leaving one shown. Off: show everything.
+        if (hiddenIds.size) hiddenIds = new Set()
+        else {
+          const ids = present.map((r) => r.id)
+          hiddenIds = new Set(Array.from({ length: 1 + Math.floor(rnd() * 4) }, () => pick(ids)))
+          if (hiddenIds.size >= ids.length) hiddenIds.delete(ids[0])
+        }
+      } else {
+        // Prune one row; once few are left, the host brings every row back instead.
+        if (present.length <= 5) present = [...lines]
+        else {
+          const gone = pick(present).id
+          present = present.filter((r) => r.id !== gone)
+          modelBase.delete(gone)
+        }
+        const ids = new Set(present.map((r) => r.id))
+        expected = new Set([...before].filter((id) => ids.has(id)))
+      }
+      await settle()
+      const where = `step ${step} (${g})`
+      const ids = new Set(present.map((r) => r.id))
+      if (g !== 'selectAll' && g !== 'click') {
+        for (const id of hiddenBefore) if (ids.has(id)) expect(sel.has(id), `${where}: hidden ${id} was dropped`).toBe(true)
+      }
+      expect(sorted(sel), where).toEqual(sorted(expected))
+    }
+    // Every kind of gesture ran.
+    expect(Object.keys(counts).sort()).toEqual([...new Set(gestures)].sort())
+    // And Shift ran with hidden selected rows to keep, so the first property was exercised.
+    expect(guarded).toBeGreaterThan(0)
+  }, 60000)
 })
 
 describe('single-select callers are unchanged', () => {
@@ -489,12 +694,10 @@ describe('selection arithmetic (lib/table.js)', () => {
     expect(rangeIds(order, 'd', 'b')).toEqual(['b', 'c', 'd'])
     expect(rangeIds(order, 'x', 'b')).toEqual([])
   })
-  it('replaceRange swaps the previous range for the new one and keeps the rest', () => {
-    const first = replaceRange(new Set(['e']), new Set(), ['a', 'b', 'c'])
-    expect([...first.selection].sort()).toEqual(['a', 'b', 'c', 'e'])
-    const second = replaceRange(first.selection, first.added, ['a', 'b'])
-    expect([...second.selection].sort()).toEqual(['a', 'b', 'e'])
-    expect([...second.added].sort()).toEqual(['a', 'b'])
+  it('shiftSelection is the base, the range and the selected hidden ids, and nothing else', () => {
+    const next = shiftSelection(new Set(['a', 'x']), ['c', 'd'], new Set(['a', 'b', 'e', 'h', 'x']), new Set(['h', 'z']))
+    expect([...next].sort()).toEqual(['a', 'c', 'd', 'h', 'x'])
+    expect([...shiftSelection(new Set(), [], new Set(), new Set())]).toEqual([])
   })
   it('toggleIds removes ids that are all selected, otherwise adds them', () => {
     expect([...toggleIds(new Set(['a']), ['a'])]).toEqual([])

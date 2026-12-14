@@ -267,17 +267,17 @@ export function rangeIds(order, from, to) {
 }
 
 /**
- * A Shift range replacing the previous one from the same anchor: the ids the previous range
- * added are dropped, the new range is added, and everything selected before it stays.
- * @param {ReadonlySet<string>} selection
- * @param {ReadonlySet<string>} previous The ids the previous range added.
+ * A Shift gesture's selection: `base` (the selection when the anchor was set), the shown `range`
+ * from the anchor to the target, and every selected id in `hidden` (the rows the filters hide).
+ * The range decides only the shown rows between its ends, so it never removes a hidden row.
+ * @param {ReadonlySet<string>} base
  * @param {readonly string[]} range
- * @returns {{ selection: Set<string>, added: Set<string> }} `added` is what this range added, for the next.
+ * @param {ReadonlySet<string>} selection
+ * @param {ReadonlySet<string>} hidden
+ * @returns {Set<string>}
  */
-export function replaceRange(selection, previous, range) {
-  const kept = new Set([...selection].filter((id) => !previous.has(id)))
-  const added = new Set(range.filter((id) => !kept.has(id)))
-  return { selection: new Set([...kept, ...added]), added }
+export function shiftSelection(base, range, selection, hidden) {
+  return new Set([...base, ...range, ...[...selection].filter((id) => hidden.has(id))])
 }
 
 /**
