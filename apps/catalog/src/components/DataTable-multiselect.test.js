@@ -228,11 +228,36 @@ describe('keyboard (macOS convention)', () => {
 
   it('type-ahead selects the found row alone', async () => {
     const t = host({ focused: 'l0', selection: new Set(['l0', 'l1']) })
-    // One letter: each further letter searches on from the table's latest focus, as type-ahead
-    // always has from the focused row, so "line" would walk l1 to l4 (host echo or not).
-    await key('l'); await key(' ')
+    // "line" refines one search from where it began (#234), so it lands on l1, not l4.
+    for (const k of 'line') await key(k)
+    await key(' ')
     // Space is a host action, never type-ahead or a toggle.
     expect(t.onselection).toHaveBeenLastCalledWith(new Set(['l1']))
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('l1')
+  })
+
+  const typeRows = ['Apple', 'Line one', 'Lamp', 'Linear', 'Lid'].map((text, i) => ({ id: `l${i}`, text, scene: 'S' }))
+
+  it('type-ahead refines before a late echo, from the table’s latest focus report (#234)', async () => {
+    const t = host({ rows: typeRows, focused: 'l0' })
+    await key('l'); await key('i') // typed quickly; the host echoes neither yet
+    expect(t.onselection).toHaveBeenLastCalledWith(new Set(['l1']))
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('l1')
+    await t.echo()
+    await key('n')
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('l1')
+    expect(t.picked()).toEqual(['l1'])
+  })
+
+  it('type-ahead cycles one letter from the latest focus report, echo or not (#234)', async () => {
+    const t = host({ rows: typeRows, focused: 'l0', selection: new Set(['l0']) })
+    await key('l'); await key('l') // no echo between
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('l2')
+    expect(t.onselection).toHaveBeenLastCalledWith(new Set(['l2']))
+    await t.echo()
+    await key('l')
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('l3')
+    expect(t.picked()).toEqual(['l3'])
   })
 
   it('⌘A selects every row passing the filters, off-screen included, and replaces the selection', async () => {

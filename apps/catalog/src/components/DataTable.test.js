@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import DataTable from '@khaos-machine/khaotik-ui/components/svelte/DataTable.svelte'
@@ -429,6 +429,71 @@ describe('selection and the keyboard', () => {
     const { container } = render(DataTable, { props: { ...base, onopen } })
     await fireEvent.click(container.querySelector('[data-ui-id="table.row.occ-3"]'))
     expect(onopen).not.toHaveBeenCalled()
+  })
+})
+
+// Type-ahead refines (khaotik-ui#234), the macOS list convention: within the timeout, letters
+// refine one search from the row it began on; one letter pressed again and again cycles through
+// its rows; after the timeout a new search starts. The host echoes every ask, as Alpine does.
+describe('type-ahead refining (#234)', () => {
+  const names = ['Apple', 'Lamp', 'Line one', 'Linear', 'Line two', 'Lid', 'Zed']
+  const rows = names.map((name, i) => ({ id: `r${i}`, name }))
+  const props = { rows, columns: [{ key: 'name', label: 'Name', width: '1fr', value: (r) => r.name }], rowKey: (r) => r.id, label: 'Names', viewportHeight: VIEWPORT, rowHeight: ROW, overscan: OVERSCAN }
+
+  afterEach(() => vi.useRealTimers())
+
+  /** A single-select host that echoes each ask back as `selected`; `type` types each letter. */
+  function echoing(selected = 'r0') {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const onselect = vi.fn()
+    const view = render(DataTable, { props: { ...props, selected, onselect } })
+    const type = async (letters) => {
+      for (const k of letters) {
+        await fireEvent.keyDown(screen.getByRole('grid'), { key: k })
+        if (onselect.mock.lastCall) await view.rerender({ selected: onselect.mock.lastCall[0] })
+      }
+    }
+    return { onselect, type, at: () => onselect.mock.lastCall?.[0] }
+  }
+
+  it('refines: "line" lands on the first row starting with "line" after where the search began', async () => {
+    const t = echoing()
+    await t.type('li')
+    expect(t.at()).toBe('r2')
+    await t.type('ne')
+    expect(t.at()).toBe('r2')
+  })
+
+  it('one letter pressed again and again cycles through its rows, wrapping', async () => {
+    const t = echoing()
+    const seen = []
+    for (let n = 0; n < 6; n += 1) {
+      await t.type('l')
+      seen.push(t.at())
+    }
+    expect(seen).toEqual(['r1', 'r2', 'r3', 'r4', 'r5', 'r1'])
+  })
+
+  it('a pause past the timeout starts a new search from the focused row', async () => {
+    const t = echoing()
+    await t.type('li')
+    expect(t.at()).toBe('r2')
+    vi.advanceTimersByTime(699)
+    await t.type('n')
+    expect(t.at()).toBe('r2') // still refining "lin"
+    vi.advanceTimersByTime(701)
+    await t.type('li')
+    expect(t.at()).toBe('r3') // a new "li" search from r2
+  })
+
+  it('no match leaves the focus where it is', async () => {
+    const t = echoing('r3')
+    await t.type('q')
+    expect(t.onselect).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(701)
+    await t.type('lx')
+    expect(t.at()).toBe('r4') // "l" moved on from r3; "lx" found nothing and stayed
+    expect(t.onselect).toHaveBeenCalledTimes(1)
   })
 })
 

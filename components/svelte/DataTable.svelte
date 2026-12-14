@@ -637,14 +637,16 @@
   const MOVES = ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End']
 
   let typed = ''
+  /** The row the search in progress began from. */
+  let typedFrom = ''
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let typedTimer
 
-  /** The next row after the focused one whose first column starts with `text`, wrapping. @param {string} text */
-  function typeAhead(text) {
+  /** The next row after row `origin` whose first column starts with `text`, wrapping. @param {string} text @param {string} origin */
+  function typeAhead(text, origin) {
     const first = columns[0]
     if (!first || rowItems.length === 0) return -1
-    const from = Math.max(0, rowItems.indexOf(fromItem))
+    const from = Math.max(0, rowItems.findIndex((i) => keyAt(i) === origin))
     for (let step = 1; step <= rowItems.length; step += 1) {
       const i = rowItems[(from + step) % rowItems.length]
       const item = items[i]
@@ -700,9 +702,13 @@
       return
     } else if (e.key.length === 1 && e.key !== ' ') {
       clearTimeout(typedTimer)
+      if (typed === '') typedFrom = fromId
       typed += e.key.toLowerCase()
       typedTimer = setTimeout(() => (typed = ''), 700)
-      const hit = typeAhead(typed)
+      // The macOS list convention (#234): one letter pressed again and again cycles on from the
+      // focus; any other text refines the search from the row it began on.
+      const cycling = [...typed].every((c) => c === typed[0])
+      const hit = cycling ? typeAhead(typed[0], fromId) : typeAhead(typed, typedFrom)
       if (hit >= 0) ask(hit)
       return
     }
