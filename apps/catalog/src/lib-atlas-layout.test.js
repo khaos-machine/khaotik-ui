@@ -286,58 +286,71 @@ const measured = (atlas, lens) => {
 // G1 and G1b run the base layout, frozen from ee2c7bb, beside the live one in the same process, so
 // they prove "unchanged by the fix" on any architecture. A digest recorded on one machine cannot:
 // V8's Math.sin and Math.cos differ by one ulp between arm64 and x64 (#195 F2).
+/** #195's error for the lens: contributionLayout cannot "position" a node, freeMap cannot "place" one. */
+const capError = (lens) => (lens === 'all' ? /^Could not place / : /^Could not position /)
 /**
- * The lens's layout of `atlas` by the base and by the live layout. `before` is null when the base
- * throws #195's error, "Could not position" or "Could not place"; any other error is rethrown.
+ * The lens's layout of `atlas` by the base and by the live layout. `before` is null and `baseError`
+ * holds the error when the base throws #195's error; any other error is rethrown.
  */
 const beside = (atlas, lens) => {
-  let before = null
+  let before = null,
+    baseError = null
   try {
     before = graphOf(base.createLayouts(atlas), lens)
   } catch (error) {
-    if (!/^Could not (position|place) /.test(error.message)) throw error
+    if (!capError(lens).test(error.message)) throw error
+    baseError = error
   }
-  return { before, after: graphOf(createLayouts(atlas), lens) }
+  return { before, baseError, after: graphOf(createLayouts(atlas), lens) }
 }
-/** Where the base completes, the live layout equals it; where it throws, every node is placed. */
-const expectUnchanged = (atlas, lens) => {
-  const { before, after } = beside(atlas, lens)
+/**
+ * Lays `atlas` out by the base and the live layout, and asserts what `baseDoes`: 'completes', and the
+ * live layout equals it; or 'throws' #195's error, and the live layout places every node. Either way
+ * the live layout passes the witness.
+ */
+const expectAgainstBase = (atlas, lens, baseDoes) => {
+  const { before, baseError, after } = beside(atlas, lens)
+  if (baseDoes === 'completes') {
+    expect(baseError?.message ?? null).toBeNull()
+    expect(after).toStrictEqual(before)
+  } else {
+    expect(before).toBeNull()
+    expect(baseError?.message).toMatch(capError(lens))
+    expect(after.nodes).toHaveLength(atlas.lenses[lens].nodes.length)
+  }
   expect(witness(atlas, lens, after)).toEqual([])
-  if (before) expect(after).toStrictEqual(before)
-  else expect(after.nodes).toHaveLength(atlas.lenses[lens].nodes.length)
-  return { before, after }
 }
 
 describe('G1: the captured atlas lays out exactly as the base did (#195)', () => {
+  // Real data, far from any threshold: the base completes, so this is an equality, not a witness.
   it.each(['all', 'character', 'location'])('the %s layout equals the base layout', (lens) => {
-    const { before } = expectUnchanged(captured, lens)
-    // Real data, far from any threshold: the base completes, so this is an equality, not a witness.
-    expect(before).not.toBeNull()
+    expectAgainstBase(captured, lens, 'completes')
   })
 })
 
-describe('G1b: near-threshold layouts equal the base where it completes (#195)', () => {
+// G1b: the base's hardest successful searches. The base must complete on each, so the case reds if
+// the fix spills early or lowers either cap below what these searches need.
+describe('G1b: near-threshold layouts equal the base, which completes on each (#195)', () => {
   it.each([
     ['location', 49, 3],
     ['character', 56, 3],
     ['all', 85, 12],
   ])('%s, %i nodes at scene_count %i', (lens, n, sceneCount) => {
     const atlas = lens === 'all' ? synthetic('location', n, sceneCount, { all: true }) : synthetic(lens, n, sceneCount)
-    expectUnchanged(atlas, lens)
+    expectAgainstBase(atlas, lens, 'completes')
   })
 })
 
-// R1-R3: the throws #195 reported. On the unfixed layout each of these throws "Could not position"
-// (contributionLayout) or "Could not place" (freeMap).
+// R1-R3: the throws #195 reported. The frozen base throws "Could not position" (contributionLayout)
+// or "Could not place" (freeMap) on each; the live layout places every node.
 describe('every node is placed past the search cap (#195)', () => {
   it.each([
     ['R1', 'location', 66, 3],
     ['R2', 'character', 60, 3],
     ['R3', 'all', 100, 12],
-  ])('%s: the %s layout of %i nodes at scene_count %i places every node', (_, lens, n, sceneCount) => {
+  ])('%s: the base throws on the %s layout of %i nodes at scene_count %i; the live layout places every node', (_, lens, n, sceneCount) => {
     const atlas = lens === 'all' ? synthetic('location', n, sceneCount, { all: true }) : synthetic(lens, n, sceneCount)
-    const graph = graphOf(createLayouts(atlas), lens)
-    expect(witness(atlas, lens, graph)).toEqual([])
+    expectAgainstBase(atlas, lens, 'throws')
   })
 })
 
