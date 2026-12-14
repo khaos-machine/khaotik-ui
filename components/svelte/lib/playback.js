@@ -258,12 +258,15 @@ export function createPlayback({ createAudio = () => new Audio() } = {}) {
         settle()
       }
 
-      /** @param {number} index @param {string} error */
-      function fail(index, error) {
+      /**
+       * @param {number} index @param {string} error
+       * @param {Partial<import('./types.js').PlaybackState>} [position] Published with the error when nothing has published this item's position yet.
+       */
+      function fail(index, error, position) {
         if (!live()) return
         run = null
         release()
-        update({ id: list[index].id, state: 'error', error })
+        update({ ...position, id: list[index].id, state: 'error', error })
         onerror?.({ item: list[index], index, error })
         settle()
       }
@@ -330,7 +333,8 @@ export function createPlayback({ createAudio = () => new Audio() } = {}) {
       try {
         element()
       } catch (error) {
-        fail(0, failure(error, ...words(list[0])))
+        // Before any item publishes: the requested offset, not the last attempt's position.
+        fail(0, failure(error, ...words(list[0])), { elapsedMs: startMs, durationMs: null })
         return
       }
       if (!live()) return

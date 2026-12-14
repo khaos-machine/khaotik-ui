@@ -483,9 +483,9 @@ disposed. Before metadata, a seek replaces the pending offset. An invalid
 
 An offset or seek **at or past the item's duration is a natural end**: a
 single play stops, and a sequence waits its gap and moves on. To mean "the end
-of this item", clamp to `durationMs`. An item whose `startMs` is past its end
-is skipped without `onadvance`: it ends at its metadata, before it starts
-playing.
+of this item", clamp to `durationMs`. An item whose `startMs` is at or past its
+end ends naturally at its metadata, before it starts playing, and waits its
+gap: it fires neither `onadvance` nor `onskip`.
 
 The owner has no pause. **Pause is stop plus resume:** read `elapsedMs`
 *before* `stop()` (the stopped snapshot reports 0), then resume with

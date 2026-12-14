@@ -919,11 +919,12 @@ describe('offsets and seeks on the one owner (#210)', () => {
   })
 
   // Chrome and WebKit, measured: loadedmetadata comes first, then play() rejects with
-  // AbortError because the past-end offset already released the element.
-  it("A4: in the engines' order (metadata, then play rejected with AbortError), a past-end first item is skipped without onadvance", async () => {
+  // AbortError because the at-or-past-end offset already released the element. 4400 is
+  // exactly the harness duration: `>=`, not `>`, makes it a natural end.
+  it.each([4400, 9000])("A4: in the engines' order (metadata, then play rejected with AbortError), a first item whose startMs (%i) is at or past its end ends naturally, firing neither onadvance nor onskip", async (startMs) => {
     const { owner, media } = harness(), callbacks = spies()
     const resolveUrl = vi.fn(urlOf), gapAfter = vi.fn(() => 0)
-    const run = owner.playSequence(lines, { startMs: 9000, gapAfter, resolveUrl, ...callbacks })
+    const run = owner.playSequence(lines, { startMs, gapAfter, resolveUrl, ...callbacks })
     const audio = media[0]
     await flush()
     metadata(audio)
@@ -931,6 +932,7 @@ describe('offsets and seeks on the one owner (#210)', () => {
     audio.plays[0].reject(Object.assign(new Error('The play() request was interrupted by a call to pause().'), { name: 'AbortError' }))
     await flush()
     expect(callbacks.onadvance).not.toHaveBeenCalled()
+    expect(callbacks.onskip).not.toHaveBeenCalled()
     expect(callbacks.onerror).not.toHaveBeenCalled()
     expect(audio.srcs).toEqual(['local-test:l1', 'local-test:l2'])
     audio.plays[1].resolve(); await flush()
@@ -972,6 +974,18 @@ describe('offsets and seeks on the one owner (#210)', () => {
     expect(audio.currentTime).toBe(0)
     expect(owner.state).toMatchObject({ id: 'l2', state: 'playing', elapsedMs: 0 })
     audio.emit('ended'); await skipped
+    owner.dispose()
+  })
+
+  it("A5: a media factory failure keeps the sequence's requested offset, never an earlier attempt's", async () => {
+    const owner = createPlayback({ createAudio: () => { throw new Error('no audio here') } })
+    await owner.play('a', 'local-test:a', { startMs: 2000 })
+    expect(owner.state).toMatchObject({ id: 'a', state: 'error', elapsedMs: 2000, durationMs: null })
+    const error = "Couldn't play Line 1's line. The line couldn't be decoded or loaded."
+    await owner.playSequence(lines, { startMs: 1500, resolveUrl: urlOf })
+    expect(owner.state).toEqual({ id: 'l1', state: 'error', elapsedMs: 1500, durationMs: null, error })
+    await owner.playSequence(lines, { resolveUrl: urlOf })
+    expect(owner.state).toEqual({ id: 'l1', state: 'error', elapsedMs: 0, durationMs: null, error })
     owner.dispose()
   })
 
