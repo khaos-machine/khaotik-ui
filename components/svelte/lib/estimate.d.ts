@@ -6,7 +6,7 @@
  * @param {string | null | undefined} decimal
  * @returns {string | null}
  */
-export function twoFigures(decimal: string | null | undefined): string | null;
+export function priceFigure(decimal: string | null | undefined): string | null;
 /**
  * @typedef {Object} EstimateLabels
  * @property {string} approx The short form, for a control or a cell: "≈$0.00059".

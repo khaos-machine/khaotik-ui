@@ -25,7 +25,7 @@ const DECIMAL = /^(\d+)(?:\.(\d+))?$/
  * @param {string | null | undefined} decimal
  * @returns {string | null}
  */
-export function twoFigures(decimal) {
+export function priceFigure(decimal) {
   const match = typeof decimal === 'string' ? DECIMAL.exec(decimal) : null
   if (!match) return null
   const whole = match[1]
@@ -69,7 +69,7 @@ function roundHalfUp(whole, fraction, places) {
  * @returns {EstimateLabels | null}
  */
 export function estimateLabels(usd) {
-  const figure = twoFigures(usd)
+  const figure = priceFigure(usd)
   if (figure === null) return null
   return { approx: `≈$${figure}`, about: `About $${figure}`, words: `estimated ${figure} dollars` }
 }

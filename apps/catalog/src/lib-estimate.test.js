@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ESTIMATE_CAPTION, estimateLabels, twoFigures } from '@khaos-machine/khaotik-ui/components/svelte/lib/estimate.js'
+import { ESTIMATE_CAPTION, estimateLabels, priceFigure } from '@khaos-machine/khaotik-ui/components/svelte/lib/estimate.js'
 
 // #191 (KP8): Engine's price estimate as a writer reads it, in Alpine's Perform lines and #96's
 // Studio. Engine sends money as the shortest exact decimal string; a fraction of a cent is common.
@@ -8,7 +8,7 @@ import { ESTIMATE_CAPTION, estimateLabels, twoFigures } from '@khaos-machine/kha
 // costs something, and a plain two-significant-figure cut would print zeros where Engine's
 // figure has real digits ("12.34" as "12.00").
 
-describe('twoFigures', () => {
+describe('priceFigure', () => {
   it.each([
     ['0.000594', '0.00059'],
     ['0.0392', '0.039'],
@@ -19,7 +19,7 @@ describe('twoFigures', () => {
     ['0.1', '0.10'],
     ['0.00000000000000000123', '0.0000000000000000012'],
   ])('keeps two significant figures under a dollar: %s reads as %s', (decimal, text) => {
-    expect(twoFigures(decimal)).toBe(text)
+    expect(priceFigure(decimal)).toBe(text)
   })
 
   it.each([
@@ -31,7 +31,7 @@ describe('twoFigures', () => {
     ['996', '996.00'],
     ['1.005', '1.01'],
   ])('shows cents, rounded half up, from a dollar: %s reads as %s', (decimal, text) => {
-    expect(twoFigures(decimal)).toBe(text)
+    expect(priceFigure(decimal)).toBe(text)
   })
 
   it.each([
@@ -40,7 +40,7 @@ describe('twoFigures', () => {
     ['0.0999', '0.10'],
     ['0.00999', '0.010'],
   ])('carries a half-up round across the decimal point: %s reads as %s', (decimal, text) => {
-    expect(twoFigures(decimal)).toBe(text)
+    expect(priceFigure(decimal)).toBe(text)
   })
 
   it.each([
@@ -48,7 +48,7 @@ describe('twoFigures', () => {
     ['99999999999999999999.995', '100000000000000000000.00'],
     ['12345678901234567890123.456', '12345678901234567890123.46'],
   ])('keeps every digit of a large figure: %s reads as %s', (decimal, text) => {
-    expect(twoFigures(decimal)).toBe(text)
+    expect(priceFigure(decimal)).toBe(text)
   })
 
   it.each([
@@ -57,15 +57,15 @@ describe('twoFigures', () => {
     ['007.5', '7.50'],
     ['00.0392', '0.039'],
   ])('reads zeros and leading zeros as the figure they are: %s reads as %s', (decimal, text) => {
-    expect(twoFigures(decimal)).toBe(text)
+    expect(priceFigure(decimal)).toBe(text)
   })
 
   it('never rounds a cost to zero', () => {
-    expect(twoFigures('0.000001')).toBe('0.0000010')
+    expect(priceFigure('0.000001')).toBe('0.0000010')
   })
 
   it.each([[null], [undefined], [''], ['abc'], ['-0.5'], ['1e-4'], ['.5'], ['1.'], [0.5]])('has no output for %j', (value) => {
-    expect(twoFigures(/** @type {any} */ (value))).toBeNull()
+    expect(priceFigure(/** @type {any} */ (value))).toBeNull()
   })
 })
 

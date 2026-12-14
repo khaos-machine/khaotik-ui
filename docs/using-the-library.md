@@ -438,7 +438,7 @@ const labels = estimateLabels(usd) // usd: Engine's decimal string; null when th
 The figure shows two decimals, or as many as two significant figures need,
 rounded half up from Engine's own digits: "12.345" reads "12.35", "996" reads
 "996.00", "0.0392" reads "0.039" and "0" reads "0.00". It never shows a digit
-Engine did not send, beyond the rounding. `twoFigures(decimal)` returns the bare
+Engine did not send, beyond the rounding. `priceFigure(decimal)` returns the bare
 figure. Anything but a non-negative plain decimal string has no output.
 
 ### TransportStrip
