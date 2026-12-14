@@ -1,0 +1,448 @@
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import { render, screen, fireEvent } from '@testing-library/svelte'
+import { createRawSnippet } from 'svelte'
+import DataTable from '@khaos-machine/khaotik-ui/components/svelte/DataTable.svelte'
+import { rangeIds, replaceRange, toggleIds, pruneSelection, nextShown } from '@khaos-machine/khaotik-ui/components/svelte/lib/table.js'
+import tableSource from '@khaos-machine/khaotik-ui/components/svelte/DataTable.svelte?raw'
+
+// DataTable multi-selection (khaotik-ui#192, KP1). The settled semantics are the designer's
+// (khaos-home `design-open-items.md` §2) and K's keyboard ruling "macOS convention": arrows
+// move, Shift extends, ⌘A selects what the filters show, scene headers select a scene, and
+// there is no keyboard toggle for a single row. Three marks stay independent: selection
+// (host-controlled set), focus (host-controlled id) and current (KP2). The anchor is the kit's.
+//
+// jsdom is not a Mac, so the platform's toggle modifier is Ctrl here; the ⌘ case stubs the
+// platform before rendering.
+
+afterEach(() => vi.unstubAllGlobals())
+
+const ROW = 24
+const lines = Array.from({ length: 12 }, (_, i) => ({ id: `l${i}`, text: `Line ${String.fromCharCode(97 + i)}`, scene: `Scene ${'ABC'[Math.floor(i / 4)]}` }))
+const columns = [
+  { key: 'text', label: 'Line', width: 'minmax(120px, 1fr)', value: (r) => r.text },
+  { key: 'scene', label: 'Scene', width: '120px', value: (r) => r.scene },
+]
+const base = { rows: lines, columns, rowKey: (r) => r.id, label: 'Lines', viewportHeight: 480, rowHeight: ROW, overscan: 8, multiselect: true }
+
+/** Renders a controlled host that echoes every report back, as Alpine will. */
+function host(props = {}) {
+  const onselection = vi.fn(), onfocuschange = vi.fn()
+  const view = render(DataTable, { props: { ...base, selection: new Set(), focused: '', ...props, onselection, onfocuschange } })
+  return {
+    ...view,
+    onselection,
+    onfocuschange,
+    row: (id) => view.container.querySelector(`[data-ui-id="table.row.${id}"]`),
+    group: (key) => view.container.querySelector(`[data-ui-id="table.group.${key}"]`),
+    /** The last reported selection, as sorted ids. */
+    picked: () => [...(onselection.mock.lastCall?.[0] ?? [])].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1))),
+    /** Echo the last reports into the props. */
+    async echo() {
+      const next = {}
+      if (onselection.mock.lastCall) next.selection = onselection.mock.lastCall[0]
+      if (onfocuschange.mock.lastCall) next.focused = onfocuschange.mock.lastCall[0]
+      await view.rerender(next)
+    },
+  }
+}
+const ids = (from, to) => Array.from({ length: to - from + 1 }, (_, n) => `l${from + n}`)
+
+describe('accessible selection state', () => {
+  it('marks the grid multiselectable and every rendered row selected or not', () => {
+    const { row } = host({ selection: new Set(['l1', 'l3']) })
+    expect(screen.getByRole('grid')).toHaveAttribute('aria-multiselectable', 'true')
+    expect(row('l1')).toHaveAttribute('aria-selected', 'true')
+    expect(row('l3')).toHaveAttribute('aria-selected', 'true')
+    expect(row('l2')).toHaveAttribute('aria-selected', 'false')
+    expect(row('l1')).toHaveClass('table__data--selected')
+    expect(row('l2')).not.toHaveClass('table__data--selected')
+  })
+
+  it('leaves the count and its announcement to the host: the kit renders no live region', () => {
+    const { container } = host({ selection: new Set(ids(0, 11)) })
+    expect(container.querySelector('[aria-live], [role="status"], [role="log"]')).toBeNull()
+  })
+
+  it('keeps focus, selection and current as three marks', () => {
+    const { row } = host({ selection: new Set(['l1']), focused: 'l4', current: 'l7' })
+    expect(row('l4')).toHaveClass('table__data--focus')
+    expect(row('l4')).toHaveAttribute('tabindex', '0')
+    expect(row('l4')).toHaveAttribute('aria-selected', 'false')
+    expect(row('l1')).not.toHaveClass('table__data--focus')
+    expect(row('l7')).toHaveAttribute('aria-current', 'true')
+    expect(row('l7')).toHaveAttribute('aria-selected', 'false')
+  })
+})
+
+describe('fine pointer', () => {
+  it('a click selects its row alone, dropping hidden selected rows, and moves focus', async () => {
+    const t = host({ selection: new Set(['l0', 'l9']), filter: 'Scene A' })
+    await fireEvent.click(t.row('l2'))
+    expect(t.picked()).toEqual(['l2'])
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('l2')
+  })
+
+  it('Shift-click selects the visible range from the anchor, replacing the previous Shift range', async () => {
+    const t = host()
+    await fireEvent.click(t.row('l2')); await t.echo()
+    await fireEvent.click(t.row('l5'), { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual(ids(2, 5))
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('l5')
+    await fireEvent.click(t.row('l3'), { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual(ids(2, 3))
+    await fireEvent.click(t.row('l0'), { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual(ids(0, 2))
+  })
+
+  it('rows ⌘-selected before a Shift range stay when the range is replaced', async () => {
+    const t = host()
+    await fireEvent.click(t.row('l9')); await t.echo()
+    await fireEvent.click(t.row('l2'), { ctrlKey: true }); await t.echo()
+    await fireEvent.click(t.row('l5'), { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual([...ids(2, 5), 'l9'])
+    await fireEvent.click(t.row('l3'), { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual([...ids(2, 3), 'l9'])
+  })
+
+  it('a range never adds a row hidden by a filter', async () => {
+    const t = host({ filter: 'Scene A' })
+    await fireEvent.click(t.row('l0')); await t.echo()
+    await t.rerender({ filter: '', rowFilter: (r) => r.id !== 'l2' })
+    await fireEvent.click(t.row('l4'), { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual(['l0', 'l1', 'l3', 'l4'])
+  })
+
+  it('⌘-click (Ctrl off a Mac) toggles a row and moves focus, also when it deselects', async () => {
+    const t = host({ selection: new Set(['l1']) })
+    await fireEvent.click(t.row('l4'), { ctrlKey: true }); await t.echo()
+    expect(t.picked()).toEqual(['l1', 'l4'])
+    await fireEvent.click(t.row('l1'), { ctrlKey: true }); await t.echo()
+    expect(t.picked()).toEqual(['l4'])
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('l1')
+    // The toggled row is the new anchor.
+    await fireEvent.click(t.row('l3'), { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual(ids(1, 4))
+  })
+
+  it('on a Mac ⌘ toggles and Ctrl does not', async () => {
+    vi.stubGlobal('navigator', { ...navigator, platform: 'MacIntel', userAgent: 'Macintosh' })
+    const t = host({ selection: new Set(['l1']) })
+    await fireEvent.click(t.row('l4'), { metaKey: true }); await t.echo()
+    expect(t.picked()).toEqual(['l1', 'l4'])
+    await fireEvent.click(t.row('l6'), { ctrlKey: true }); await t.echo()
+    expect(t.picked()).toEqual(['l6'])
+  })
+
+  it('a click on a control inside a row leaves selection, focus and anchor alone', async () => {
+    const play = vi.fn()
+    const cell = createRawSnippet(() => ({ render: () => '<span><button type="button">Play</button></span>', setup: (node) => { node.querySelector('button').addEventListener('click', play) } }))
+    const t = host({ columns: [{ ...columns[0], cell }, columns[1]], selection: new Set(['l1']), focused: 'l1' })
+    await fireEvent.click(t.row('l5').querySelector('button'))
+    expect(play).toHaveBeenCalledOnce()
+    expect(t.onselection).not.toHaveBeenCalled()
+    expect(t.onfocuschange).not.toHaveBeenCalled()
+  })
+
+  it('Shift-click with nothing focused or anchored selects the clicked row alone', async () => {
+    const t = host()
+    await fireEvent.click(t.row('l8'), { shiftKey: true })
+    expect(t.picked()).toEqual(['l8'])
+  })
+
+  it('Shift-click without a prior click extends from the focused row', async () => {
+    const t = host({ focused: 'l6' })
+    await fireEvent.click(t.row('l8'), { shiftKey: true })
+    expect(t.picked()).toEqual(ids(6, 8))
+  })
+})
+
+describe('scene headers', () => {
+  const grouped = { groupBy: (r) => r.scene }
+
+  it('a click selects the scene’s visible rows and moves focus and anchor to its first', async () => {
+    const t = host({ ...grouped, selection: new Set(['l0']), rowFilter: (r) => r.id !== 'l4' })
+    await fireEvent.click(t.group('Scene B')); await t.echo()
+    expect(t.picked()).toEqual(['l5', 'l6', 'l7'])
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('l5')
+    await fireEvent.click(t.row('l9'), { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual(ids(5, 9))
+  })
+
+  it('Shift-click extends to the scene’s far edge by the replace rule', async () => {
+    const t = host(grouped)
+    await fireEvent.click(t.row('l5')); await t.echo()
+    await fireEvent.click(t.group('Scene C'), { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual(ids(5, 11))
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('l11')
+    await fireEvent.click(t.group('Scene A'), { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual(ids(0, 5))
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('l0')
+  })
+
+  it('⌘-click adds the scene, and removes it once every visible row is selected', async () => {
+    const t = host({ ...grouped, selection: new Set(['l1', 'l9']) })
+    await fireEvent.click(t.group('Scene A'), { ctrlKey: true }); await t.echo()
+    expect(t.picked()).toEqual([...ids(0, 3), 'l9'])
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('l0')
+    await fireEvent.click(t.group('Scene A'), { ctrlKey: true }); await t.echo()
+    expect(t.picked()).toEqual(['l9'])
+  })
+})
+
+describe('keyboard (macOS convention)', () => {
+  const key = (k, mods = {}) => fireEvent.keyDown(screen.getByRole('grid'), { key: k, ...mods })
+
+  it('move keys select the destination alone and move focus', async () => {
+    const t = host({ selection: new Set(['l0', 'l1', 'l9']), focused: 'l1' })
+    await key('ArrowDown'); await t.echo()
+    expect(t.picked()).toEqual(['l2'])
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('l2')
+    await key('ArrowUp'); await t.echo()
+    expect(t.picked()).toEqual(['l1'])
+    await key('End'); await t.echo()
+    expect(t.picked()).toEqual(['l11'])
+    await key('Home'); await t.echo()
+    expect(t.picked()).toEqual(['l0'])
+    await key('PageDown'); await t.echo()
+    expect(t.picked()).toHaveLength(1)
+    expect(t.onfocuschange.mock.lastCall[0]).toBe(t.picked()[0])
+  })
+
+  it('with Shift they extend from the anchor, replacing the previous range', async () => {
+    const t = host({ focused: 'l4' })
+    await key('ArrowDown'); await t.echo() // l5 alone, anchor l5
+    await key('ArrowDown', { shiftKey: true }); await t.echo()
+    await key('ArrowDown', { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual(ids(5, 7))
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('l7')
+    await key('ArrowUp', { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual(ids(5, 6))
+    await key('ArrowUp', { shiftKey: true }); await t.echo()
+    await key('ArrowUp', { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual(['l4', 'l5'])
+    await key('End', { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual(ids(5, 11))
+    await key('Home', { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual(ids(0, 5))
+  })
+
+  it('type-ahead selects the found row alone', async () => {
+    const t = host({ focused: 'l0', selection: new Set(['l0', 'l1']) })
+    await key('l'); await key('i'); await key('n'); await key('e'); await key(' ')
+    // Space is a host action, never type-ahead or a toggle.
+    expect(t.onselection).toHaveBeenLastCalledWith(new Set(['l1']))
+  })
+
+  it('⌘A selects every row passing the filters, off-screen included, and replaces the selection', async () => {
+    const many = Array.from({ length: 1912 }, (_, i) => ({ id: `l${i}`, text: i % 2 ? 'odd' : 'even', scene: 'S' }))
+    const t = host({ rows: many, filter: 'odd', selection: new Set(['l0', 'l3']), focused: 'l1' })
+    const before = t.onfocuschange.mock.calls.length
+    expect(await key('a', { ctrlKey: true })).toBe(false)
+    const picked = t.onselection.mock.lastCall[0]
+    expect(picked.size).toBe(956)
+    expect(picked.has('l0')).toBe(false)
+    expect(picked.has('l1911')).toBe(true)
+    expect(t.onfocuschange.mock.calls.length).toBe(before)
+  })
+
+  it('a Shift range 1,000 rows apart is exact, computed over the row model', async () => {
+    const many = Array.from({ length: 1912 }, (_, i) => ({ id: `l${i}`, text: `t${i}`, scene: 'S' }))
+    const t = host({ rows: many, focused: 'l10' })
+    await key('ArrowDown'); await t.echo()
+    await t.rerender({ focused: 'l1010' })
+    await key('ArrowDown', { shiftKey: true })
+    const picked = t.onselection.mock.lastCall[0]
+    expect(picked.size).toBe(1001)
+    expect(picked.has('l11') && picked.has('l1011')).toBe(true)
+  })
+
+  it('there is no keyboard toggle for one row; Space and Return stay host actions on the focused row', async () => {
+    const onspace = vi.fn(), onopen = vi.fn()
+    const t = host({ focused: 'l3', selection: new Set(['l1', 'l3']), onspace, onopen })
+    for (const mods of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }, { shiftKey: true }]) await key(' ', mods)
+    expect(t.onselection).not.toHaveBeenCalled()
+    await key(' ')
+    expect(onspace).toHaveBeenCalledExactlyOnceWith('l3')
+    await key('Enter')
+    expect(onopen).toHaveBeenCalledExactlyOnceWith('l3')
+    await key('Escape')
+    expect(t.onselection).not.toHaveBeenCalled()
+  })
+})
+
+describe('the row model', () => {
+  it('prunes an id that leaves the rows and reports it, but never while a read is in flight', async () => {
+    const t = host({ selection: new Set(['l1', 'l2']) })
+    await t.rerender({ rows: [], status: { kind: 'loading' } })
+    expect(t.onselection).not.toHaveBeenCalled()
+    await t.rerender({ rows: lines.filter((r) => r.id !== 'l2'), status: { kind: 'loaded' } })
+    expect(t.picked()).toEqual(['l1'])
+  })
+
+  it('keeps a selected row hidden by a filter', async () => {
+    const t = host({ selection: new Set(['l1', 'l9']) })
+    await t.rerender({ filter: 'Scene A', rowFilter: (r) => r.id !== 'l1' })
+    expect(t.onselection).not.toHaveBeenCalled()
+  })
+
+  it('moves focus off a filtered-out row to the next visible row in story order, else the last', async () => {
+    const t = host({ focused: 'l5', sort: { key: 'text', dir: -1 } })
+    await t.rerender({ rowFilter: (r) => !['l5', 'l6'].includes(r.id) })
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('l7')
+    await t.rerender({ focused: 'l11', rowFilter: (r) => r.id !== 'l11' && r.id !== 'l10' })
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('l9')
+  })
+})
+
+describe('coarse pointer', () => {
+  function coarse() {
+    const media = Object.assign(new EventTarget(), { matches: true, media: '(pointer: coarse)' })
+    vi.stubGlobal('matchMedia', () => media)
+  }
+  const checkCell = (row) => row.querySelector('[data-check]')
+
+  it('leads each row with a checkbox; a tap on its cell toggles and moves focus and anchor', async () => {
+    coarse()
+    const t = host({ selection: new Set(['l1']) })
+    expect(checkCell(t.row('l1')).querySelector('[role="checkbox"]')).toHaveAttribute('aria-checked', 'true')
+    expect(checkCell(t.row('l2')).querySelector('[role="checkbox"]')).toHaveAttribute('aria-checked', 'false')
+    expect(screen.getByRole('grid')).toHaveAttribute('aria-colcount', '3')
+    await fireEvent.click(checkCell(t.row('l4'))); await t.echo()
+    expect(t.picked()).toEqual(['l1', 'l4'])
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('l4')
+    await fireEvent.click(checkCell(t.row('l6')), { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual(['l1', ...ids(4, 6)])
+  })
+
+  it('a tap on a row’s text moves focus only; Shift or ⌘ held act as on a fine pointer', async () => {
+    coarse()
+    const t = host({ selection: new Set(['l1']), focused: 'l1' })
+    await fireEvent.click(t.row('l3').querySelector('[role="gridcell"]:not([data-check])'))
+    expect(t.onselection).not.toHaveBeenCalled()
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('l3')
+    await t.echo()
+    await fireEvent.click(t.row('l7'), { ctrlKey: true }); await t.echo()
+    expect(t.picked()).toEqual(['l1', 'l7'])
+  })
+
+  it('scene headers carry a tri-state checkbox that adds the scene unless it is checked', async () => {
+    coarse()
+    const t = host({ groupBy: (r) => r.scene, selection: new Set(['l0', 'l1', 'l2', 'l3', 'l5']) })
+    const box = (key) => t.group(key).querySelector('[role="checkbox"]')
+    expect(box('Scene A')).toHaveAttribute('aria-checked', 'true')
+    expect(box('Scene B')).toHaveAttribute('aria-checked', 'mixed')
+    expect(box('Scene C')).toHaveAttribute('aria-checked', 'false')
+    await fireEvent.click(checkCell(t.group('Scene B'))); await t.echo()
+    expect(t.picked()).toEqual(ids(0, 7))
+    await fireEvent.click(checkCell(t.group('Scene A'))); await t.echo()
+    expect(t.picked()).toEqual(ids(4, 7))
+  })
+
+  it('a tap on a scene header’s label moves focus to its first row only', async () => {
+    coarse()
+    const t = host({ groupBy: (r) => r.scene, selection: new Set(['l1']) })
+    await fireEvent.click(t.group('Scene B').querySelector('.table__group-cell'))
+    expect(t.onselection).not.toHaveBeenCalled()
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('l4')
+  })
+
+  it('a fine pointer has no checkboxes at all', () => {
+    const t = host({ groupBy: (r) => r.scene, selection: new Set(['l0']) })
+    expect(t.container.querySelector('[role="checkbox"]')).toBeNull()
+  })
+})
+
+describe('pinned rows and pointer details', () => {
+  const pinned = [{ id: 'narrator', text: 'Narrator', scene: '' }]
+
+  it('a pinned row joins the selection by click or move, outside ranges and ⌘A', async () => {
+    const t = host({ pinned, focused: 'l0' })
+    await fireEvent.click(t.row('narrator')); await t.echo()
+    expect(t.picked()).toEqual(['narrator'])
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('narrator')
+    await fireEvent.click(t.row('l2'), { ctrlKey: true }); await t.echo()
+    expect([...t.onselection.mock.lastCall[0]].sort()).toEqual(['l2', 'narrator'])
+    await fireEvent.keyDown(screen.getByRole('grid'), { key: 'a', ctrlKey: true })
+    expect(t.onselection.mock.lastCall[0].has('narrator')).toBe(false)
+    await fireEvent.keyDown(screen.getByRole('grid'), { key: 'Home' })
+    expect(t.picked()).toEqual(['narrator'])
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('narrator')
+  })
+
+  it('a Shift-press keeps the page’s text unselected; a plain press does not interfere', async () => {
+    const t = host()
+    expect(await fireEvent.mouseDown(t.row('l3'), { shiftKey: true })).toBe(false)
+    expect(await fireEvent.mouseDown(t.row('l3'))).toBe(true)
+  })
+
+  it('openOnClick still opens on a plain click, never on a modified one', async () => {
+    const onopen = vi.fn()
+    const t = host({ openOnClick: true, onopen })
+    await fireEvent.click(t.row('l3'), { ctrlKey: true })
+    expect(onopen).not.toHaveBeenCalled()
+    await fireEvent.click(t.row('l3'))
+    expect(onopen).toHaveBeenCalledExactlyOnceWith('l3')
+  })
+})
+
+describe('single-select callers are unchanged', () => {
+  it('ignores the multi-select props and treats modified clicks as plain clicks', async () => {
+    const onselect = vi.fn(), onselection = vi.fn()
+    const { container } = render(DataTable, { props: { ...base, multiselect: false, selected: 'l2', selection: new Set(['l4']), onselect, onselection } })
+    expect(screen.getByRole('grid')).not.toHaveAttribute('aria-multiselectable')
+    expect(container.querySelector('[data-ui-id="table.row.l4"]')).toHaveAttribute('aria-selected', 'false')
+    expect(container.querySelector('[data-ui-id="table.row.l2"]')).toHaveAttribute('aria-selected', 'true')
+    for (const mods of [{ shiftKey: true }, { ctrlKey: true }, {}]) await fireEvent.click(container.querySelector('[data-ui-id="table.row.l6"]'), mods)
+    expect(onselect).toHaveBeenCalledWith('l6')
+    expect(await fireEvent.keyDown(screen.getByRole('grid'), { key: 'a', ctrlKey: true })).toBe(true)
+    expect(onselection).not.toHaveBeenCalled()
+  })
+
+  it('scene headers do nothing and pinned rows are asked for through onselect', async () => {
+    const onselect = vi.fn(), onselection = vi.fn()
+    const { container } = render(DataTable, { props: { ...base, multiselect: false, selected: 'l0', groupBy: (r) => r.scene, pinned: [{ id: 'narrator', text: 'Narrator', scene: '' }], onselect, onselection } })
+    await fireEvent.click(container.querySelector('[data-ui-id="table.group.Scene B"]'))
+    expect(onselect).not.toHaveBeenCalled()
+    await fireEvent.keyDown(screen.getByRole('grid'), { key: 'Home' })
+    expect(onselect).toHaveBeenCalledExactlyOnceWith('narrator')
+    expect(onselection).not.toHaveBeenCalled()
+  })
+})
+
+describe('the focus mark (source: jsdom resolves no stylesheet)', () => {
+  const style = tableSource.split('<style>')[1].split('</style>')[0]
+  it('draws a quieter 1px inset outline on the focused row while the grid lacks DOM focus', () => {
+    expect(style).toMatch(/\.table__data--focus\s*\{\s*box-shadow: inset 0 0 0 var\(--size-stroke-hairline\) var\(--text-secondary\);/)
+    // The DOM-focus ring still wins, declared after the quiet outline.
+    expect(style.indexOf('.table__data--focus {')).toBeLessThan(style.indexOf('.table__data:focus-visible'))
+  })
+})
+
+describe('selection arithmetic (lib/table.js)', () => {
+  const order = ['a', 'b', 'c', 'd', 'e']
+  it('rangeIds is inclusive in displayed order, either direction, and empty for a missing end', () => {
+    expect(rangeIds(order, 'b', 'd')).toEqual(['b', 'c', 'd'])
+    expect(rangeIds(order, 'd', 'b')).toEqual(['b', 'c', 'd'])
+    expect(rangeIds(order, 'x', 'b')).toEqual([])
+  })
+  it('replaceRange swaps the previous range for the new one and keeps the rest', () => {
+    const first = replaceRange(new Set(['e']), new Set(), ['a', 'b', 'c'])
+    expect([...first.selection].sort()).toEqual(['a', 'b', 'c', 'e'])
+    const second = replaceRange(first.selection, first.added, ['a', 'b'])
+    expect([...second.selection].sort()).toEqual(['a', 'b', 'e'])
+    expect([...second.added].sort()).toEqual(['a', 'b'])
+  })
+  it('toggleIds removes ids that are all selected, otherwise adds them', () => {
+    expect([...toggleIds(new Set(['a']), ['a'])]).toEqual([])
+    expect([...toggleIds(new Set(['a']), ['a', 'b'])].sort()).toEqual(['a', 'b'])
+  })
+  it('pruneSelection returns null when nothing left', () => {
+    expect(pruneSelection(new Set(['a']), new Set(['a', 'b']))).toBeNull()
+    expect([...pruneSelection(new Set(['a', 'z']), new Set(['a']))]).toEqual(['a'])
+  })
+  it('nextShown walks story order forward, then back', () => {
+    expect(nextShown(order, new Set(['a', 'e']), 'c')).toBe('e')
+    expect(nextShown(order, new Set(['a', 'b']), 'd')).toBe('b')
+    expect(nextShown(order, new Set(), 'c')).toBe('')
+  })
+})

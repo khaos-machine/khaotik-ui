@@ -134,6 +134,51 @@ export function leadWindow(scrollTop: number, viewportHeight: number, lead: numb
     viewportHeight: number;
 };
 /**
+ * The ids from `from` to `to` inclusive, in `order` (the displayed order), whichever comes
+ * first. Empty when either end is not in `order`: a range covers only what is shown.
+ * @param {readonly string[]} order
+ * @param {string} from
+ * @param {string} to
+ * @returns {string[]}
+ */
+export function rangeIds(order: readonly string[], from: string, to: string): string[];
+/**
+ * A Shift range replacing the previous one from the same anchor: the ids the previous range
+ * added are dropped, the new range is added, and everything selected before it stays.
+ * @param {ReadonlySet<string>} selection
+ * @param {ReadonlySet<string>} previous The ids the previous range added.
+ * @param {readonly string[]} range
+ * @returns {{ selection: Set<string>, added: Set<string> }} `added` is what this range added, for the next.
+ */
+export function replaceRange(selection: ReadonlySet<string>, previous: ReadonlySet<string>, range: readonly string[]): {
+    selection: Set<string>;
+    added: Set<string>;
+};
+/**
+ * Removes `ids` when every one is selected, otherwise adds them all: a ⌘-click on a row or a
+ * scene header.
+ * @param {ReadonlySet<string>} selection
+ * @param {readonly string[]} ids
+ * @returns {Set<string>}
+ */
+export function toggleIds(selection: ReadonlySet<string>, ids: readonly string[]): Set<string>;
+/**
+ * The selection without the ids no longer `present`, or null when nothing left.
+ * @param {ReadonlySet<string>} selection
+ * @param {ReadonlySet<string>} present
+ * @returns {Set<string> | null}
+ */
+export function pruneSelection(selection: ReadonlySet<string>, present: ReadonlySet<string>): Set<string> | null;
+/**
+ * The first id after `id` in `story` that is `shown`, else the nearest shown one before it,
+ * else ''.
+ * @param {readonly string[]} story
+ * @param {ReadonlySet<string>} shown
+ * @param {string} id
+ * @returns {string}
+ */
+export function nextShown(story: readonly string[], shown: ReadonlySet<string>, id: string): string;
+/**
  * One column. `value` drives filtering, sorting and the default cell.
  */
 export type Column<T> = {

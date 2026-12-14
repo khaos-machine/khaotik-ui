@@ -133,6 +133,30 @@ declare const DataTable: import("svelte").Component<{
      * The `data-ui-id` prefix (audit §3.14).
      */
     uiId?: string;
+    /**
+     * Turns on multi-selection (khaotik-ui#192): `selection` and `focused` replace `selected`, which is then ignored. Off, the table is single-select as before.
+     */
+    multiselect?: boolean;
+    /**
+     * Multi-select: the selected ids, owned by the host. Drawn as the neutral selected fill with `aria-selected`; rows hidden by a filter stay selected.
+     */
+    selection?: ReadonlySet<string>;
+    /**
+     * Multi-select: asked with the whole next selection. Click selects a row alone, Shift extends from the anchor, ⌘-click (Ctrl off a Mac) toggles, a scene header selects its scene, ↑ ↓ PageUp PageDown Home End and type-ahead select the destination alone (with Shift they extend), and ⌘A selects every row passing the filters. There is no keyboard toggle for one row. Ids that leave `rows` are pruned once a read has loaded.
+     */
+    onselection?: (selection: Set<string>) => void;
+    /**
+     * Multi-select: the focused row's id, owned by the host. It takes the keyboard, Space and Return, and is drawn by the focus ring, or a quieter outline while the grid lacks DOM focus.
+     */
+    focused?: string;
+    /**
+     * Multi-select: asked with the row focus moves to, including off a row a filter hid (the next shown row in story order, else the last).
+     */
+    onfocuschange?: (id: string) => void;
+    /**
+     * Hides the rows it rejects as `filter` does, while they stay in the collection, so a host's own filters keep their selection.
+     */
+    rowFilter?: (row: any) => boolean;
 }, {
     focus: () => Promise<boolean>;
 }, "">;
@@ -264,4 +288,28 @@ type Props = {
      * The `data-ui-id` prefix (audit §3.14).
      */
     uiId?: string;
+    /**
+     * Turns on multi-selection (khaotik-ui#192): `selection` and `focused` replace `selected`, which is then ignored. Off, the table is single-select as before.
+     */
+    multiselect?: boolean;
+    /**
+     * Multi-select: the selected ids, owned by the host. Drawn as the neutral selected fill with `aria-selected`; rows hidden by a filter stay selected.
+     */
+    selection?: ReadonlySet<string>;
+    /**
+     * Multi-select: asked with the whole next selection. Click selects a row alone, Shift extends from the anchor, ⌘-click (Ctrl off a Mac) toggles, a scene header selects its scene, ↑ ↓ PageUp PageDown Home End and type-ahead select the destination alone (with Shift they extend), and ⌘A selects every row passing the filters. There is no keyboard toggle for one row. Ids that leave `rows` are pruned once a read has loaded.
+     */
+    onselection?: (selection: Set<string>) => void;
+    /**
+     * Multi-select: the focused row's id, owned by the host. It takes the keyboard, Space and Return, and is drawn by the focus ring, or a quieter outline while the grid lacks DOM focus.
+     */
+    focused?: string;
+    /**
+     * Multi-select: asked with the row focus moves to, including off a row a filter hid (the next shown row in story order, else the last).
+     */
+    onfocuschange?: (id: string) => void;
+    /**
+     * Hides the rows it rejects as `filter` does, while they stay in the collection, so a host's own filters keep their selection.
+     */
+    rowFilter?: (row: any) => boolean;
 };

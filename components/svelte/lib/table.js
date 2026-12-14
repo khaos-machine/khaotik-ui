@@ -247,3 +247,75 @@ export function leadWindow(scrollTop, viewportHeight, lead) {
   const shown = Math.max(0, lead - Math.max(0, scrollTop))
   return { scrollTop: Math.max(0, scrollTop - lead), viewportHeight: Math.max(0, viewportHeight - shown) }
 }
+
+// Multi-selection arithmetic (khaotik-ui#192). Pure, over ids, so a range or a select-all is
+// computed over the row model and never over the rendered window.
+
+/**
+ * The ids from `from` to `to` inclusive, in `order` (the displayed order), whichever comes
+ * first. Empty when either end is not in `order`: a range covers only what is shown.
+ * @param {readonly string[]} order
+ * @param {string} from
+ * @param {string} to
+ * @returns {string[]}
+ */
+export function rangeIds(order, from, to) {
+  const a = order.indexOf(from)
+  const b = order.indexOf(to)
+  if (a < 0 || b < 0) return []
+  return order.slice(Math.min(a, b), Math.max(a, b) + 1)
+}
+
+/**
+ * A Shift range replacing the previous one from the same anchor: the ids the previous range
+ * added are dropped, the new range is added, and everything selected before it stays.
+ * @param {ReadonlySet<string>} selection
+ * @param {ReadonlySet<string>} previous The ids the previous range added.
+ * @param {readonly string[]} range
+ * @returns {{ selection: Set<string>, added: Set<string> }} `added` is what this range added, for the next.
+ */
+export function replaceRange(selection, previous, range) {
+  const kept = new Set([...selection].filter((id) => !previous.has(id)))
+  const added = new Set(range.filter((id) => !kept.has(id)))
+  return { selection: new Set([...kept, ...added]), added }
+}
+
+/**
+ * Removes `ids` when every one is selected, otherwise adds them all: a ⌘-click on a row or a
+ * scene header.
+ * @param {ReadonlySet<string>} selection
+ * @param {readonly string[]} ids
+ * @returns {Set<string>}
+ */
+export function toggleIds(selection, ids) {
+  const all = ids.length > 0 && ids.every((id) => selection.has(id))
+  const next = new Set(selection)
+  for (const id of ids) all ? next.delete(id) : next.add(id)
+  return next
+}
+
+/**
+ * The selection without the ids no longer `present`, or null when nothing left.
+ * @param {ReadonlySet<string>} selection
+ * @param {ReadonlySet<string>} present
+ * @returns {Set<string> | null}
+ */
+export function pruneSelection(selection, present) {
+  const next = new Set([...selection].filter((id) => present.has(id)))
+  return next.size === selection.size ? null : next
+}
+
+/**
+ * The first id after `id` in `story` that is `shown`, else the nearest shown one before it,
+ * else ''.
+ * @param {readonly string[]} story
+ * @param {ReadonlySet<string>} shown
+ * @param {string} id
+ * @returns {string}
+ */
+export function nextShown(story, shown, id) {
+  const at = story.indexOf(id)
+  for (let i = at + 1; i < story.length; i += 1) if (shown.has(story[i])) return story[i]
+  for (let i = at - 1; i >= 0; i -= 1) if (shown.has(story[i])) return story[i]
+  return ''
+}

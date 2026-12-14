@@ -7,7 +7,9 @@
   // to the whole set. Review rendered 1,912 rows and 151,287px of DOM before this.
   //
   // One persistent selection, owned by the host: a click, ↑ ↓ PageUp PageDown Home End
-  // and type-ahead ASK for a row through `onselect`; Return asks to open it. The grid is
+  // and type-ahead ASK for a row through `onselect`; Return asks to open it. With
+  // `multiselect` (khaotik-ui#192), selection is a host-owned set and focus a host-owned id,
+  // each asked for on its own; ranges and ⌘A run over the row model, never the DOM. The grid is
   // one collection entry: the mounted roving row, otherwise the grid. Selection is neutral; gold is never
   // the selection (audit §3.1 principle 11).
   //
@@ -19,7 +21,7 @@
   import { MediaQuery } from 'svelte/reactivity'
   import Button from './Button.svelte'
   import Icon from './Icon.svelte'
-  import { fitColumns, flattenGroups, itemOffsets, leadWindow, offsetWindow, rowWindow, textTracks, trackFloor, visibleRows } from './lib/table.js'
+  import { fitColumns, flattenGroups, itemOffsets, leadWindow, nextShown, offsetWindow, pruneSelection, rangeIds, replaceRange, rowWindow, textTracks, toggleIds, trackFloor, visibleRows } from './lib/table.js'
 
   /**
    * @typedef {import('./lib/table.js').Column<any> & { cell?: import('svelte').Snippet<[any]> }} TableColumn
@@ -55,6 +57,12 @@
    * @property {boolean} [truncate] Provisional (Cast legibility). `false` never cuts text: cells, headers and subtitles wrap at word boundaries (never inside a word), rows grow to fit and are measured, and each `fit` column's track is measured from its text so its floor is its widest word. Floors are measured with a canvas from the table's computed fonts (letter-spacing assumed 0) when `measureRows` or the columns change; never on scroll, sort, filter, selection, focus or `current`. The fonts are read once, when the table enters this mode, and a web font that loads later is not re-measured: a host loading one must load it before mounting the table. Without a canvas (SSR) the declared widths stand. Columns then drop by `priority` against the body's own width, and below the floor the body scrolls sideways. Default `true`, the legacy ellipsis.
    * @property {readonly any[]} [measureRows] Provisional (Cast legibility). The rows `fit` floors are measured over in a `truncate={false}` table; pass the whole unfiltered set so filtering never moves a column. Defaults to `rows` plus `pinned`.
    * @property {string} [uiId] The `data-ui-id` prefix (audit §3.14).
+   * @property {boolean} [multiselect] Turns on multi-selection (khaotik-ui#192): `selection` and `focused` replace `selected`, which is then ignored. Off, the table is single-select as before.
+   * @property {ReadonlySet<string>} [selection] Multi-select: the selected ids, owned by the host. Drawn as the neutral selected fill with `aria-selected`; rows hidden by a filter stay selected.
+   * @property {(selection: Set<string>) => void} [onselection] Multi-select: asked with the whole next selection. Click selects a row alone, Shift extends from the anchor, ⌘-click (Ctrl off a Mac) toggles, a scene header selects its scene, ↑ ↓ PageUp PageDown Home End and type-ahead select the destination alone (with Shift they extend), and ⌘A selects every row passing the filters. There is no keyboard toggle for one row. Ids that leave `rows` are pruned once a read has loaded.
+   * @property {string} [focused] Multi-select: the focused row's id, owned by the host. It takes the keyboard, Space and Return, and is drawn by the focus ring, or a quieter outline while the grid lacks DOM focus.
+   * @property {(id: string) => void} [onfocuschange] Multi-select: asked with the row focus moves to, including off a row a filter hid (the next shown row in story order, else the last).
+   * @property {(row: any) => boolean} [rowFilter] Hides the rows it rejects as `filter` does, while they stay in the collection, so a host's own filters keep their selection.
    */
 
   /** @type {Props} */
@@ -88,7 +96,18 @@
     measureRows = undefined,
     pinnedPlacement = 'above',
     uiId = 'table',
+    multiselect = false,
+    selection = new Set(),
+    onselection = undefined,
+    focused = '',
+    onfocuschange = undefined,
+    rowFilter = undefined,
   } = $props()
+
+  // ⌘ toggles on a Mac, where Ctrl-click is the context menu; Ctrl elsewhere.
+  const mac = /Mac|iPhone|iPad|iPod/.test(globalThis.navigator?.platform ?? '') || /Macintosh/.test(globalThis.navigator?.userAgent ?? '')
+  /** @param {MouseEvent | KeyboardEvent} e */
+  const toggleKey = (e) => (mac ? e.metaKey : e.ctrlKey)
 
   /** @type {{ key: string, dir: 1 | -1 } | null} */
   let order = $state(null)
@@ -126,7 +145,7 @@
   let scroller = $state()
 
   const height = $derived(viewportHeight > 0 ? viewportHeight : measured)
-  const shown = $derived(visibleRows(rows, columns, filter, order?.key ?? null, order?.dir ?? 1))
+  const shown = $derived(visibleRows(rowFilter ? rows.filter(rowFilter) : rows, columns, filter, order?.key ?? null, order?.dir ?? 1))
   const items = $derived(flattenGroups(shown, groupBy))
   /** Measured row heights by item key, for `wrap`; replaced whole so offsets re-derive. */
   let heights = $state.raw(/** @type {Map<string, number>} */ (new Map()))
@@ -178,8 +197,11 @@
   }
   /** Item indices of the data rows, in order — what the keyboard walks. */
   const rowItems = $derived(items.flatMap((item, i) => (item.kind === 'row' ? [i] : [])))
-  const tracks = $derived(fitted.map((c) => c.width).join(' '))
-  const floor = $derived(trackFloor(fitted.map((c) => c.width)))
+  /** A coarse pointer selects through a leading checkbox column; a fine pointer has none. */
+  const checks = $derived(multiselect && coarse.current)
+  // The checkbox cell is square: one row high, so it needs no size of its own.
+  const tracks = $derived([...(checks ? ['var(--table-row)'] : []), ...fitted.map((c) => c.width)].join(' '))
+  const floor = $derived(trackFloor(fitted.map((c) => c.width)) + (checks ? effectiveRowHeight : 0))
   $effect(() => {
     // Measurements from a different density or column layout cannot estimate offscreen rows.
     effectiveRowHeight; tracks; width
@@ -250,9 +272,13 @@
     if (focusedItem >= 0 && !indices.includes(focusedItem)) indices.push(focusedItem)
     return indices.sort((a, b) => a - b)
   })
-  const selectedItem = $derived(selected === '' ? -1 : items.findIndex((item) => item.kind === 'row' && rowKey(item.row) === selected))
-  /** The selected pinned row's index, or -1. */
-  const pinnedAt = $derived(selected === '' ? -1 : pinned.findIndex((row) => rowKey(row) === selected))
+  /** The row the keyboard is on: the selection in single-select, the host's `focused` in multi-select. */
+  const focusId = $derived(multiselect ? focused : selected)
+  const selectedItem = $derived(focusId === '' ? -1 : items.findIndex((item) => item.kind === 'row' && rowKey(item.row) === focusId))
+  /** The focused pinned row's index, or -1. */
+  const pinnedAt = $derived(focusId === '' ? -1 : pinned.findIndex((row) => rowKey(row) === focusId))
+  /** @param {string} id */
+  const isSelected = (id) => (multiselect ? selection.has(id) : selected !== '' && id === selected)
   const intendedTabStop = $derived(pinnedAt >= 0 ? -1 : selectedItem >= 0 ? selectedItem : (rowItems[0] ?? -1))
   const tabStop = $derived(mounted.includes(intendedTabStop) ? intendedTabStop : -1)
   const pinnedTabStop = $derived(pinnedAt >= 0 ? pinnedAt : intendedTabStop < 0 && pinned.length ? 0 : -1)
@@ -319,13 +345,138 @@
     return Boolean(row && row === row.ownerDocument.activeElement)
   }
 
-  /** @param {number} i */
-  function ask(i) {
+  /** Moves the focus mark: `onselect` in single-select, `onfocuschange` in multi-select. @param {string} id */
+  function askFocus(id) {
+    if (id === focusId) return
+    if (multiselect) onfocuschange?.(id)
+    else onselect?.(id)
+  }
+
+  // Multi-select (khaotik-ui#192). The anchor is the kit's alone: the host never sees it.
+  let anchor = ''
+  /** The ids the last Shift range from this anchor added, so the next range replaces them. */
+  let rangeAdded = /** @type {Set<string>} */ (new Set())
+  /** The body rows' ids in displayed order: the row model every range and ⌘A runs over. */
+  const rowIds = $derived(rowItems.map((i) => keyAt(i)))
+  /** @param {string} id */
+  function setAnchor(id) {
+    anchor = id
+    rangeAdded = new Set()
+  }
+  /** An anchor that left the shown rows falls back to the focused row, else `id`. @param {string} id */
+  function ensureAnchor(id) {
+    if (!rowIds.includes(anchor)) setAnchor(rowIds.includes(focusId) ? focusId : id)
+    return anchor
+  }
+  /** @param {string} id */
+  function selectOnly(id) {
+    setAnchor(id)
+    onselection?.(new Set([id]))
+  }
+  /** Shift: the shown range from the anchor to `id` replaces the previous Shift range. @param {string} id */
+  function extendTo(id) {
+    const next = replaceRange(selection, rangeAdded, rangeIds(rowIds, ensureAnchor(id), id))
+    rangeAdded = next.added
+    onselection?.(next.selection)
+  }
+  /** ⌘: removes `ids` if all are selected, otherwise adds them. @param {string[]} ids @param {string} at The new anchor. */
+  function toggle(ids, at) {
+    setAnchor(at)
+    onselection?.(toggleIds(selection, ids))
+  }
+
+  /** A move to item `i`: selects it alone in multi-select, or extends to it with Shift. @param {number} i @param {boolean} [extend] */
+  function ask(i, extend = false) {
     const id = keyAt(i)
     if (!id) return
-    if (id !== selected) onselect?.(id)
+    if (multiselect) extend ? extendTo(id) : selectOnly(id)
+    askFocus(id)
     void reveal(i)
   }
+
+  const CONTROLS = 'input, textarea, select, button, a, [contenteditable]:not([contenteditable="false"])'
+  /** @param {Event} e @param {string} selector */
+  const within = (e, selector) => e.target instanceof Element && Boolean(e.target.closest(selector))
+
+  /**
+   * A click on a row. Single-select asks for it, as before. Multi-select: Shift extends, ⌘ (or the
+   * coarse pointer's checkbox cell) toggles, a coarse tap on text moves focus only, and a plain
+   * click selects the row alone. A click on a control inside the row is the control's.
+   * @param {MouseEvent} e @param {string} id @param {() => unknown} focusRow
+   */
+  function pick(e, id, focusRow) {
+    if (!multiselect) {
+      if (id !== selected) onselect?.(id)
+      if (openOnClick) onopen?.(id)
+      return
+    }
+    if (within(e, CONTROLS)) return
+    const plain = !e.shiftKey && !toggleKey(e)
+    if (e.shiftKey && rowIds.includes(id)) extendTo(id)
+    else if (toggleKey(e) || within(e, '[data-check]')) toggle([id], id)
+    else if (!checks) selectOnly(id)
+    askFocus(id)
+    void focusRow()
+    if (plain && openOnClick) onopen?.(id)
+  }
+
+  /** A Shift-press selects rows, not a run of the page's text. @param {MouseEvent} e */
+  function noTextRange(e) {
+    if (multiselect && e.shiftKey) e.preventDefault()
+  }
+
+  /** The item indices of group `g`'s shown rows. @param {number} g */
+  function sceneRows(g) {
+    const out = []
+    for (let i = g + 1; items[i]?.kind === 'row'; i += 1) out.push(i)
+    return out
+  }
+  /** A coarse header checkbox's state. @param {number} g @returns {boolean | 'mixed'} */
+  function sceneChecked(g) {
+    const ids = sceneRows(g).map(keyAt)
+    const n = ids.filter((id) => selection.has(id)).length
+    return n === 0 ? false : n === ids.length ? true : 'mixed'
+  }
+  /**
+   * A click on scene header `g` (multi-select only): its shown rows become the selection; Shift
+   * extends to the scene's far edge from the anchor; ⌘ or the coarse checkbox adds the scene, or
+   * removes it when every shown row is selected. A coarse tap on the label moves focus only.
+   * @param {MouseEvent} e @param {number} g
+   */
+  function pickScene(e, g) {
+    if (!multiselect) return
+    // A group always holds at least one row: flattenGroups builds groups from rows.
+    const scene = sceneRows(g)
+    const ids = scene.map(keyAt)
+    let to = /** @type {number} */ (scene[0])
+    if (e.shiftKey) {
+      const from = rowItems[rowIds.indexOf(ensureAnchor(ids[0]))] ?? -1
+      to = /** @type {number} */ (from > /** @type {number} */ (scene.at(-1)) ? scene[0] : scene.at(-1))
+      extendTo(keyAt(to))
+    } else if (toggleKey(e) || within(e, '[data-check]')) toggle(ids, ids[0])
+    else if (!checks) {
+      setAnchor(ids[0])
+      onselection?.(new Set(ids))
+    }
+    askFocus(keyAt(to))
+    void reveal(to)
+  }
+
+  // Ids that leave the collection leave the selection, and the host is told. Not while a read is
+  // in flight: a table re-reading may briefly hold no rows, and that is not the rows leaving.
+  $effect(() => {
+    if (!multiselect || status.kind !== 'loaded') return
+    const next = pruneSelection(selection, new Set([...rows, ...pinned].map((row) => rowKey(row))))
+    if (next) untrack(() => onselection?.(next))
+  })
+  // A focused row a filter hid hands focus to the next shown row in story order, else the last.
+  $effect(() => {
+    if (!multiselect || !focused || rowIds.includes(focused)) return
+    const story = rows.map((row) => rowKey(row))
+    if (!story.includes(focused)) return
+    const next = nextShown(story, new Set(rowIds), focused)
+    if (next) untrack(() => onfocuschange?.(next))
+  })
 
   /** Focus pinned row `k` without changing controlled selection. @param {number} k */
   async function focusPinned(k) {
@@ -339,10 +490,11 @@
     return Boolean(row && row === row.ownerDocument.activeElement)
   }
 
-  /** Select pinned row `k` and focus it. @param {number} k */
+  /** Select pinned row `k` (alone, in multi-select) and focus it. @param {number} k */
   async function askPinned(k) {
     const id = rowKey(pinned[k])
-    if (id !== selected) onselect?.(id)
+    if (multiselect) selectOnly(id)
+    askFocus(id)
     await focusPinned(k)
   }
 
@@ -375,11 +527,13 @@
     return k === 'ArrowUp' && at === 0 ? pinned.length - 1 : -1
   }
 
+  const MOVES = ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End']
+
   let typed = ''
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let typedTimer
 
-  /** The next row after the selection whose first column starts with `text`, wrapping. @param {string} text */
+  /** The next row after the focused one whose first column starts with `text`, wrapping. @param {string} text */
   function typeAhead(text) {
     const first = columns[0]
     if (!first || rowItems.length === 0) return -1
@@ -394,12 +548,20 @@
 
   /** @param {KeyboardEvent} e */
   function key(e) {
-    if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return
-    if (e.target instanceof Element && e.target.closest('input, textarea, select, button, a, [contenteditable]:not([contenteditable="false"])')) return
+    if (within(e, CONTROLS)) return
+    // ⌘A: every row passing the filters, off-screen included, replacing the selection.
+    if (multiselect && toggleKey(e) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'a') {
+      e.preventDefault()
+      onselection?.(new Set(rowIds))
+      return
+    }
+    // Shift extends a move; no other modifier is the table's (and none toggles one row).
+    const extend = multiselect && e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && MOVES.includes(e.key)
+    if (!extend && (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey)) return
     if (e.key === ' ') {
-      if (onspace && selected && (selectedItem >= 0 || pinnedAt >= 0)) {
+      if (onspace && focusId && (selectedItem >= 0 || pinnedAt >= 0)) {
         e.preventDefault()
-        onspace(selected)
+        onspace(focusId)
       }
       return
     }
@@ -420,9 +582,9 @@
     else if (e.key === 'Home') to = 0
     else if (e.key === 'End') to = rowItems.length - 1
     else if (e.key === 'Enter') {
-      if (selected && (selectedItem >= 0 || pinnedAt >= 0)) {
+      if (focusId && (selectedItem >= 0 || pinnedAt >= 0)) {
         e.preventDefault()
-        onopen?.(selected)
+        onopen?.(focusId)
       }
       return
     } else if (e.key.length === 1 && e.key !== ' ') {
@@ -435,7 +597,7 @@
     }
     if (to === null || rowItems.length === 0) return
     e.preventDefault()
-    ask(/** @type {number} */ (rowItems[to]))
+    ask(/** @type {number} */ (rowItems[to]), extend)
   }
   /** Only a host supplying a row action opts native cell controls out of Tab. @param {HTMLElement} node */
   function cellControls(node) {
@@ -474,25 +636,30 @@
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <div
     class="table__row table__data"
-    class:table__data--selected={selected !== '' && id === selected}
+    class:table__data--selected={isSelected(id)}
+    class:table__data--focus={multiselect && id === focusId}
     role="row"
     aria-rowindex={inBody ? k + 2 : k + 1}
     aria-busy={busy?.(row) || undefined}
-    aria-selected={selected !== '' && id === selected}
+    aria-selected={isSelected(id)}
     aria-current={current && id === current ? 'true' : undefined}
     tabindex={pinnedTabStop === k ? 0 : -1}
     data-pinned={k}
     data-ui-id="{uiId}.row.{id}"
-    onclick={() => {
-      if (id !== selected) onselect?.(id)
-      if (openOnClick) onopen?.(id)
-    }}
+    onmousedown={noTextRange}
+    onclick={(e) => pick(e, id, () => focusPinned(k))}
     ondblclick={() => openOnClick || onopen?.(id)}>
     {@render cells(row)}
   </div>
 {/snippet}
 
 {#snippet cells(/** @type {any} */ row)}
+  {#if checks}
+    {@const id = rowKey(row)}
+    <div class="table__cell table__check" role="gridcell" data-check>
+      <span class="table__box" role="checkbox" aria-checked={selection.has(id)} aria-label="Select {columns[0]?.value(row) ?? id}">{#if selection.has(id)}<Icon name="check" />{/if}</span>
+    </div>
+  {/if}
   {#each fitted as col, n (col.key)}
     <div class="table__cell" class:table__cell--end={col.align === 'end'} role="gridcell" {@attach cellControls}>
       {#if n === 0 && busy?.(row)}<span class="table__busy" data-busy aria-hidden="true"><Icon name="circle-notch" /></span>{/if}
@@ -510,7 +677,8 @@
   role="grid"
   aria-label={label}
   aria-rowcount={pinned.length + items.length + 1}
-  aria-colcount={fitted.length}
+  aria-colcount={fitted.length + (checks ? 1 : 0)}
+  aria-multiselectable={multiselect ? 'true' : undefined}
   data-ui-id={uiId}
   style:--table-cols={tracks}
   style:--table-floor="{floor}px"
@@ -543,6 +711,7 @@
   {/if}
   <div class="table__head" role="rowgroup" bind:this={head}>
     <div class="table__row" role="row" aria-rowindex={inBody ? 1 : pinned.length + 1}>
+      {#if checks}<div class="table__header" role="columnheader" aria-label="Selected"></div>{/if}
       {#each fitted as col (col.key)}
         <div class="table__header" class:table__cell--end={col.align === 'end'} role="columnheader" aria-sort={ariaSort(col)} data-ui-id="{uiId}.header.{col.key}">
           {#if col.sortable === false}
@@ -591,7 +760,16 @@
           {#each mounted as i (itemKey(i))}
             {@const item = items[i]}
             {#if item.kind === 'group'}
-              <div class="table__row table__group" style:top="{topOf(i)}px" use:measure={itemKey(i)} role="row" aria-rowindex={pinned.length + i + 2} data-ui-id="{uiId}.group.{item.key}">
+              <!-- A scene header is the pointer's way to select its scene; the keyboard selects
+                   through ranges and ⌘A (khaotik-ui#192). -->
+              <!-- svelte-ignore a11y_click_events_have_key_events, a11y_interactive_supports_focus -->
+              <div class="table__row table__group" class:table__group--checks={checks} style:top="{topOf(i)}px" use:measure={itemKey(i)} role="row" aria-rowindex={pinned.length + i + 2} data-ui-id="{uiId}.group.{item.key}" onmousedown={noTextRange} onclick={(e) => pickScene(e, i)}>
+                {#if checks}
+                  {@const state = sceneChecked(i)}
+                  <div class="table__cell table__check" role="gridcell" data-check>
+                    <span class="table__box" class:table__box--mixed={state === 'mixed'} role="checkbox" aria-checked={state} aria-label="Select {item.label}">{#if state === true}<Icon name="check" />{/if}</span>
+                  </div>
+                {/if}
                 <div class="table__cell table__group-cell" role="gridcell" aria-colspan={fitted.length}>
                   <span>{item.label}</span> <span class="table__count">{item.count}</span>
                 </div>
@@ -605,19 +783,18 @@
                 class="table__row table__data"
                 style:top="{topOf(i)}px"
                 use:measure={itemKey(i)}
-                class:table__data--selected={selected !== '' && id === selected}
+                class:table__data--selected={isSelected(id)}
+                class:table__data--focus={multiselect && id === focusId}
                 role="row"
                 aria-rowindex={pinned.length + i + 2}
                 aria-busy={busy?.(item.row) || undefined}
-                aria-selected={selected !== '' && id === selected}
+                aria-selected={isSelected(id)}
                 aria-current={current && id === current ? 'true' : undefined}
                 tabindex={i === tabStop ? 0 : -1}
                 data-item={i}
                 data-ui-id="{uiId}.row.{id}"
-                onclick={() => {
-                  if (id !== selected) onselect?.(id)
-                  if (openOnClick) onopen?.(id)
-                }}
+                onmousedown={noTextRange}
+                onclick={(e) => pick(e, id, () => reveal(i))}
                 ondblclick={() => openOnClick || onopen?.(id)}>
                 {@render cells(item.row)}
               </div>
@@ -811,6 +988,11 @@
   .table__data--selected {
     background: var(--surface-raised);
   }
+  /* Multi-select's focused row while the grid lacks DOM focus: a quieter solid hairline, so the
+     subject stays findable. The DOM-focus ring below replaces it. */
+  .table__data--focus {
+    box-shadow: inset 0 0 0 var(--size-stroke-hairline) var(--text-secondary);
+  }
   .table:focus-visible,
   .table__data:focus-visible {
     box-shadow: inset 0 0 0 var(--size-stroke-focus) var(--text-primary);
@@ -820,6 +1002,40 @@
     color: var(--text-secondary);
     font-size: var(--caption-size);
     font-weight: 600;
+  }
+  .table__group--checks {
+    grid-template-columns: var(--table-row) 1fr;
+  }
+  /* The coarse pointer's checkbox: the whole cell is the hit area. Neutral, never gold. */
+  .table__check {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    align-self: stretch;
+    padding: 0;
+  }
+  .table__box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 1lh;
+    block-size: 1lh;
+    box-sizing: border-box;
+    border: var(--size-stroke-hairline) solid var(--text-secondary);
+    border-radius: var(--radius-sm);
+    font-size: var(--caption-size);
+    pointer-events: none;
+  }
+  .table__box[aria-checked='true'] {
+    background: var(--text-primary);
+    border-color: var(--text-primary);
+    color: var(--surface-base);
+  }
+  .table__box--mixed::after {
+    content: '';
+    inline-size: 50%;
+    block-size: var(--size-stroke-focus);
+    background: var(--text-primary);
   }
   .table__count {
     margin-left: var(--spacing-xs);
