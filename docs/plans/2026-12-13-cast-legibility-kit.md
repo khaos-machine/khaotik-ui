@@ -203,6 +203,12 @@ documented in the JSDoc.
 
 ### 3.2 Font-load re-measure (C1)
 
+**Decided 2026-12-14 (UI Lead): Option B, defer.** No current host loads a web
+font, so this section would be code serving no host, and its re-follow path
+(Minor 5) is untested. K1 ships without the font listeners, the cache-clear,
+the font-driven re-follow, the font-load red, the native font witness and the
+font-load timing row in §3.6. The text below stays as the record of Option A.
+
 **UI Lead decision: keep or defer §3.2.** No current host loads a web font:
 Alpine renders system-ui, and the kit ships no `@font-face`. So this section
 guards a future host or a future token change, not today's Cast pane.
@@ -927,6 +933,6 @@ to the parent, and nothing substitutes jsdom.
 | Q2 | Keep Tone always drawn (K's "always stay"), even though product's rule says a column needs 2 or more distinct values? | Product | Tone is always drawn |
 | Q3 | Should pinned rows take part in KP1's multi-select? | KP1 owner | Not decided here |
 | ~~Q4~~ | **Closed.** Product supplied the Perceived ethnicity note wording (`product-arch-decisions.md` §5). K6 tests it as host copy | — | — |
-| Q7 | Keep or defer §3.2 (font-load re-measure)? | UI Lead | Option A, keep |
+| Q7 | Keep or defer §3.2 (font-load re-measure)? | UI Lead | **Decided 2026-12-14:** Option B, defer (§3.2) |
 | Q5 | Confirm release consent with K | UI Lead, with K directly | No tag until confirmed |
 | Q6 | Which local font file should the font-load witness use? It needs a wider face than system-ui | Builder, reporting to UI Lead | Any installed face, with its path and SHA-256 recorded |
