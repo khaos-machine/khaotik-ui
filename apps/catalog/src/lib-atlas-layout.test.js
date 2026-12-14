@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import * as layout from '@khaos-machine/khaotik-ui/components/svelte/lib/atlas/layout.js'
 import { atlas as captured } from './engine-capture.js'
-import { EPS, digest, witness } from './atlas-layout-witness.js'
+import { EPS, witness } from './atlas-layout-witness.js'
+import * as base from './atlas-layout-base-ee2c7bb.js'
 
 const { createLayouts } = layout
 const character = {
@@ -282,28 +283,47 @@ const measured = (atlas, lens) => {
   return { graph: graphOf(createLayouts(atlas, m), lens), meter: m }
 }
 
-describe('G1: the captured atlas lays out byte for byte as before (#195)', () => {
-  it.each([
-    ['all', '9117b017681d45eeec16bfa6e47104ed9dd5e2267f94b73da05db9f33693fab5'],
-    ['character', '44d7e02abaa71b4d44b2bf1ea5765d4be9a6d480fd3fa644f4a18122b33f2a86'],
-    ['location', 'a308de10e93e648780dd79c1f24a1b59c5bc0adb696165d054377959a3052504'],
-  ])('the %s layout keeps its digest', (lens, expected) => {
-    const graph = graphOf(createLayouts(captured), lens)
-    expect(witness(captured, lens, graph)).toEqual([])
-    expect(digest(graph)).toBe(expected)
+// G1 and G1b run the base layout, frozen from ee2c7bb, beside the live one in the same process, so
+// they prove "unchanged by the fix" on any architecture. A digest recorded on one machine cannot:
+// V8's Math.sin and Math.cos differ by one ulp between arm64 and x64 (#195 F2).
+/**
+ * The lens's layout of `atlas` by the base and by the live layout. `before` is null when the base
+ * throws #195's error, "Could not position" or "Could not place"; any other error is rethrown.
+ */
+const beside = (atlas, lens) => {
+  let before = null
+  try {
+    before = graphOf(base.createLayouts(atlas), lens)
+  } catch (error) {
+    if (!/^Could not (position|place) /.test(error.message)) throw error
+  }
+  return { before, after: graphOf(createLayouts(atlas), lens) }
+}
+/** Where the base completes, the live layout equals it; where it throws, every node is placed. */
+const expectUnchanged = (atlas, lens) => {
+  const { before, after } = beside(atlas, lens)
+  expect(witness(atlas, lens, after)).toEqual([])
+  if (before) expect(after).toStrictEqual(before)
+  else expect(after.nodes).toHaveLength(atlas.lenses[lens].nodes.length)
+  return { before, after }
+}
+
+describe('G1: the captured atlas lays out exactly as the base did (#195)', () => {
+  it.each(['all', 'character', 'location'])('the %s layout equals the base layout', (lens) => {
+    const { before } = expectUnchanged(captured, lens)
+    // Real data, far from any threshold: the base completes, so this is an equality, not a witness.
+    expect(before).not.toBeNull()
   })
 })
 
-describe('G1b: near-threshold layouts that succeed today keep their bytes (#195)', () => {
+describe('G1b: near-threshold layouts equal the base where it completes (#195)', () => {
   it.each([
-    ['location', 49, 3, '94d174cf19a07a2667537a842277658707c643d873f2387b6e6747a3621aaaf0'],
-    ['character', 56, 3, '727fc74e7b7ab1ee06363d0abeb550b6374b2113171ec7a0638615b0a9b41e16'],
-    ['all', 85, 12, '15086167cbb57de915e8fff98a48c22ac58445bf8cbbbd71cab7f37f7ae5c668'],
-  ])('%s, %i nodes at scene_count %i', (lens, n, sceneCount, expected) => {
+    ['location', 49, 3],
+    ['character', 56, 3],
+    ['all', 85, 12],
+  ])('%s, %i nodes at scene_count %i', (lens, n, sceneCount) => {
     const atlas = lens === 'all' ? synthetic('location', n, sceneCount, { all: true }) : synthetic(lens, n, sceneCount)
-    const graph = graphOf(createLayouts(atlas), lens)
-    expect(witness(atlas, lens, graph)).toEqual([])
-    expect(digest(graph)).toBe(expected)
+    expectUnchanged(atlas, lens)
   })
 })
 

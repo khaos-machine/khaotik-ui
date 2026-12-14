@@ -72,7 +72,11 @@ export function witness(atlas, lens, graph) {
   return [...failures, ...overlaps]
 }
 
-/** SHA-256 over every node's `{id, x, y}`, then `width` and `height`. */
+/**
+ * SHA-256 over every node's `{id, x, y}`, then `width` and `height`. For the probe, which prints it
+ * so a reviewer can compare two layouts run on one machine. Never compare it to a value recorded
+ * on another: the raw doubles differ by one ulp between arm64 and x64 (#195 F2).
+ */
 export function digest(graph) {
   const body = JSON.stringify({
     nodes: graph.nodes.map(({ id, x, y }) => ({ id, x, y })),
