@@ -218,6 +218,20 @@ export type Voice = {
     sampleURL?: string;
 };
 /**
+ * Options under one heading, for a long FacetMenu (#228). The heading shows only in the
+ * filtered variant, above 12 options; a shorter menu lists the options flat, in group order.
+ */
+export type FacetGroup = {
+    /**
+     * The heading, shown verbatim. '' renders the options with no heading.
+     */
+    label: string;
+    /**
+     * The values under it, in the order they show. A value already under an earlier group is dropped here.
+     */
+    options: readonly string[];
+};
+/**
  * A voice trait the host declares (provisional, Cast legibility): an accessor, never an
  * Engine field name. The host owns every word: the label, the formatted value, the source
  * suffix and the facet note. The kit never infers a value or its provenance.

@@ -395,7 +395,10 @@ describe('long facet menus (#228)', () => {
       expect(activeId()).not.toBe('')
 
       await closePaths[close](user, outside)
-      await tick()
+      // zag dismisses an outside pointerdown or focus in a deferred frame, then the close
+      // goes through the controlled `open`: two frames are not enough, four are.
+      await frames2()
+      await frames2()
       expect(isOpen(), `closed by ${close}`).toBe(false)
       await reopens[reopen](trigger)
       await frames2()
