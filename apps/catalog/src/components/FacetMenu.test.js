@@ -510,6 +510,61 @@ describe('long facet menus (#228)', () => {
     expect(screen.getByRole('option', { name: 'Firm' }).querySelector('.ph-check')).toBeNull()
   })
 
+  // Slice 3: grouped options, headed in the filtered variant only.
+  const accents = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => `Accent ${String(from + i).padStart(2, '0')}`)
+  const GROUPED = [
+    { label: 'Language A', options: accents(1, 5) },
+    { label: 'Language B', options: accents(6, 9) },
+    { label: 'Language C', options: accents(10, 13) },
+  ]
+  const groupNames = () => within(listbox()).queryAllByRole('group').map((group) => group.getAttribute('aria-labelledby')?.split(/\s+/).map((id) => document.getElementById(id)?.textContent?.trim()).join(' '))
+
+  it('S3 2. long grouped: 13 options in 3 groups render 3 named groups; headings are not options (Minor 9)', async () => {
+    const user = userEvent.setup()
+    render(FacetMenu, { props: { label: 'Accent', groups: GROUPED } })
+    await openByArrow('Accent: Any')
+    const groups = within(listbox()).getAllByRole('group')
+    expect(groups.map((group) => group.getAttribute('aria-labelledby'))).not.toContain(null)
+    expect(groupNames()).toEqual(['Language A', 'Language B', 'Language C'])
+    expect(screen.getAllByRole('group').map((group) => within(group).getAllByRole('option').map((o) => o.textContent?.trim()))).toEqual(GROUPED.map((g) => g.options))
+    expect(names(rows())).toEqual(['Any', ...accents(1, 13), 'Clear'])
+    for (const { label } of GROUPED) expect(within(listbox()).getByText(label).closest('[role="option"]')).toBeNull()
+
+    await user.keyboard('{ArrowDown}{ArrowDown}')
+    expect(activeId()).toBe(screen.getByRole('option', { name: 'Accent 01' }).id)
+
+    await user.keyboard('language b')
+    expect(groupNames()).toEqual(['Language B'])
+    expect(names(valueRows())).toEqual(accents(6, 9))
+
+    await user.clear(field())
+    await user.keyboard('accent 11')
+    expect(groupNames()).toEqual(['Language C'])
+    expect(names(valueRows())).toEqual(['Accent 11'])
+    for (const label of ['Language A', 'Language B']) expect(within(listbox()).queryByText(label)).toBeNull()
+  })
+
+  it('S3 4. a value repeated under a later group shows once, under the first (Minor 9)', async () => {
+    const groups = [{ label: 'A', options: ['x', 'y'] }, { label: 'B', options: ['x', 'z'] }, { label: 'C', options: accents(1, 10) }]
+    render(FacetMenu, { props: { label: 'Accent', groups } })
+    await openByArrow('Accent: Any')
+    expect(screen.getAllByRole('option', { name: 'x' })).toHaveLength(1)
+    const [a, b] = within(listbox()).getAllByRole('group')
+    expect(within(a).getAllByRole('option').map((o) => o.textContent?.trim())).toEqual(['x', 'y'])
+    expect(within(b).getAllByRole('option').map((o) => o.textContent?.trim())).toEqual(['z'])
+  })
+
+  it('S3 5. headings stick and reuse the eyebrow class; rows clear a sticky heading (source-read)', () => {
+    const source = readFileSync(join(import.meta.dirname, '../../../..', 'components/svelte/internal/FacetFilterList.svelte'), 'utf8')
+    const css = (source.match(/<style>([\s\S]*)<\/style>/)?.[1] ?? '').replace(/\/\*[\s\S]*?\*\//g, '')
+    const rule = (selector) => css.match(new RegExp(`(?:^|})\\s*${selector.replace(/[.[\]]/g, '\\$&')}\\s*\\{([^}]*)\\}`))?.[1] ?? ''
+    expect(rule('.facet-filter__heading')).toMatch(/(?:^|;)\s*position:\s*sticky/)
+    expect(rule('.facet-filter__heading')).toMatch(/(?:^|;)\s*top:\s*0/)
+    expect(rule('.facet-filter__heading')).toMatch(/background:\s*var\(--surface-raised\)/)
+    expect(rule('.facet-filter__row')).toMatch(/scroll-margin-top:\s*calc\(/)
+    expect(source).toMatch(/class="eyebrow facet-filter__heading"/)
+  })
+
   // RULES.md, "Testing and delivery", class 1: jsdom resolves no stylesheets, so the
   // filtered variant's CSS is read from source. No colour literal, no length literal but 0.
   it('the filtered variant\'s CSS mints no colour or length literal (PR Minor 3)', () => {
