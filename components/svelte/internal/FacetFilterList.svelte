@@ -161,7 +161,15 @@
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_interactive_supports_focus -- the combobox owns focus and the keys for every option -->
           <div role="option" id={rowId(0)} class="facet-menu__item facet-filter__row" data-active={active === 0 ? '' : undefined} onpointerdown={(e) => e.preventDefault()} onclick={() => run(0)}><span class="facet-filter__check"></span><span>Any</span></div>
           {#each shown as group, g (g)}
-            {#each group.options as value (value)}{@render valueRow(value)}{/each}
+            {#if group.label}
+              <!-- A labelled group under a sticky heading; the heading is not an option, so ↓ and ↑ skip it. -->
+              <div role="group" aria-labelledby="{uid}-group-{g}">
+                <div class="eyebrow facet-filter__heading" id="{uid}-group-{g}">{group.label}</div>
+                {#each group.options as value (value)}{@render valueRow(value)}{/each}
+              </div>
+            {:else}
+              {#each group.options as value (value)}{@render valueRow(value)}{/each}
+            {/if}
           {/each}
           {#if !matches}
             <!-- svelte-ignore a11y_click_events_have_key_events, a11y_interactive_supports_focus -- a disabled option: keys reach it, nothing selects it -->
@@ -186,7 +194,11 @@
   .facet-filter__field::placeholder { color: var(--text-secondary); opacity: 1; }
   .facet-filter__field:focus-visible { outline: var(--size-stroke-focus) solid var(--border-focus); outline-offset: calc(-1 * var(--size-stroke-focus)); }
   .facet-filter__list { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; }
-  .facet-filter__row { cursor: default; }
+  /* Headings stick on an opaque surface. A row scrolled into view stops below one: its
+     margin is the heading's height, from the same tokens as the eyebrow's line and the
+     heading's padding. */
+  .facet-filter__heading { position: sticky; top: 0; margin: 0; padding: var(--spacing-2xs) var(--spacing-xs); background: var(--surface-raised); }
+  .facet-filter__row { cursor: default; scroll-margin-top: calc(var(--caption-line) + 2 * var(--spacing-2xs)); }
   .facet-filter__row[data-active] { background: var(--surface-base); }
   .facet-filter__none { color: var(--text-secondary); }
   .facet-filter__check { display: inline-flex; width: var(--spacing-md); flex: none; }

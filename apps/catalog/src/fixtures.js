@@ -2458,6 +2458,11 @@ const traitFields = [
 ]
 const castVoice = voicesData[0] ? { voiceId: voicesData[0].id, name: voicesData[0].name, playable: Boolean(voicesData[0].sampleURL) } : null
 const castFacets = [...new Set(voicesData.map((voice) => voice.tone).filter(Boolean))]
+// #228: long facet menus. The capture holds 7 accents; Engine's 144-voice catalog is
+// predicted at 32-37, under about 10 languages. That layout threshold is one the capture
+// cannot reach (D62/D74), so these values are placeholders and say so.
+const placeholderAccents = Array.from({ length: 16 }, (_, i) => `Placeholder accent ${String(i + 1).padStart(2, '0')}`)
+const placeholderAccentGroups = ['A', 'B', 'C', 'D'].map((letter, g) => ({ label: `Placeholder language ${letter}`, options: placeholderAccents.slice(g * 4, g * 4 + 4) }))
 
 export const fixtures = [
   // The BrandKit, one screen per axis. It was a single scroll carrying five
@@ -2812,6 +2817,8 @@ export const fixtures = [
       // Cast legibility K6 (provisional): product's Perceived ethnicity note, as host copy, outside the menu.
       { label: 'With a host note (illustrative state)', props: { label: 'Perceived ethnicity', options: ['Placeholder label A', 'Placeholder label B'], note: 'Labels describe how a voice sounds to a listener, or how Khaos designed it. Each voice\'s details give the source.' } },
       { label: 'Count summary, three chosen (illustrative state)', props: { label: 'Tone', options: castFacets, values: castFacets.slice(0, 3), summary: 'count' } },
+      // #228: above 12 options the filtered variant groups values under host headings (placeholders, D62/D74).
+      { label: 'Grouped, long (illustrative state)', props: { label: 'Accent', groups: placeholderAccentGroups, filterLabel: 'Filter accents', noMatch: 'No accents match.', matchCount: (n) => (n === 1 ? '1 accent' : `${n} accents`) } },
     ],
   },
   {
