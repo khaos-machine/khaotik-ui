@@ -59,7 +59,7 @@
    * @property {string} [uiId] The `data-ui-id` prefix (audit §3.14).
    * @property {boolean} [multiselect] Turns on multi-selection (khaotik-ui#192): `selection` and `focused` replace `selected`, which is then ignored. Off, the table is single-select as before.
    * @property {ReadonlySet<string>} [selection] Multi-select: the selected ids, owned by the host. Drawn as the neutral selected fill with `aria-selected`; rows hidden by a filter stay selected.
-   * @property {(selection: Set<string>) => void} [onselection] Multi-select: asked with the whole next selection. Click selects a row alone, Shift extends from the anchor, ⌘-click (Ctrl off a Mac) toggles, a scene header selects its scene, ↑ ↓ PageUp PageDown Home End and type-ahead select the destination alone (with Shift they extend), and ⌘A selects every row passing the filters. There is no keyboard toggle for one row. Ids that leave `rows` are pruned once a read has loaded.
+   * @property {(selection: Set<string>) => void} [onselection] Multi-select: asked with the whole next selection. Click selects a row alone, Shift extends from the anchor, ⌘-click (Ctrl off a Mac) toggles, a scene header selects its scene, ↑ ↓ PageUp PageDown Home End and type-ahead select the destination alone (with Shift they extend), and ⌘A selects every row passing the filters. Ranges and ⌘A run over the body rows only: pinned rows join by click, ⌘-click or a plain move, and a Shift move never enters them. There is no keyboard toggle for one row. Ids that leave `rows` are pruned once a read has loaded.
    * @property {string} [focused] Multi-select: the focused row's id, owned by the host. It takes the keyboard, Space and Return, and is drawn by the focus ring, or a quieter outline while the grid lacks DOM focus.
    * @property {(id: string) => void} [onfocuschange] Multi-select: asked with the row focus moves to, including off a row a filter hid (the next shown row in story order, else the last).
    * @property {(row: any) => boolean} [rowFilter] Hides the rows it rejects as `filter` does, while they stay in the collection, so a host's own filters keep their selection.
@@ -354,14 +354,20 @@
 
   // Multi-select (khaotik-ui#192). The anchor is the kit's alone: the host never sees it.
   let anchor = ''
-  /** The ids the last Shift range from this anchor added, so the next range replaces them. */
-  let rangeAdded = /** @type {Set<string>} */ (new Set())
+  /**
+   * The last Shift range from this anchor: the ids it added and the selection it produced. The next
+   * range replaces it only while `selection` still holds exactly that result; ⌘A, a host
+   * replacement or any other change ends it, so a range never removes rows it did not just add.
+   */
+  let lastRange = /** @type {{ added: Set<string>, result: Set<string> } | null} */ (null)
+  /** @param {ReadonlySet<string>} a @param {ReadonlySet<string>} b */
+  const sameIds = (a, b) => a.size === b.size && [...a].every((id) => b.has(id))
   /** The body rows' ids in displayed order: the row model every range and ⌘A runs over. */
   const rowIds = $derived(rowItems.map((i) => keyAt(i)))
   /** @param {string} id */
   function setAnchor(id) {
     anchor = id
-    rangeAdded = new Set()
+    lastRange = null
   }
   /** An anchor that left the shown rows falls back to the focused row, else `id`. @param {string} id */
   function ensureAnchor(id) {
@@ -373,10 +379,12 @@
     setAnchor(id)
     onselection?.(new Set([id]))
   }
-  /** Shift: the shown range from the anchor to `id` replaces the previous Shift range. @param {string} id */
+  /** Shift: the shown range from the anchor to `id` replaces the previous Shift range while that range's selection stands. @param {string} id */
   function extendTo(id) {
-    const next = replaceRange(selection, rangeAdded, rangeIds(rowIds, ensureAnchor(id), id))
-    rangeAdded = next.added
+    const from = ensureAnchor(id)
+    const previous = lastRange && sameIds(selection, lastRange.result) ? lastRange.added : new Set()
+    const next = replaceRange(selection, previous, rangeIds(rowIds, from, id))
+    lastRange = { added: next.added, result: next.selection }
     onselection?.(next.selection)
   }
   /** ⌘: removes `ids` if all are selected, otherwise adds them. @param {string[]} ids @param {string} at The new anchor. */
@@ -549,9 +557,11 @@
   /** @param {KeyboardEvent} e */
   function key(e) {
     if (within(e, CONTROLS)) return
-    // ⌘A: every row passing the filters, off-screen included, replacing the selection.
+    // ⌘A: every body row passing the filters, off-screen included, replacing the selection. Focus
+    // and the anchor stay; the last Shift range ends, so the next one only adds.
     if (multiselect && toggleKey(e) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'a') {
       e.preventDefault()
+      lastRange = null
       onselection?.(new Set(rowIds))
       return
     }
@@ -569,7 +579,8 @@
     const page = Math.max(1, Math.floor(height / effectiveRowHeight) - 1)
     /** @type {number | null} */
     let to = null
-    const into = pinnedTarget(e.key, at)
+    // A Shift move stays in the body rows: pinned rows are outside every range.
+    const into = extend ? -1 : pinnedTarget(e.key, at)
     if (into >= 0) {
       e.preventDefault()
       void askPinned(into)

@@ -142,7 +142,7 @@ declare const DataTable: import("svelte").Component<{
      */
     selection?: ReadonlySet<string>;
     /**
-     * Multi-select: asked with the whole next selection. Click selects a row alone, Shift extends from the anchor, ⌘-click (Ctrl off a Mac) toggles, a scene header selects its scene, ↑ ↓ PageUp PageDown Home End and type-ahead select the destination alone (with Shift they extend), and ⌘A selects every row passing the filters. There is no keyboard toggle for one row. Ids that leave `rows` are pruned once a read has loaded.
+     * Multi-select: asked with the whole next selection. Click selects a row alone, Shift extends from the anchor, ⌘-click (Ctrl off a Mac) toggles, a scene header selects its scene, ↑ ↓ PageUp PageDown Home End and type-ahead select the destination alone (with Shift they extend), and ⌘A selects every row passing the filters. Ranges and ⌘A run over the body rows only: pinned rows join by click, ⌘-click or a plain move, and a Shift move never enters them. There is no keyboard toggle for one row. Ids that leave `rows` are pruned once a read has loaded.
      */
     onselection?: (selection: Set<string>) => void;
     /**
@@ -297,7 +297,7 @@ type Props = {
      */
     selection?: ReadonlySet<string>;
     /**
-     * Multi-select: asked with the whole next selection. Click selects a row alone, Shift extends from the anchor, ⌘-click (Ctrl off a Mac) toggles, a scene header selects its scene, ↑ ↓ PageUp PageDown Home End and type-ahead select the destination alone (with Shift they extend), and ⌘A selects every row passing the filters. There is no keyboard toggle for one row. Ids that leave `rows` are pruned once a read has loaded.
+     * Multi-select: asked with the whole next selection. Click selects a row alone, Shift extends from the anchor, ⌘-click (Ctrl off a Mac) toggles, a scene header selects its scene, ↑ ↓ PageUp PageDown Home End and type-ahead select the destination alone (with Shift they extend), and ⌘A selects every row passing the filters. Ranges and ⌘A run over the body rows only: pinned rows join by click, ⌘-click or a plain move, and a Shift move never enters them. There is no keyboard toggle for one row. Ids that leave `rows` are pruned once a read has loaded.
      */
     onselection?: (selection: Set<string>) => void;
     /**

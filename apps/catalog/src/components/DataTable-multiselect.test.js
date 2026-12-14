@@ -385,6 +385,70 @@ describe('pinned rows and pointer details', () => {
   })
 })
 
+describe('a Shift range replaces only the selection it produced (review of #192)', () => {
+  const key = (k, mods = {}) => fireEvent.keyDown(screen.getByRole('grid'), { key: k, ...mods })
+  const pinned = [{ id: 'narrator', text: 'Narrator', scene: '' }]
+
+  it('after ⌘A, a Shift-click keeps the rows an earlier range added', async () => {
+    const t = host()
+    await fireEvent.click(t.row('l2')); await t.echo()
+    await fireEvent.click(t.row('l5'), { shiftKey: true }); await t.echo()
+    await key('a', { ctrlKey: true }); await t.echo()
+    expect(t.picked()).toEqual(ids(0, 11))
+    await fireEvent.click(t.row('l3'), { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual(ids(0, 11))
+  })
+
+  it('after the host replaces the selection, a Shift-click keeps the rows an earlier range added', async () => {
+    const t = host()
+    await fireEvent.click(t.row('l2')); await t.echo()
+    await fireEvent.click(t.row('l5'), { shiftKey: true }); await t.echo()
+    // A host Select all button.
+    await t.rerender({ selection: new Set(ids(0, 11)) })
+    await fireEvent.click(t.row('l3'), { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual(ids(0, 11))
+    // A host replacement that keeps part of the earlier range.
+    await t.rerender({ selection: new Set(['l4', 'l5', 'l9']) })
+    await fireEvent.click(t.row('l3'), { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual([...ids(2, 5), 'l9'])
+  })
+
+  it('a second Shift range from the same anchor still replaces the first, also when the host echoes a copy', async () => {
+    const t = host()
+    const copy = async () => t.rerender({ selection: new Set(t.onselection.mock.lastCall[0]) })
+    await fireEvent.click(t.row('l2')); await copy()
+    await fireEvent.click(t.row('l7'), { shiftKey: true }); await copy()
+    expect(t.picked()).toEqual(ids(2, 7))
+    await fireEvent.click(t.row('l4'), { shiftKey: true }); await copy()
+    expect(t.picked()).toEqual(ids(2, 4))
+  })
+
+  it('Shift+Home extends to the first body row, never into the pinned rows', async () => {
+    const t = host({ pinned })
+    await fireEvent.click(t.row('l3')); await t.echo()
+    await key('Home', { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual(ids(0, 3))
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('l0')
+  })
+
+  it('Shift+↑ from the first body row keeps the range instead of entering the pinned rows', async () => {
+    const t = host({ pinned })
+    await fireEvent.click(t.row('l2')); await t.echo()
+    await key('ArrowUp', { shiftKey: true }); await t.echo()
+    await key('ArrowUp', { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual(ids(0, 2))
+    await key('ArrowUp', { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual(ids(0, 2))
+    expect(t.onfocuschange).not.toHaveBeenCalledWith('narrator')
+  })
+
+  it('a focused row hidden with no other row shown keeps focus where it is', async () => {
+    const t = host({ focused: 'l5' })
+    await t.rerender({ rowFilter: () => false })
+    expect(t.onfocuschange).not.toHaveBeenCalled()
+  })
+})
+
 describe('single-select callers are unchanged', () => {
   it('ignores the multi-select props and treats modified clicks as plain clicks', async () => {
     const onselect = vi.fn(), onselection = vi.fn()

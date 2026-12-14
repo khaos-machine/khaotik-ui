@@ -536,6 +536,12 @@ The gestures follow the macOS list convention:
 - On a coarse pointer, a checkbox column leads the rows, and each scene header
   has a tri-state checkbox. Tapping a row's text moves focus only.
 
+Ranges and ⌘A run over the body rows only and never include `pinned` rows. A
+pinned row joins the selection by a click, a ⌘-click or a plain move, and a
+Shift move never enters the pinned rows. A Shift range replaces the previous
+one only while the selection is still the one that range produced. After ⌘A,
+or once you replace `selection` yourself, the next Shift range only adds.
+
 Filter with `filter` or `rowFilter`, not by passing fewer `rows`. A row a filter
 hides keeps its selection. An id that leaves `rows` is pruned through
 `onselection` once `status` is loaded. The table shows no count and announces
