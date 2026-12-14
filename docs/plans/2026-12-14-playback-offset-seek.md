@@ -1,5 +1,9 @@
 # Plan: playback offset and seek model (#210, #202, #201 first step)
 
+Revision 3, 2026-12-14: resolves the plan review of revision 2 (`9fe7107`): G1 (a seek inside
+the pending window was overwritten by the stale offset), K1-K6 and one minor. §10.1 maps each to
+its resolution.
+
 Revision 2, 2026-12-14: resolves the red-team audit of `f1b7f9a` (C1, M1-M8, minors 1-8, two
 missed mutations) and folds in the designer's binding answers. §10 maps each finding to its
 resolution.
@@ -16,8 +20,13 @@ resolution.
 | khaos-home `docs/plans/2026-12-14-alpine-phase2-phase4-design.md` (§B2, §B4.4, §B5, §B6, §E KR3/KR4) | `46f5757` |
 | **Designer's answers (binding):** khaos-home `docs/plans/evidence/2026-12-14-playback-offset-design-answers.md` | `4c2bacc` |
 | Red-team audit of revision 1 (C1, M1-M8, minors), relayed in the lead's brief | not committed; relayed 2026-12-14 |
-| KP3 review evidence: khaos-home `docs/plans/evidence/2026-12-14-kit-kp3-review/kp3-exact-review-final.txt` (re-entrancy findings 1 and 2), `-kp3-fix/`, `-kp3-rereview/` | uncommitted evidence dirs in khaos-home, read 2026-12-14 |
-| KP5 native evidence (Chrome 158 and WebKit 26.0): `docs/plans/evidence/2026-12-14-kit-kp5-review/native/` | same |
+| Plan review of revision 2 (G1, K1-K6, minor), relayed in the lead's brief | not committed; relayed 2026-12-14 |
+| KP3 review evidence: khaos-home `docs/plans/evidence/2026-12-14-kit-kp3-review/kp3-exact-review-final.txt` (re-entrancy findings 1 and 2) | `a2d89cf` |
+| KP3 fix and re-review evidence: khaos-home `docs/plans/evidence/2026-12-14-kit-kp3-fix/`, `docs/plans/evidence/2026-12-14-kit-kp3-rereview/` | `16c75b7`, `d25b884` |
+| KP5 native evidence (Chrome 158 and WebKit 26.0): khaos-home `docs/plans/evidence/2026-12-14-kit-kp5-review/native/` | `cca2cde` |
+
+The khaos-home evidence paths above are committed (`git ls-files`, 2026-12-14); each revision is
+the last commit touching that path.
 
 Rulings carried (kit lead, quoted in #210): "an explicit offset on the owner's `play`, applied
 once metadata has loaded, plus a seek on the playing item. Designed together with #202 so the
@@ -155,11 +164,20 @@ offset is discarded; the next item starts at 0. The host slices the list to star
    in a gap, disposed), return `false` and touch nothing.
 3. `applyOffset(media, ms / 1000)`:
    - `'pending'`: set `current.offset = ms` (latest wins), publish `elapsedMs: ms`, return `true`.
-   - `'seeked'`: publish `elapsedMs` (bounded by `durationMs`), return `true`.
-   - `'end'`: call the attempt's `hooks.onended()` (kept on the attempt as `current.ended`),
-     return `true`.
+   - `'seeked'`: set `current.offset = null`, then `progress()`, which now publishes the
+     **measured** position (`media.currentTime`, bounded by `durationMs`). Return `true`.
+   - `'end'`: set `current.offset = null`, then call the attempt's `hooks.onended()` (kept on the
+     attempt as `current.ended`). Return `true`.
 
 Nothing touches media after a publish (the #187 rule).
+
+**A seek supersedes the pending offset (G1).** `readyState` can reach HAVE_METADATA, and
+`durationchange` can publish a real `durationMs`, before `loadedmetadata` runs (the HTML spec
+queues `durationchange` first; the ordering in real engines is unverified). A host that waits
+for `durationMs` and seeks inside that window gets `'seeked'`. Clearing `current.offset` in the
+`'seeked'` and `'end'` branches, before any publish or hook, means the later metadata step finds
+nothing pending and only publishes the measured position. The seek's own snapshot, and every
+snapshot after it, report the seek target, not the stale `startMs`.
 
 **The `'end'` path, publish order (minor 6).** `'end'` (from the metadata step or from `seek`)
 calls the attempt's existing natural-end hook, exactly as a native `ended` does. That hook calls
@@ -209,6 +227,11 @@ callbacks run **last**, after the state they report is set. Nothing reads or wri
 state or media after a host callback returns, so a host that swaps `src`, seeks or re-renders
 inside a callback cannot be overwritten by the code that called it (M2).
 
+**The pending offset** is one plain (non-reactive) instance variable, `pending` (seconds, or
+`null` when none). It is set only by a resume swap (step 3 below) and by `seek`'s `'pending'`
+branch. It is cleared by the metadata step, by `seek`'s `'seeked'` and `'end'` branches, by a
+swap without `resumeAt`, by `src` → `''`, and by destroy.
+
 **The `src` effect.** It tracks `src` only. `resumeAt`, `playing` and the "stopped by an error
 while playing" flag are read with `untrack`.
 
@@ -222,8 +245,12 @@ while playing" flag are read with `untrack`.
      `wasPlaying`, so the button does not flip to Play during a resume (minor 7).
   4. If `wasPlaying`, call `el.play()` **immediately after the swap** (M8, matching the owner's
      `playback.js:150-151`).
-  5. At `loadedmetadata`: `applyOffset(el, resumeAt)`. `'seeked'` places the clip; `'end'` runs
-     the end path below.
+  5. At `loadedmetadata` (the metadata step): if `pending !== null`, take it, set
+     `pending = null`, and call `applyOffset(el, taken)`. It applies **the current pending
+     offset**, not `resumeAt`: a `seek` before metadata may have replaced it (`'pending'`) or
+     superseded it (`'seeked'`, which leaves nothing pending). `'seeked'` places the clip;
+     `'end'` runs the end path below. With nothing pending, the step only records the duration,
+     as today.
 - **New `src` without `resumeAt`:** today's reset (0, paused), on the same element.
 - **The same string again** is not a swap. Svelte reruns the effect only when `src` changes value,
   so an identical "refreshed" URL does nothing. This is documented on the prop: a refresh must
@@ -232,8 +259,8 @@ while playing" flag are read with `untrack`.
 
 **Reported time while a resume is pending (M6).** Assigning a new `src` resets the element's
 position and may queue a `timeupdate` at 0 (HTML load algorithm, unmeasured). While the offset is
-pending, `timeupdate` reports the pending `resumeAt` (to the readout and to `ontime`), not the
-element's 0.
+pending (`pending !== null`), `timeupdate` reports `pending` (to the readout and to `ontime`),
+not the element's 0. Once `pending` is cleared, it reports the element's measured time.
 
 **`ontime(seconds)`** fires only from the current `src`'s `timeupdate` and `seeked` events, never
 synchronously from `seek()`. A host that seeks from `ontime` therefore cannot recurse. The host
@@ -243,11 +270,20 @@ derives the heading and its next `resumeAt` from it.
 
 - No `src`, or after an error: return `false`.
 - Otherwise `applyOffset`:
-  - `'pending'` replaces the pending offset and the shown time.
-  - `'seeked'` sets the shown time.
-  - `'end'` runs the end path.
+  - `'pending'` replaces `pending` and the shown time.
+  - `'seeked'` sets `pending = null`, then sets the shown time to the measured `el.currentTime`.
+  - `'end'` sets `pending = null`, then runs the end path.
 
-  Each returns `true`. The existing scrubber handler named `seek` (`AudioPlayback.svelte:79`) is
+  Each returns `true`.
+
+  **After a `'seeked'` inside the pending window (G1, K2).** If the element already reports
+  HAVE_METADATA before `loadedmetadata` runs, `seek(1)` writes `currentTime` and clears
+  `pending`. From then on nothing reports the old `resumeAt`:
+  - the readout shows the measured time at once (`0:01`);
+  - `ontime` is not called by `seek()` itself; its next calls come from the element's own
+    `seeked` and `timeupdate` events and report the measured time (1);
+  - the later `loadedmetadata` finds nothing pending, so it neither moves the element nor
+    changes the shown time. The existing scrubber handler named `seek` (`AudioPlayback.svelte:79`) is
   renamed `scrub` and calls `seek`.
 
 **The end path (M4):** `el.pause()`, `el.currentTime = 0`, `playing = false`, shown time 0, the
@@ -281,6 +317,7 @@ the owner's `release()` does.
 | Attempt identity around metadata | The pending offset lives on the attempt; the one metadata handler runs only while `active === current && !disposed` and is removed by `release()`. A stale `loadedmetadata` from an earlier attempt can never seek the element under a newer attempt. |
 | Host code around metadata (C1) | The offset is applied, or the `'end'` path entered, before the step's only publish. Subscribers act on an attempt with nothing pending. |
 | Identity around seek | `seek` reads `active` once, writes media, then publishes. Nothing touches media after a publish. |
+| Seek inside the pending window (G1) | A `'seeked'` or `'end'` seek clears the pending offset before any publish or hook, on both surfaces, so a later metadata step has nothing stale to apply. |
 | Natural end from an offset | `'end'` calls the attempt's existing natural-end hook once. It releases first, then publishes in the §4.1 order. `release()` detaches listeners, so a later native `ended` cannot double-advance. |
 | Cancel during a pending offset | `stop`/`play`/`playSequence`/`dispose` already call `release()`, which nulls `active` first (`playback.js:87-96`); the pending offset dies with its attempt. |
 | Expired URL during a seek | The range request fails, the element fires `error`, and the existing handler (`playback.js:146-149`) releases and reports once. `elapsedMs` keeps the seek target (the error path does not reset it). The host retries with a refreshed URL and `startMs: state.elapsedMs` on the same element. |
@@ -357,6 +394,26 @@ Tests set `duration` and `readyState = 1` before emitting `loadedmetadata`.
     reads `elapsedMs`, calls `stop()`, then `playSequence([a], {startMs: thatValue})`: the new
     run's snapshots also read 2000, and after metadata `currentTime` is 2. The same check runs
     for `playSequence` while `resolveUrl` is pending.
+13. **G1, a seek inside the pending window.** `play('a', url, {startMs: 2000})`; resolve
+    `play()`; set `duration = 4.4`.
+    1. Set `readyState = 1`.
+    2. Emit `durationchange`.
+    3. A subscriber, on the first snapshot carrying `durationMs` 4400, calls `seek(1000)` once
+       (it returns `true`).
+    4. Emit `loadedmetadata`.
+    5. Assert `currentTime` stays 1 after `loadedmetadata`, and every snapshot published from
+       the seek on reads `elapsedMs` 1000 (the seek's own included).
+
+    Repeat with `playSequence([l1, l2], {startMs: 2000})` on l1, same assertions. A second
+    single-play case seeks to 9000 (past 4.4 s) in the same window: the `'end'` path runs once, and the later
+    `loadedmetadata` (on the released element) does nothing.
+
+**Evidence limit (K4).** Tests 11 (a), (b), (d) and 8c detect a stale offset write only because
+the harness's `load()` resets `readyState` to 0: on the released or swapped element, a stale
+`applyOffset` returns `'pending'` and touches nothing. So those four are guarded by the
+harness's fidelity to the HTML load algorithm, not by the metadata step's ordering. Test 11c and
+test 13 keep the element at HAVE_METADATA with no release between the offset and the seek: they
+are the real ordering proof.
 
 **Files:**
 
@@ -373,7 +430,9 @@ Tests set `duration` and `readyState = 1` before emitting `loadedmetadata`.
 
 **Acceptance (reviewer checks):**
 
-- The twelve tests fail on `5e7a1d4` and pass on the candidate (both runs recorded).
+- The thirteen tests fail on `5e7a1d4` and pass on the candidate (both runs recorded).
+- Changed-line coverage of `lib/playback.js` and `lib/media-offset.js` is reported, with every
+  uncovered new line listed.
 - Every existing `playback.test.js` and `CastWorkspace`/Perform test passes. The harness's
   `load()` reset must not change any existing assertion; if it does, stop and return to the
   planner.
@@ -383,8 +442,22 @@ Tests set `duration` and `readyState = 1` before emitting `loadedmetadata`.
   - removing the `live()` guard from the metadata handler reds test 2;
   - letting the past-end path skip `release()` reds test 4;
   - registering the offset as a second `on('loadedmetadata', …)` reds test 1 or 3;
-  - calling `progress()` before `applyOffset` in the metadata step reds test 11;
-  - `progress()` publishing the measured position while an offset is pending reds test 12.
+  - in the metadata step, taking the offset into a local, calling `progress()`, then
+    `applyOffset(taken)` reds test 11;
+  - `progress()` publishing the measured position while an offset is pending reds test 12;
+  - not clearing `current.offset` in `seek`'s `'seeked'` branch reds test 13 (G1);
+  - not clearing it in the `'end'` branch: recorded red or green, with the reason (after
+    `'end'`, `release()` detaches the metadata handler, so this control may stay green; the
+    clear is kept so no stale offset outlives a seek).
+- **Which test 11 sub-case each control reds (K3).** For every control above that reds test 11,
+  the builder records which sub-cases, (a), (b), (c) or (d), went red, and which stayed green.
+  Per K4 above, the ordering control is expected to red (c), and (a), (b) and (d) may stay
+  green; whatever the result, it is recorded as measured.
+
+**Build lease (K6).** The builder works only in a treehouse lease taken from inside
+`repos/khaotik-ui` (`AGENTS.md` non-negotiable 13), and commits there (non-negotiable 6):
+`treehouse get --lease --lease-holder "builder-210-slice-a" -b feat/210-owner-offset`, based on
+`origin/main`. The builder returns only that lease when done, and reports any leftovers.
 
 **Native check (Chrome and WebKit).** One owner; record the created-element count, events and
 `currentTime`:
@@ -463,6 +536,20 @@ new element):
    the button is disabled and reads "Play …", and the element is paused.
 10. **Pending report (M6):** after a resume swap to `resumeAt: 12`, a `timeupdate` with the
     element at 0 before `loadedmetadata` reports `ontime(12)`, and the readout shows `0:12`.
+11. **G1, a seek inside the pending window.** A playing clip is swapped to a new `src` with
+    `resumeAt: 12`; set `duration = 30`.
+    1. Set `readyState = 1`.
+    2. Emit `durationchange`.
+    3. The host calls the bound `seek(1)` once (it returns `true`).
+    4. Emit `loadedmetadata`.
+    5. Assert `currentTime` stays 1 after `loadedmetadata`. Then emit `seeked` and `timeupdate`:
+       every `ontime` call after the seek reports 1, and the readout shows `0:01` from the seek
+       on (K2).
+
+    A second case seeks from the `ontime` host instead: after step 2, emit `timeupdate` (the
+    host's `ontime` receives 12, the pending offset, and calls `seek(1)` once), then steps 4-5.
+    It also asserts the metadata step applies `pending`, not `resumeAt` (K1): a case that calls
+    `seek(5)` with `readyState = 0` before `loadedmetadata` ends at `currentTime` 5, not 12.
 
 **Files:**
 
@@ -477,7 +564,9 @@ new element):
 
 **Acceptance:**
 
-- The ten tests red on Slice A's merge commit, green on the candidate.
+- The eleven tests red on Slice A's merge commit, green on the candidate.
+- Changed-line coverage of `AudioPlayback.svelte` is reported, with every uncovered new line
+  listed.
 - The eight in-kit callers (§3) compile and their tests pass untouched.
 - The generated declaration carries `seek` as a component export. If `build-types`
   (`svelte2tsx` `emitDts`) cannot emit an instance export, stop and return to the planner; do not
@@ -489,7 +578,15 @@ new element):
   - calling `onmediaerror` before setting the error state reds test 6;
   - calling `ontime` from `seek()` reds test 4;
   - removing the end path's `pause()` reds test 5;
-  - reporting the element's time while pending reds test 10.
+  - reporting the element's time while pending reds test 10;
+  - not clearing `pending` in `seek`'s `'seeked'` branch reds test 11 (G1);
+  - applying `resumeAt` instead of `pending` in the metadata step reds test 11's `seek(5)` case
+    (K1).
+
+**Build lease (K6).** From inside `repos/khaotik-ui`, after Slice A merges:
+`treehouse get --lease --lease-holder "builder-202-slice-b" -b feat/202-audioplayback-resume`,
+based on Slice A's merge commit on `origin/main`. Commits land in khaotik-ui only; the builder
+returns only that lease and reports any leftovers.
 
 **Native check (Chrome and WebKit):** a scratch harness page outside the repo mounts the
 component through the catalog's Vite and Svelte toolchain on a free port (KP5's approach), with
@@ -604,10 +701,25 @@ Add to **P4.M** (iPadOS Safari and macOS Safari, mock build, shared page):
    start.
 3. **URL refresh:** with the mock's `urlExpiresAt` set to expire during playback (the mechanism
    is Alpine's to name), let a refresh happen while playing. Expect: audio continues from the
-   same point with no tap, and no audible jump back to 0. If the browser refuses, the designer's
-   status line appears, and Play resumes from the shown time.
+   same point with no tap, and no audible jump back to 0. If the mock cannot force an expiry
+   during playback, record this step as **not exercisable**, never as a pass.
+4. **Blocked resume:** if the browser refuses the resume `play()`, the designer's status line
+   appears, and Play resumes from the shown time. If a refusal cannot be forced, record this
+   path as **not exercisable**, never as a pass.
+5. Record the audio format the mock serves for the shared page's recording.
 
-Output: device, OS and browser versions, pass/fail per step, and a recording, in the slice's PR.
+Rules for both lists (K5):
+
+- The recording includes audio. For each resume, line move, click, drag, scene link and refresh,
+  the tester listens for the read's opening words: hearing them where the step expects a
+  mid-read continuation is a restart from 0, and the step fails.
+- A step whose condition cannot be forced is recorded as **not exercisable**, with the reason;
+  it never counts as a pass.
+- Devices are macOS Safari and iPadOS Safari only. No iPhone and no phone-width step: K ruled
+  phone out of scope (§8).
+
+Output: device, OS and browser versions, pass/fail/not exercisable per step, the served audio
+format, and the recording with audio, in the slice's PR.
 
 ## 8. Out of scope
 
@@ -650,3 +762,16 @@ None for the designer or K. The three questions in revision 1 are answered in th
 | Minor 8 | Stall policy out of scope, measured natively. | §4.3; native A7, B3 |
 | Missed mutation, owner test 8 | A subscriber calling `play('b')` on the seek's snapshot. | test A8c |
 | Missed mutation, Slice B test 2 | Exactly one `src` set per change. | test B2 |
+
+### 10.1 Plan review of revision 2, and resolutions
+
+| Item | Resolution | Where |
+|---|---|---|
+| G1 (Critical) | On both surfaces, `seek`'s `'seeked'` and `'end'` branches clear the pending offset before any publish, hook or callback; a `'seeked'` seek publishes the measured position. New red tests and causal controls on each surface. | §4.1 `seek(ms)` and "A seek supersedes…"; §4.2 `seek(seconds)`; §4.3; tests A13, B11; controls |
+| K1 | The `AudioPlayback` metadata step applies the current pending offset (`pending`), not `resumeAt`. | §4.2 "The pending offset", `src` effect step 5; test B11 `seek(5)` case; control |
+| K2 | After a `'seeked'` inside the pending window: the readout shows the measured time at once; `ontime` reports the measured time from the element's next `seeked`/`timeupdate`, never from `seek()`; the later metadata step changes nothing. | §4.2 "After a `'seeked'` inside the pending window"; test B11 |
+| K3 | The builder records which test 11 sub-cases each control reds and which stay green. | §5.1 Acceptance |
+| K4 | Tests A11 (a), (b), (d) and A8c are guarded only by the harness `load()` `readyState` reset; A11c and A13 are the ordering proof. | §5.1 "Evidence limit (K4)" |
+| K5 | Device steps: recording with audio, listen for the read's opening words; P4.M records the served format; mock expiry and blocked resume recorded as not exercisable when they cannot be forced; no iPhone or phone-width step. | §7.1 |
+| K6 | Each slice names its treehouse lease and branch in khaotik-ui; changed-line coverage reported with uncovered new lines listed. | §5.1 and §5.2 "Build lease (K6)" and Acceptance |
+| Minor (uncommitted evidence) | Each khaos-home evidence path checked with `git ls-files`; all are committed and cited with their last commit. | §1 |
