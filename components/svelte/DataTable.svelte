@@ -440,11 +440,13 @@
    */
   function pick(e, id, focusRow) {
     if (!multiselect) {
+      endTypeAhead()
       if (id !== selected) onselect?.(id)
       if (openOnClick) onopen?.(id)
       return
     }
     if (within(e, CONTROLS)) return
+    endTypeAhead()
     const plain = !e.shiftKey && !toggleKey(e)
     if (e.shiftKey && rowIds.includes(id)) extendTo(id)
     else if (toggleKey(e) || within(e, '[data-check]')) toggle([id], id)
@@ -479,6 +481,7 @@
    */
   function pickScene(e, g) {
     if (!multiselect) return
+    endTypeAhead()
     // A group always holds at least one row: flattenGroups builds groups from rows.
     const scene = sceneRows(g)
     const ids = scene.map(keyAt)
@@ -641,6 +644,11 @@
   let typedFrom = ''
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let typedTimer
+  /** Any navigation that is not type-ahead ends the search: the next letter starts afresh (#234). */
+  function endTypeAhead() {
+    clearTimeout(typedTimer)
+    typed = ''
+  }
 
   /**
    * The next row after row `origin` whose first column starts with `text`, wrapping. An origin that
@@ -666,6 +674,7 @@
     // and the anchor stay; the new selection becomes the base.
     if (multiselect && toggleKey(e) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'a') {
       e.preventDefault()
+      endTypeAhead()
       const next = new Set(rowIds)
       base = new Set(next)
       report(next)
@@ -681,6 +690,7 @@
       }
       return
     }
+    if (MOVES.includes(e.key)) endTypeAhead()
     const at = rowItems.indexOf(fromItem)
     const page = Math.max(1, Math.floor(height / effectiveRowHeight) - 1)
     /** @type {number | null} */

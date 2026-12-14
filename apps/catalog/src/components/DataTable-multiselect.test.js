@@ -286,6 +286,46 @@ describe('keyboard (macOS convention)', () => {
     expect(t.onselection).toHaveBeenLastCalledWith(new Set(['l2']))
   })
 
+  // Any navigation that is not type-ahead ends the search (#234 review, N1): "l" from l0 lands on
+  // Lamp (l2) and began at l0; resuming it, "li" would jump back to Line (l3); a fresh "i" from the
+  // new focus finds Ivy (l6).
+  const wordRows = ['Apple', 'Iris', 'Lamp', 'Line', 'Log', 'Lute', 'Ivy', 'Zed'].map((text, i) => ({ id: `l${i}`, text, scene: 'S' }))
+  const typedThen = async (between, extra = {}) => {
+    const t = host({ rows: wordRows, focused: 'l0', selection: new Set(['l0']), ...extra })
+    await key('l'); await t.echo()
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('l2')
+    await between(t)
+    await key('i'); await t.echo() // within the timeout
+    return t
+  }
+
+  it('arrow keys end a type-ahead search: the next letter searches from the new focus (#234)', async () => {
+    const t = await typedThen(async (t) => { for (let n = 0; n < 3; n += 1) { await key('ArrowDown'); await t.echo() } })
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('l6')
+    expect(t.picked()).toEqual(['l6'])
+  })
+
+  it('Shift-arrow keys end a type-ahead search (#234)', async () => {
+    const t = await typedThen(async (t) => { for (let n = 0; n < 3; n += 1) { await key('ArrowDown', { shiftKey: true }); await t.echo() } })
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('l6')
+  })
+
+  it('⌘A ends a type-ahead search: the next letter searches from the focus (#234)', async () => {
+    const t = await typedThen(async (t) => { await key('a', { ctrlKey: true }); await t.echo() })
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('l6')
+  })
+
+  it('a click ends a type-ahead search: the next letter searches from the clicked row (#234)', async () => {
+    const t = await typedThen(async (t) => { await fireEvent.click(t.row('l5')); await t.echo() })
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('l6')
+    expect(t.picked()).toEqual(['l6'])
+  })
+
+  it('a scene header click ends a type-ahead search: the next letter searches from its first row (#234)', async () => {
+    const t = await typedThen(async (t) => { await fireEvent.click(t.group('S')); await t.echo() }, { groupBy: (r) => r.scene })
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('l1') // a fresh "i" from l0 finds Iris
+  })
+
   it('⌘A selects every row passing the filters, off-screen included, and replaces the selection', async () => {
     const many = Array.from({ length: 1912 }, (_, i) => ({ id: `l${i}`, text: i % 2 ? 'odd' : 'even', scene: 'S' }))
     const t = host({ rows: many, filter: 'odd', selection: new Set(['l0', 'l3']), focused: 'l1' })
