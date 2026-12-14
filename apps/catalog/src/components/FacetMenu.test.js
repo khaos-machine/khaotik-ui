@@ -147,7 +147,9 @@ const frames2 = () => new Promise((resolve) => requestAnimationFrame(() => reque
 // #228 (M4): the short menu's DOM, recorded on the commit before the long-menu variant,
 // so the variant cannot change the short menu without this file changing too. Ids are
 // replaced, in order of first appearance, by stable placeholders. `data-uid` and
-// `data-controls` carry the instance id, which moves with test order.
+// `data-controls` carry the instance id, which moves with test order. Svelte's scoped
+// class hashes the component's absolute path, so it differs per checkout: it becomes
+// `svelte-scoped`.
 const ID_ATTRIBUTES = ['id', 'for', 'aria-controls', 'aria-labelledby', 'aria-describedby', 'aria-activedescendant', 'data-ownedby', 'data-uid', 'data-controls']
 const normaliseIds = (html, seen = new Map()) => html.replace(new RegExp(`\\s(${ID_ATTRIBUTES.join('|')})="([^"]*)"`, 'g'), (_, name, value) => {
   const ids = value.split(/\s+/).filter(Boolean).map((id) => {
@@ -155,7 +157,7 @@ const normaliseIds = (html, seen = new Map()) => html.replace(new RegExp(`\\s(${
     return seen.get(id)
   })
   return ` ${name}="${ids.join(' ')}"`
-})
+}).replace(/\bsvelte-[a-z0-9]+\b/g, 'svelte-scoped')
 
 describe('FacetMenu short menu (#228)', () => {
   it('menu variant DOM is unchanged (#228)', async () => {
@@ -365,9 +367,14 @@ describe('long facet menus (#228)', () => {
     expect(trigger).toHaveFocus()
   })
 
-  // N2: with text, Esc clears the text and the active row; a second Esc closes.
+  // N2: with text, Esc clears the text and the active row; a second Esc closes. The ↓
+  // between them makes a row active again, so only the open path's reset can clear it.
   const closePaths = {
-    'Esc twice': async (user) => { await user.keyboard('{Escape}{Escape}') },
+    'Esc twice': async (user) => {
+      await user.keyboard('{Escape}{ArrowDown}')
+      expect(activeId()).toBe(screen.getByRole('option', { name: 'Any' }).id)
+      await user.keyboard('{Escape}')
+    },
     'a pointerdown outside': async (_user, outside) => { await fireEvent.pointerDown(outside, { pointerType: 'mouse' }) },
     'choosing Any': async () => { await fireEvent.click(screen.getByRole('option', { name: 'Any' })) },
     Tab: async (user) => { await user.tab() },
@@ -411,7 +418,58 @@ describe('long facet menus (#228)', () => {
       expect(status()?.textContent).toBe('')
       await advance(500)
       expect(status()?.textContent).toBe('')
+      await user.keyboard('{ArrowDown}')
+      expect(activeId()).toBe(screen.getByRole('option', { name: 'Any' }).id)
     } finally { outside.remove() }
+  })
+
+  it('7b. Enter with no active row chooses nothing and stays open (PR M1)', async () => {
+    const user = userEvent.setup()
+    const onselect = vi.fn()
+    render(FacetMenu, { props: { label: 'Tone', options: LONG, values: ['Warm'], onselect } })
+    await openByArrow('Tone: Warm')
+    expect(activeId()).toBe('')
+    await user.keyboard('{Enter}')
+    await user.keyboard('fir')
+    expect(activeId()).toBe('')
+    await user.keyboard('{Enter}')
+    await frames2()
+    expect(onselect).not.toHaveBeenCalled()
+    expect(isOpen()).toBe(true)
+    expect(field()).toHaveFocus()
+  })
+
+  it('7c. the filtered variant renders the host note outside the listbox, as the popover\'s description (PR m1)', async () => {
+    render(FacetMenu, { props: { label: 'Tone', options: LONG, note: 'Host note text.' } })
+    await openByArrow('Tone: Any')
+    const dialog = screen.getByRole('dialog')
+    const note = document.getElementById(dialog.getAttribute('aria-describedby') ?? '')
+    expect(note).toHaveTextContent(/^Host note text\.$/)
+    expect(dialog.contains(note)).toBe(true)
+    expect(listbox().contains(note)).toBe(false)
+  })
+
+  it('7d. pressing a row keeps focus in the field: every row default-prevents pointerdown (PR m2)', async () => {
+    const user = userEvent.setup()
+    const onselect = vi.fn()
+    render(FacetMenu, { props: { label: 'Tone', options: LONG, onselect } })
+    await openByArrow('Tone: Any')
+    for (const name of ['Any', 'Firm', 'Clear']) {
+      const notPrevented = await fireEvent.pointerDown(screen.getByRole('option', { name }), { pointerType: 'mouse' })
+      expect(notPrevented, `${name} default-prevents pointerdown`).toBe(false)
+    }
+    // user-event skips the mousedown, and its focus move, after a prevented pointerdown.
+    await user.pointer({ keys: '[MouseLeft>]', target: screen.getByRole('option', { name: 'Firm' }) })
+    expect(field()).toHaveFocus()
+    await user.pointer({ keys: '[/MouseLeft]', target: screen.getByRole('option', { name: 'Firm' }) })
+    expect(onselect).toHaveBeenLastCalledWith(['Firm'])
+    expect(field()).toHaveFocus()
+
+    await user.keyboard('zzz')
+    const none = screen.getByRole('option', { name: 'No options match.' })
+    expect(await fireEvent.pointerDown(none, { pointerType: 'mouse' }), 'the no-match row default-prevents pointerdown').toBe(false)
+    await user.pointer({ keys: '[MouseLeft]', target: none })
+    expect(field()).toHaveFocus()
   })
 
   it('8. no match: a disabled row between Any and Clear, which keys reach and nothing selects; the status settles (Minor 3, Minor 5)', async () => {
