@@ -187,8 +187,9 @@
 <style>
   /* The content is FacetMenu's `facet-menu__content`, so its z-index and cap come from
      there; this part declares no z-index (layering.test.js, #228). It becomes a column:
-     the field stays put and only the listbox scrolls. */
-  :global(.facet-menu__content.facet-menu__content--filtered) { display: flex; flex-direction: column; overflow: hidden; }
+     the field stays put and only the listbox scrolls. The rule yields to [hidden], which
+     Ark sets on a closed popover: a `display` here would beat the UA's display: none. */
+  :global(.facet-menu__content.facet-menu__content--filtered:not([hidden])) { display: flex; flex-direction: column; overflow: hidden; }
   .facet-filter__note { flex: none; margin: 0 0 var(--spacing-2xs); padding: var(--spacing-2xs) var(--spacing-xs); font-size: var(--caption-size); color: var(--text-secondary); }
   .facet-filter__field { flex: none; min-width: 0; box-sizing: border-box; margin: 0 0 var(--spacing-2xs); padding: var(--spacing-2xs) var(--spacing-xs); border: var(--size-stroke-hairline) solid var(--border-default); border-radius: var(--radius-sm); font: inherit; font-size: var(--caption-size); color: var(--text-primary); background: var(--surface-base); }
   .facet-filter__field::placeholder { color: var(--text-secondary); opacity: 1; }
