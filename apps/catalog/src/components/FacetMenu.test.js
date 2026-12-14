@@ -565,6 +565,16 @@ describe('long facet menus (#228)', () => {
     expect(source).toMatch(/class="eyebrow facet-filter__heading"/)
   })
 
+  // Found by the native check: a `display` rule on the content beats the UA's
+  // `[hidden] { display: none }`, so a closed popover stayed laid out. jsdom cannot see it.
+  it('the filtered content\'s display rule yields to [hidden], so a closed popover is not laid out (#228)', () => {
+    const source = readFileSync(join(import.meta.dirname, '../../../..', 'components/svelte/internal/FacetFilterList.svelte'), 'utf8')
+    const css = (source.match(/<style>([\s\S]*)<\/style>/)?.[1] ?? '').replace(/\/\*[\s\S]*?\*\//g, '')
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selector, body]) => /facet-menu__content--filtered/.test(selector) && /(?:^|;)\s*display\s*:/.test(body))
+    expect(rules.length).toBeGreaterThan(0)
+    for (const [, selector] of rules) expect(selector.trim()).toMatch(/:not\(\[hidden\]\)\)?$/)
+  })
+
   // RULES.md, "Testing and delivery", class 1: jsdom resolves no stylesheets, so the
   // filtered variant's CSS is read from source. No colour literal, no length literal but 0.
   it('the filtered variant\'s CSS mints no colour or length literal (PR Minor 3)', () => {
