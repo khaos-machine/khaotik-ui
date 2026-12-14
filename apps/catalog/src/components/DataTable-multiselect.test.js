@@ -531,6 +531,82 @@ describe('a Shift range is the base plus the shown range (reviews of #192)', () 
   })
 })
 
+// Multi-selection inside the Cast legibility modes: K3's body-placed pinned rows, K2's hidden
+// header labels and K1's no-truncation fit (khaotik-ui#192 rebased onto #115 K1–K7).
+describe('with the Cast legibility modes', () => {
+  const key = (k, mods = {}) => fireEvent.keyDown(screen.getByRole('grid'), { key: k, ...mods })
+  const pinned = [{ id: 'narrator', text: 'Narrator', scene: '' }]
+  function coarse() {
+    const media = Object.assign(new EventTarget(), { matches: true, media: '(pointer: coarse)' })
+    vi.stubGlobal('matchMedia', () => media)
+  }
+  const cellsOf = (row) => [...row.children].filter((cell) => ['gridcell', 'columnheader'].includes(cell.getAttribute('role')))
+
+  it('names the checkbox column "Selected" in visually hidden text, as a hidden header label is', () => {
+    coarse()
+    host()
+    const header = screen.getByRole('columnheader', { name: 'Selected' })
+    expect(header).not.toHaveAttribute('aria-label')
+    expect(header.querySelector('.visually-hidden')).toHaveTextContent(/^Selected$/)
+  })
+
+  for (const placement of ['above', 'body']) {
+    it(`keeps the grid's row and column indices whole with pinnedPlacement="${placement}" and the checkbox column`, () => {
+      coarse()
+      const t = host({ pinned, pinnedPlacement: placement, groupBy: (r) => r.scene })
+      const grid = screen.getByRole('grid')
+      const header = screen.getAllByRole('columnheader')[0].parentElement
+      const narrator = t.row('narrator')
+      expect(grid).toHaveAttribute('aria-colcount', '3')
+      expect(header).toHaveAttribute('aria-rowindex', placement === 'body' ? '1' : '2')
+      expect(narrator).toHaveAttribute('aria-rowindex', placement === 'body' ? '2' : '1')
+      expect(t.group('Scene A')).toHaveAttribute('aria-rowindex', '3')
+      expect(t.row('l0')).toHaveAttribute('aria-rowindex', '4')
+      const rows = [...grid.querySelectorAll('[role="row"]')]
+      const indices = rows.map((row) => Number(row.getAttribute('aria-rowindex'))).sort((a, b) => a - b)
+      expect(new Set(indices).size).toBe(indices.length)
+      expect(Math.max(...indices)).toBeLessThanOrEqual(Number(grid.getAttribute('aria-rowcount')))
+      for (const row of rows) {
+        const span = cellsOf(row).reduce((n, cell) => n + Number(cell.getAttribute('aria-colspan') ?? 1), 0)
+        expect(span, row.getAttribute('data-ui-id') ?? 'header').toBe(3)
+      }
+    })
+  }
+
+  it('leads a body-placed pinned row with the checkbox, which toggles it and moves focus', async () => {
+    coarse()
+    const t = host({ pinned, pinnedPlacement: 'body', selection: new Set(['l1']) })
+    const narrator = t.row('narrator')
+    expect(narrator.closest('[data-body]')).not.toBeNull()
+    const box = narrator.querySelector('[data-check] [role="checkbox"]')
+    expect(box).toHaveAttribute('aria-checked', 'false')
+    await fireEvent.click(narrator.querySelector('[data-check]')); await t.echo()
+    expect([...t.onselection.mock.lastCall[0]].sort()).toEqual(['l1', 'narrator'])
+    expect(t.onfocuschange).toHaveBeenLastCalledWith('narrator')
+    expect(t.row('narrator').querySelector('[role="checkbox"]')).toHaveAttribute('aria-checked', 'true')
+    expect(t.row('narrator')).toHaveClass('table__data--focus')
+  })
+
+  it('keeps body-placed pinned rows out of ranges and ⌘A, and a Shift-press selects no page text', async () => {
+    const t = host({ pinned, pinnedPlacement: 'body' })
+    expect(await fireEvent.mouseDown(t.row('narrator'), { shiftKey: true })).toBe(false)
+    await fireEvent.click(t.row('l3')); await t.echo()
+    await key('Home', { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual(ids(0, 3))
+    await key('ArrowUp', { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual(ids(0, 3))
+    await key('a', { ctrlKey: true }); await t.echo()
+    expect(t.picked()).toEqual(ids(0, 11))
+    await fireEvent.click(t.row('narrator'), { ctrlKey: true }); await t.echo()
+    expect(t.onselection.mock.lastCall[0].has('narrator')).toBe(true)
+    expect(t.row('narrator')).toHaveAttribute('aria-selected', 'true')
+    // A Shift-click on a body-placed pinned row extends no range: it selects the row alone.
+    await fireEvent.click(t.row('l3')); await t.echo()
+    await fireEvent.click(t.row('narrator'), { shiftKey: true }); await t.echo()
+    expect(t.picked()).toEqual(['narrator'])
+  })
+})
+
 describe('a seeded run of random gestures holds the Shift model', () => {
   // The model, kept here apart from the kit: a gesture that sets the anchor captures `base` as
   // the selection after it; ⌘A and the kit's prune adjust `base`; every Shift result is

@@ -161,13 +161,14 @@ export function trackFloor(widths) {
  * @template {Column<any>} T
  * @param {readonly T[]} columns
  * @param {number} width
+ * @param {number} [reserved] Px of the width taken by tracks that are not columns (DataTable's coarse checkbox).
  * @returns {T[]}
  */
-export function fitColumns(columns, width) {
+export function fitColumns(columns, width, reserved = 0) {
   const shown = new Set(columns)
   const optional = columns.filter((col) => (col.priority ?? 0) > 0).sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0))
   for (const col of optional) {
-    if (width <= 0 || trackFloor([...shown].map((c) => c.width)) <= width) break
+    if (width <= 0 || trackFloor([...shown].map((c) => c.width)) + reserved <= width) break
     shown.delete(col)
   }
   return columns.filter((col) => shown.has(col))

@@ -138,7 +138,10 @@
     return out
   })
   const sized = $derived(measuredWidths ? columns.map((col, i) => ({ ...col, width: measuredWidths[i] ?? col.width })) : columns)
-  const fitted = $derived(fitColumns(sized, truncate ? width : bodyWidth))
+  /** A coarse pointer selects through a leading checkbox column; a fine pointer has none. */
+  const checks = $derived(multiselect && coarse.current)
+  // The checkbox track is one row high, so the columns fit in what it leaves.
+  const fitted = $derived(fitColumns(sized, truncate ? width : bodyWidth, checks ? effectiveRowHeight : 0))
   let scrollTop = $state(0)
   let measured = $state(0)
   /** @type {HTMLDivElement | undefined} */
@@ -197,8 +200,6 @@
   }
   /** Item indices of the data rows, in order — what the keyboard walks. */
   const rowItems = $derived(items.flatMap((item, i) => (item.kind === 'row' ? [i] : [])))
-  /** A coarse pointer selects through a leading checkbox column; a fine pointer has none. */
-  const checks = $derived(multiselect && coarse.current)
   // The checkbox cell is square: one row high, so it needs no size of its own.
   const tracks = $derived([...(checks ? ['var(--table-row)'] : []), ...fitted.map((c) => c.width)].join(' '))
   const floor = $derived(trackFloor(fitted.map((c) => c.width)) + (checks ? effectiveRowHeight : 0))
@@ -783,7 +784,7 @@
   {/if}
   <div class="table__head" role="rowgroup" bind:this={head}>
     <div class="table__row" role="row" aria-rowindex={inBody ? 1 : pinned.length + 1}>
-      {#if checks}<div class="table__header" role="columnheader" aria-label="Selected"></div>{/if}
+      {#if checks}<div class="table__header" role="columnheader"><span class="visually-hidden">Selected</span></div>{/if}
       {#each fitted as col (col.key)}
         <div class="table__header" class:table__cell--end={col.align === 'end'} role="columnheader" aria-sort={ariaSort(col)} data-ui-id="{uiId}.header.{col.key}">
           {#if col.sortable === false}

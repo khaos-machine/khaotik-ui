@@ -97,9 +97,10 @@ export function trackFloor(widths: readonly string[]): number;
  * @template {Column<any>} T
  * @param {readonly T[]} columns
  * @param {number} width
+ * @param {number} [reserved] Px of the width taken by tracks that are not columns (DataTable's coarse checkbox).
  * @returns {T[]}
  */
-export function fitColumns<T extends Column<any>>(columns: readonly T[], width: number): T[];
+export function fitColumns<T extends Column<any>>(columns: readonly T[], width: number, reserved?: number): T[];
 /**
  * The pieces a line of text may break into, a subset of the browser's break opportunities, so
  * the widest piece is never narrower than the browser needs.
