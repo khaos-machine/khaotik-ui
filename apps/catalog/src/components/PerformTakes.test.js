@@ -123,7 +123,7 @@ describe('Perform takes diagnostic host (#189)', () => {
     const { unmount } = render(PerformTakesFixture, { props: { takes: [{ ...takes[0], url: '' }, takes[1]], createAudio, answer: async () => true } })
     await user.tab()
     await user.keyboard(' ')
-    expect(screen.getByRole('button', { name: 'Play Take 3, AI-generated' })).toHaveAccessibleDescription(/Take 3/)
+    expect(screen.getByRole('button', { name: 'Play Take 3, AI-generated' })).toHaveAccessibleDescription("There's no take of Take 3 yet.")
     await user.keyboard('{ArrowDown} ')
     expect(media.at(-1).src).toBe('local-test:take-2')
     unmount()

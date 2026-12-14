@@ -33,7 +33,10 @@ current pin.
   focusable and `aria-disabled`. Delete renders only with `ondelete`; a failed or
   uncertain take's host actions only with `onaction`. One roving Tab stop: ↑↓ move,
   Space plays or stops, Return chooses; every button stays a Tab stop and fires
-  only its own callback. Chosen moves only when the host answers.
+  only its own callback. Focus follows only a fresh ↑↓, never a later host move
+  once it has left the take. Each take is named by the host's accessible name and
+  described by Chosen, the stale mark and its reason, and the choose reason, so a
+  screen reader announces them. Chosen moves only when the host answers.
 - `PlayToggle` takes optional host `playLabel`/`stopLabel` accessible names; without
   them it keeps "Play {name}'s sample".
 

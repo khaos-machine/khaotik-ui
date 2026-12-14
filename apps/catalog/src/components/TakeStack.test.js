@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, within, cleanup } from '@testing-library/svelte'
+import { flushSync } from 'svelte'
+import { fixtures } from '../fixtures.js'
 import userEvent from '@testing-library/user-event'
 import { readFileSync } from 'node:fs'
 import { computeAccessibleName } from 'dom-accessibility-api'
@@ -200,6 +202,67 @@ describe('TakeStack (#189)', () => {
     expect(within(t3).getByRole('button', { name: 'Use this take: Take 3, AI-generated' })).toBeInTheDocument()
   })
 
+  it('names each take by the host and describes it with Chosen, stale, the stale reason and the choose reason', async () => {
+    const reason = 'Read the takes before choosing.'
+    const takes = [take(3, { stale: true, staleReason: 'The line changed after this take.' }), take(2, { stale: true, chooseReason: reason }), take(1, { stale: true })]
+    const { rerender } = render(TakeStack, { props: { takes, chosenId: 't1', onchoose: () => {} } })
+    const [t3, t2, t1] = screen.getAllByRole('listitem')
+    expect(t3).toHaveAccessibleName('Take 3, AI-generated')
+    expect(t3).toHaveAccessibleDescription('Stale The line changed after this take.')
+    expect(t2).toHaveAccessibleName('Take 2, AI-generated')
+    expect(t2).toHaveAccessibleDescription(`Stale ${reason}`)
+    expect(t1).toHaveAccessibleName('Take 1, AI-generated')
+    expect(t1).toHaveAccessibleDescription('Chosen Stale')
+    await rerender({ takes: three(), chosenId: '' })
+    for (const item of screen.getAllByRole('listitem')) {
+      expect(item).toHaveAccessibleDescription('')
+      expect(item).not.toHaveAttribute('aria-describedby')
+    }
+  })
+
+  it('a Stop click stops that take and plays nothing', async () => {
+    const user = userEvent.setup()
+    const onplay = vi.fn(), onstop = vi.fn()
+    render(TakeStack, { props: { takes: three(), onplay, onstop, playback: { id: 't2', state: 'playing', elapsedMs: 0, durationMs: null, error: null } } })
+    await user.click(screen.getByRole('button', { name: 'Stop Take 2, AI-generated' }))
+    expect(onstop).toHaveBeenCalledExactlyOnceWith('t2')
+    expect(onplay).not.toHaveBeenCalled()
+  })
+
+  it('focus follows only a fresh arrow press, never a host move after focus has left', async () => {
+    const user = userEvent.setup()
+    const onfocustake = vi.fn()
+    const { rerender } = render(TakeStack, { props: { takes: three(), focusedId: 't3', onfocustake } })
+    const outside = document.body.appendChild(Object.assign(document.createElement('button'), { textContent: 'Outside' }))
+    const items = screen.getAllByRole('listitem')
+    await user.tab()
+    expect(document.activeElement).toBe(items[0])
+    // The host ignores the move: focusedId stays t3.
+    await user.keyboard('{ArrowDown}')
+    expect(onfocustake).toHaveBeenLastCalledWith('t2')
+    await user.click(outside)
+    expect(document.activeElement).toBe(outside)
+    await rerender({ focusedId: 't2' })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(document.activeElement).toBe(outside)
+    expect(items.map((item) => item.tabIndex)).toEqual([-1, 0, -1])
+  })
+
+  it('a host that answers an arrow press with a different take ends the pending move', async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(TakeStack, { props: { takes: three(), focusedId: 't3', onfocustake: () => {} } })
+    const items = screen.getAllByRole('listitem')
+    await user.tab()
+    await user.keyboard('{ArrowDown}')
+    // The host moves the Tab stop elsewhere instead, and later to the take once asked for.
+    await rerender({ focusedId: 't1' })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(document.activeElement).toBe(items[0])
+    await rerender({ focusedId: 't2' })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(document.activeElement).toBe(items[0])
+  })
+
   it('offers no Use, Delete or host action without its callback, and a caption describes the list', async () => {
     const takes = [take(1, { problem: { kind: 'failed', text: 'Failed.', actions: [{ id: 'retry', label: 'Try again' }] } })]
     const { rerender } = render(TakeStack, { props: { takes, caption: 'Voices are AI-generated.', label: 'Takes for line 4' } })
@@ -231,7 +294,7 @@ describe('TakeStack (#189)', () => {
     expect(t2).toHaveAccessibleDescription('Choosing…')
     // The chosen take offers no choose, so it gives no reason either.
     expect(within(t1).queryByText(reason)).toBeNull()
-    expect(t1).not.toHaveAttribute('aria-describedby')
+    expect(t1).toHaveAccessibleDescription('Chosen')
 
     await user.tab()
     expect(document.activeElement).toBe(t3)
@@ -279,6 +342,27 @@ describe('TakeStack (#189)', () => {
     render(TakeStack, { props: { status, takes, message } })
     expect(screen.getByText(copy)).toBeInTheDocument()
     expect(screen.queryByRole('list')).toBeNull()
+  })
+
+  // As SourceList (#75): `bind:this` into a plain object warns once per row in every consumer's dev console.
+  it('renders without a non-reactive binding warning', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      render(TakeStack, { props: { takes: three() } })
+      flushSync()
+      const warned = warn.mock.calls.map((args) => args.join(' ')).filter((m) => m.includes('binding_property_non_reactive'))
+      expect(warned).toEqual([])
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
+  // D62: Engine serves no take direction to the kit, so the catalog invents none.
+  it.each(['take-stack', 'perform-takes'])('the %s examples carry no invented direction', (id) => {
+    const entry = fixtures.find((f) => f.id === id)
+    const rows = entry.examples.slice(0, 2).flatMap((example) => example.props.takes)
+    expect(rows.length).toBeGreaterThan(0)
+    expect(rows.map((t) => t.direction ?? '')).toEqual(rows.map(() => ''))
   })
 
   it('composes PlayToggle and never a player of its own', () => {

@@ -14,7 +14,9 @@
   // item's buttons stay ordinary Tab stops in every row, so every action is
   // reachable, and they are activated only by their own click: the item's handler
   // ignores keys aimed at a descendant, so Space or Return on a button never also
-  // plays or chooses. Not the kit's data table: its cell-control Tab exclusion would hide
+  // plays or chooses. The item is named by the host's accessible name and described by
+  // what that name would otherwise hide: Chosen, stale and its reason, and why it can't be
+  // chosen. Not the kit's data table: its cell-control Tab exclusion would hide
   // these actions (plan Outcome 4).
   import { tick } from 'svelte'
   import Button from './Button.svelte'
@@ -95,15 +97,17 @@
   const wanted = $derived(focusedId === undefined ? own : focusedId)
   const roving = $derived(takes.some((take) => take.id === wanted) ? wanted : takes[0]?.id ?? '')
   /** @type {Record<string, HTMLElement>} */
-  const items = {}
-  // The take ↑↓ asked to move to: focused once it holds the Tab stop, never otherwise.
+  const items = $state({})
+  // The take a fresh ↑↓ asked to move to. Focused only if it is the next take to hold
+  // the Tab stop while the pressed item still has focus; any other answer, or focus
+  // leaving that item, drops it.
   let follow = ''
 
   $effect(() => {
     const id = roving
-    if (!follow || id !== follow) return
+    const target = follow
     follow = ''
-    tick().then(() => items[id]?.focus())
+    if (target && id === target) tick().then(() => items[id]?.focus())
   })
 
   /** @param {StackTake} take */
@@ -156,6 +160,11 @@
   function focusin(take) {
     if (take.id !== roving) hold(take.id)
   }
+
+  /** @param {FocusEvent} event */
+  function focusout(event) {
+    if (event.target === event.currentTarget) follow = ''
+  }
 </script>
 
 <div class="take-stack">
@@ -172,6 +181,10 @@
         {@const chosen = isChosen(take)}
         {@const block = blockOf(take)}
         {@const blockId = `${uid}-block-${i}`}
+        {@const chosenMark = `${uid}-chosen-${i}`}
+        {@const staleMark = `${uid}-stale-${i}`}
+        {@const staleWhy = take.stale && take.staleReason ? `${uid}-stale-reason-${i}` : ''}
+        {@const described = [chosen && chosenMark, take.stale && staleMark, staleWhy, block && blockId].filter(Boolean).join(' ')}
         {@const name = nameOf(take)}
         {@const length = duration(take.durationMs)}
         <!-- A roving list item: the keyboard contract above, not an interactive role
@@ -183,10 +196,11 @@
           tabindex={take.id === roving ? 0 : -1}
           aria-label={name}
           aria-busy={take.pending || undefined}
-          aria-describedby={block ? blockId : undefined}
+          aria-describedby={described || undefined}
           data-chosen={chosen || undefined}
           onkeydown={(event) => keydown(event, take)}
           onfocusin={() => focusin(take)}
+          onfocusout={focusout}
         >
           <PlayToggle
             voiceId={take.id}
@@ -204,10 +218,10 @@
               <span class="take-stack__name">{take.name}</span>
               {#if length}<span class="take-stack__duration">{length}</span>
               {:else}<span class="take-stack__duration"><span aria-hidden="true">–:––</span><span class="visually-hidden">Duration unknown</span></span>{/if}
-              {#if chosen}<StatusPill text="Chosen" tone="success" icon="check-circle" />{/if}
-              {#if take.stale}<RenderMark state="stale" />{/if}
+              {#if chosen}<span id={chosenMark}><StatusPill text="Chosen" tone="success" icon="check-circle" /></span>{/if}
+              {#if take.stale}<span id={staleMark}><RenderMark state="stale" /></span>{/if}
             </div>
-            {#if take.stale && take.staleReason}<p class="take-stack__reason">{take.staleReason}</p>{/if}
+            {#if staleWhy}<p class="take-stack__reason" id={staleWhy}>{take.staleReason}</p>{/if}
             <p class="take-stack__meta">
               {#if take.direction?.trim()}<span class="take-stack__direction">{take.direction}</span>
               {:else}<span class="take-stack__direction" data-none>no direction</span>{/if}

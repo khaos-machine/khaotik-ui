@@ -586,13 +586,14 @@ const takeHandlers = { onGenerate: () => {}, onChoose: () => {}, onDelete: () =>
 // them: newest first, its names, and its accessible names ("AI-generated" is Alpine's
 // word). The length is MEASURED: every clip in public/samples/ is 4.36 s by `afinfo`
 // (2026-12-13). Madison's cast voice is not in the captured catalog, so the voice is
-// the first captured voice with a sample, paired illustratively. Directions, stale
-// reasons and failure words are invented to show the shape; Engine serves none of
-// them to the kit.
+// the first captured voice with a sample, paired illustratively. The directions are
+// blank ("no direction"): no captured Engine data carries a take's direction
+// (apps/catalog/src/data/, 2026-12-14). Stale reasons and failure words are invented
+// to show the shape; Engine serves none of them to the kit.
 const stackVoice = voicesData.find((v) => v.sampleURL) ?? null
-const stackTakes = illustrativeTakes.slice(-3).map((take, i) => ({
+const stackTakes = illustrativeTakes.slice(-3).map((take) => ({
   id: take.id, name: take.label, accessibleName: `${take.label}, AI-generated`, durationMs: 4358,
-  direction: ['Quieter, as if she has just woken', '', 'Brisk'][i], voice: stackVoice?.name ?? '', playable: Boolean(stackVoice?.sampleURL),
+  direction: '', voice: stackVoice?.name ?? '', playable: Boolean(stackVoice?.sampleURL),
 }))
 const stackHandlers = { onplay: () => {}, onstop: () => {}, onchoose: () => {}, onfocustake: () => {} }
 const stackCaption = 'Voices are AI-generated.'

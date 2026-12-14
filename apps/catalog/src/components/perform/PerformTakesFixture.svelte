@@ -36,7 +36,7 @@
   /** @param {string} id */
   const take = (id) => takes.find((item) => item.id === id)
   /** @param {string} id */
-  function play(id) { void owner.play(id, take(id)?.url, { label: take(id)?.name ?? id }) }
+  function play(id) { void owner.play(id, take(id)?.url, { label: take(id)?.name ?? id, noun: 'take' }) }
   /** @param {string} id */
   async function choose(id) {
     if (pending || chooseReason) return
