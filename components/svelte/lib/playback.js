@@ -20,7 +20,9 @@
  */
 
 /**
- * How a sequence runs and what it reports. Callbacks run synchronously from the owner.
+ * How a sequence runs and what it reports. Callbacks run synchronously from the owner, and
+ * any of them — or a subscriber — may stop or replace playback; the cancelled sequence
+ * then does nothing further.
  * @template {PlaybackItem} [T=PlaybackItem]
  * @typedef {Object} PlaybackSequenceOptions
  * @property {(item: T) => Promise<string | null | undefined> | string | null | undefined} resolveUrl Asked for each item's URL just before it plays — never prefetched, never stored. A null or blank URL skips the item; a throw or rejection ends the sequence through `onerror`.
@@ -66,6 +68,8 @@ export function createPlayback({ createAudio = () => new Audio() } = {}) {
   let active = null
   /** @type {{timer: ReturnType<typeof setTimeout> | undefined, settle: () => void} | null} The running sequence. */
   let run = null
+  /** Bumped by every takeover (`stop`, `play`, `playSequence`, `dispose`), so a call can tell that host code it ran handed the owner on. */
+  let turn = 0
   let disposed = false
 
   /** @param {Partial<import('./types.js').PlaybackState>} next */
@@ -90,8 +94,9 @@ export function createPlayback({ createAudio = () => new Audio() } = {}) {
     audio.load()
   }
 
-  /** Cancel the running sequence quietly: its gap timer, its pending resolution and its promise. */
+  /** Take the owner over: cancel the running sequence quietly — its gap timer, its pending resolution and its promise. */
   function cancel() {
+    turn++
     const old = run
     run = null
     if (!old) return
@@ -120,6 +125,7 @@ export function createPlayback({ createAudio = () => new Audio() } = {}) {
     let started = false
     try {
       const media = element()
+      if (!live()) return
       /** @param {string} name @param {() => void} action */
       const on = (name, action) => {
         const handler = () => { if (live()) action() }
@@ -152,7 +158,7 @@ export function createPlayback({ createAudio = () => new Audio() } = {}) {
       release()
       hooks.onfail(failure(error, label, noun))
     }
-    if (started) hooks.onstart?.()
+    if (started && live()) hooks.onstart?.()
   }
 
   /**
@@ -167,7 +173,9 @@ export function createPlayback({ createAudio = () => new Audio() } = {}) {
     if (active && state.id === id) { stop(); return }
     cancel()
     release()
+    const mine = turn
     update({ id, state: 'busy', elapsedMs: 0, durationMs: null, error: null })
+    if (turn !== mine) return
     if (!url?.trim()) {
       update({ state: 'unavailable', error: `There's no ${noun} of ${label} yet.` })
       return
@@ -226,6 +234,7 @@ export function createPlayback({ createAudio = () => new Audio() } = {}) {
         for (; index < list.length; index++) {
           const item = list[index], [label, noun] = words(item)
           update({ id: item.id, state: 'busy', elapsedMs: 0, durationMs: null, error: null })
+          if (!live()) return
           let url
           try {
             url = await resolveUrl(item)
@@ -261,12 +270,14 @@ export function createPlayback({ createAudio = () => new Audio() } = {}) {
         } catch {
           wait = NaN
         }
+        if (!live()) return
         if (!isGap(wait)) {
           const [label, noun] = words(list[index])
           fail(index, `Couldn't continue after ${label}'s ${noun}.`)
           return
         }
         update({ id: list[index + 1].id, state: 'busy', elapsedMs: 0, durationMs: null, error: null })
+        if (!live()) return
         if (wait === 0) { void from(index + 1); return }
         self.timer = setTimeout(() => {
           self.timer = undefined
@@ -281,6 +292,7 @@ export function createPlayback({ createAudio = () => new Audio() } = {}) {
         fail(0, failure(error, ...words(list[0])))
         return
       }
+      if (!live()) return
       void from(0)
     })
   }

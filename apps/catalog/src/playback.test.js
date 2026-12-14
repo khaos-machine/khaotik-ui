@@ -668,3 +668,123 @@ describe('story-order sequence on the one owner (#187)', () => {
     expect(callbacks.onerror).not.toHaveBeenCalled()
   })
 })
+
+describe('re-entrant host code cannot revive a cancelled run or attempt (#187)', () => {
+  const lines = [
+    { id: 'l1', label: 'Line 1', noun: 'line' },
+    { id: 'l2', label: 'Line 2', noun: 'line' },
+    { id: 'l3', label: 'Line 3', noun: 'line' },
+  ]
+  const urlOf = (item) => `local-test:${item.id}`
+  const stopped = { id: null, state: 'stopped', elapsedMs: 0, durationMs: null, error: null }
+
+  /** Start `lines`, let the first item play, and end it naturally. */
+  async function endFirst(owner, media, options) {
+    const run = owner.playSequence(lines, options)
+    await flush(); media[0].plays[0].resolve(); await flush()
+    media[0].emit('ended')
+    return run
+  }
+
+  it('a host replacing playback inside gapAfter keeps the replacement as the current id', async () => {
+    const { owner, media } = harness(), callbacks = spies(), resolveUrl = vi.fn(urlOf)
+    let replacement
+    const gapAfter = vi.fn(() => { replacement = owner.play('b', 'local-test:b'); return 0 })
+    const run = await endFirst(owner, media, { resolveUrl, gapAfter, ...callbacks })
+    await run; await flush()
+    expect(owner.state).toMatchObject({ id: 'b', state: 'busy', error: null })
+    media[0].plays.at(-1).resolve(); await replacement
+    expect(owner.state).toMatchObject({ id: 'b', state: 'playing', error: null })
+    expect(resolveUrl.mock.calls.map(([item]) => item.id)).toEqual(['l1'])
+    expect(media[0].srcs).toEqual(['local-test:l1', 'local-test:b'])
+    expect(callbacks.onadvance).toHaveBeenCalledOnce()
+    expect(callbacks.onend).not.toHaveBeenCalled()
+    expect(callbacks.onerror).not.toHaveBeenCalled()
+    owner.dispose()
+  })
+
+  it.each([0, 200])('a host stopping inside gapAfter (%i ms) ends the run there: stopped, no URL, no timer', async (gap) => {
+    vi.useFakeTimers()
+    const { owner, media } = harness(), callbacks = spies(), resolveUrl = vi.fn(urlOf)
+    const gapAfter = vi.fn(() => { owner.stop(); return gap })
+    const run = await endFirst(owner, media, { resolveUrl, gapAfter, ...callbacks })
+    await run; await flush()
+    expect(owner.state).toEqual(stopped)
+    expect(vi.getTimerCount()).toBe(0)
+    expect(resolveUrl).toHaveBeenCalledOnce()
+    expect(callbacks.onend).not.toHaveBeenCalled()
+    expect(callbacks.onerror).not.toHaveBeenCalled()
+    owner.dispose()
+  })
+
+  it('a subscriber stopping on "playing" suppresses the abandoned advance', async () => {
+    const { owner, media } = harness(), callbacks = spies()
+    owner.subscribe((state) => { if (state.state === 'playing') owner.stop() })
+    const run = owner.playSequence(lines, { resolveUrl: urlOf, ...callbacks })
+    await flush(); media[0].plays[0].resolve(); await run; await flush()
+    expect(owner.state).toEqual(stopped)
+    expect(callbacks.onadvance).not.toHaveBeenCalled()
+    expect(callbacks.onend).not.toHaveBeenCalled()
+    owner.dispose()
+  })
+
+  it('a subscriber stopping on an item\'s busy snapshot stops before its URL is requested', async () => {
+    const { owner } = harness(), callbacks = spies(), resolveUrl = vi.fn(urlOf)
+    owner.subscribe((state) => { if (state.id === 'l1' && state.state === 'busy') owner.stop() })
+    await owner.playSequence(lines, { resolveUrl, ...callbacks }); await flush()
+    expect(owner.state).toEqual(stopped)
+    expect(resolveUrl).not.toHaveBeenCalled()
+    expect(callbacks.onend).not.toHaveBeenCalled()
+  })
+
+  it('a subscriber stopping on the gap\'s busy snapshot leaves no gap timer behind', async () => {
+    vi.useFakeTimers()
+    const { owner, media } = harness(), callbacks = spies(), resolveUrl = vi.fn(urlOf)
+    owner.subscribe((state) => { if (state.id === 'l2' && state.state === 'busy') owner.stop() })
+    const run = await endFirst(owner, media, { resolveUrl, gapMs: 200, ...callbacks })
+    await run
+    expect(owner.state).toEqual(stopped)
+    expect(vi.getTimerCount()).toBe(0)
+    expect(resolveUrl).toHaveBeenCalledOnce()
+    owner.dispose()
+  })
+
+  it('a subscriber stopping on a single play\'s busy snapshot keeps the element silent', async () => {
+    const { owner, media } = harness()
+    const unsubscribe = owner.subscribe((state) => { if (state.id === 'a' && state.state === 'busy') owner.stop() })
+    owner.play('x', 'local-test:x')
+    const audio = media[0]
+    void owner.play('a', 'local-test:a'); await flush()
+    expect(owner.state).toEqual(stopped)
+    expect(audio.srcs).toEqual(['local-test:x'])
+    expect(audio.play).toHaveBeenCalledOnce()
+    unsubscribe(); owner.dispose()
+  })
+
+  it('a subscriber replacing a single play on its busy snapshot keeps the replacement', async () => {
+    const { owner, media } = harness()
+    let replacement
+    owner.subscribe((state) => {
+      if (state.id === 'a' && state.state === 'busy') replacement = owner.play('b', 'local-test:b')
+    })
+    const a = owner.play('a', null)
+    const audio = media[0]
+    audio.plays[0].resolve(); await replacement; await a
+    expect(owner.state).toMatchObject({ id: 'b', state: 'playing', error: null })
+    expect(audio.srcs).toEqual(['local-test:b'])
+    owner.dispose()
+  })
+
+  it.each(['play', 'playSequence'])('a media factory that stops the owner leaves %s silent', async (call) => {
+    const audio = { src: '', play: vi.fn(() => Promise.resolve()), pause: vi.fn(), load: vi.fn(), removeAttribute: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn() }
+    const resolveUrl = vi.fn(urlOf)
+    const owner = createPlayback({ createAudio: () => { owner.stop(); return audio } })
+    await (call === 'play' ? owner.play('a', 'local-test:a') : owner.playSequence(lines, { resolveUrl }))
+    await flush()
+    expect(owner.state).toEqual(stopped)
+    expect(audio.play).not.toHaveBeenCalled()
+    expect(audio.addEventListener).not.toHaveBeenCalled()
+    expect(resolveUrl).not.toHaveBeenCalled()
+    owner.dispose()
+  })
+})

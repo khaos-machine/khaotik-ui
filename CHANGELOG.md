@@ -27,6 +27,10 @@ current pin.
   URL just before it plays, skips and reports items with no media, and reports
   advance, end and failure once. `stop()`, a single `play` or another sequence
   cancels it quietly; the snapshot names the current item.
+- Host code the owner runs (a sequence callback such as `gapAfter`, `resolveUrl`,
+  the media factory or a subscriber) may stop or replace playback from inside the
+  call. The cancelled sequence or play then changes no state, asks for no URL,
+  schedules no gap and reports no advance.
 - Failure copy takes the host's noun (`noun`, default "sample") and label, for
   single plays and sequence items alike.
 

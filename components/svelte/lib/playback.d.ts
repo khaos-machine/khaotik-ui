@@ -56,7 +56,9 @@ export type PlaybackFailure<T extends PlaybackItem = PlaybackItem> = {
     error: string;
 };
 /**
- * How a sequence runs and what it reports. Callbacks run synchronously from the owner.
+ * How a sequence runs and what it reports. Callbacks run synchronously from the owner, and
+ * any of them — or a subscriber — may stop or replace playback; the cancelled sequence
+ * then does nothing further.
  */
 export type PlaybackSequenceOptions<T extends PlaybackItem = PlaybackItem> = {
     /**
