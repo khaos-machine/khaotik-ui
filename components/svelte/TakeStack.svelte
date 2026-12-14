@@ -14,10 +14,25 @@
   // item's buttons stay ordinary Tab stops in every row, so every action is
   // reachable, and they are activated only by their own click: the item's handler
   // ignores keys aimed at a descendant, so Space or Return on a button never also
-  // plays or chooses. The item is named by the host's accessible name and described by
-  // what that name would otherwise hide: Chosen, stale and its reason, and why it can't be
-  // chosen. Not the kit's data table: its cell-control Tab exclusion would hide
+  // plays or chooses. Not the kit's data table: its cell-control Tab exclusion would hide
   // these actions (plan Outcome 4).
+  //
+  // WHAT DESCRIBES A TAKE. The item is named by the host's accessible name. Its
+  // description carries every piece of row state, anything that tells the user what
+  // state the take is in, in the row's order:
+  // - Chosen, the stale mark and its reason: the take's standing against the line.
+  // - The problem text of a failed or uncertain take: the host's words are the state.
+  //   The icon and colour repeat the kind; the text says it.
+  // - Why it can't be played (`unavailableReason`, or "There's no audio…"): Space on
+  //   the item does nothing, and the item would otherwise not say why. Left out when
+  //   it repeats the problem text word for word.
+  // - Why it can't be chosen, or "Choosing…" while a choose is pending: Return does
+  //   nothing. A pending row is also `aria-busy`.
+  // Plain metadata stays visual and is read when browsing the row: the length (or
+  // "Duration unknown"), the direction (or "no direction") and the voice. They say
+  // what the take is, not what state it is in.
+  // Playing and a playback error are the shared player's state, not the take's: the
+  // row's PlayToggle announces them (pressed, and its own description).
   import { tick } from 'svelte'
   import Button from './Button.svelte'
   import Icon from './Icon.svelte'
@@ -184,7 +199,10 @@
         {@const chosenMark = `${uid}-chosen-${i}`}
         {@const staleMark = `${uid}-stale-${i}`}
         {@const staleWhy = take.stale && take.staleReason ? `${uid}-stale-reason-${i}` : ''}
-        {@const described = [chosen && chosenMark, take.stale && staleMark, staleWhy, block && blockId].filter(Boolean).join(' ')}
+        {@const problemId = take.problem ? `${uid}-problem-${i}` : ''}
+        {@const unplayable = reasonOf(take)}
+        {@const unplayableId = unplayable && unplayable !== take.problem?.text ? `${uid}-unplayable-${i}` : ''}
+        {@const described = [chosen && chosenMark, take.stale && staleMark, staleWhy, problemId, unplayableId, block && blockId].filter(Boolean).join(' ')}
         {@const name = nameOf(take)}
         {@const length = duration(take.durationMs)}
         <!-- A roving list item: the keyboard contract above, not an interactive role
@@ -207,7 +225,7 @@
             name={take.name}
             playable={Boolean(take.playable)}
             {playback}
-            disabledReason={reasonOf(take)}
+            disabledReason={unplayable}
             playLabel="Play {name}"
             stopLabel="Stop {name}"
             onplay={() => onplay?.(take.id)}
@@ -230,9 +248,11 @@
             {#if take.problem}
               <p class="take-stack__problem" data-kind={take.problem.kind}>
                 <Icon name={take.problem.kind === 'failed' ? 'warning-circle' : 'question'} weight="fill" />
-                <span>{take.problem.text}</span>
+                <span id={problemId}>{take.problem.text}</span>
               </p>
             {/if}
+            <!-- Described only: PlayToggle already reads the reason on the play control. -->
+            {#if unplayableId}<span id={unplayableId} hidden>{unplayable}</span>{/if}
             <div class="take-stack__actions">
               {#if !chosen && onchoose}
                 <Button disabled={Boolean(block)} describedby={block ? blockId : undefined} onclick={() => onchoose(take.id)}><span aria-hidden="true">Use this take</span><span class="visually-hidden">Use this take: {name}</span></Button>

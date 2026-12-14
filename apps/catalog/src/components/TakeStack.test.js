@@ -2,6 +2,8 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, within, cleanup } from '@testing-library/svelte'
 import { flushSync } from 'svelte'
 import { fixtures } from '../fixtures.js'
+import voicesData from '../data/voices.json'
+import engineCharacters from '../data/engine-v0/characters.json'
 import userEvent from '@testing-library/user-event'
 import { readFileSync } from 'node:fs'
 import { computeAccessibleName } from 'dom-accessibility-api'
@@ -220,6 +222,24 @@ describe('TakeStack (#189)', () => {
     }
   })
 
+  // Row state is announced; plain metadata (length, direction, voice) stays visual.
+  it('describes a failed or uncertain take by its problem text, and an unplayable take by why', () => {
+    const takes = [
+      take(5, { playable: false, unavailableReason: "This take didn't finish.", problem: { kind: 'failed', text: "This take didn't finish." } }),
+      take(4, { stale: true, problem: { kind: 'uncertain', text: "We can't confirm this take was saved." } }),
+      take(3, { playable: false, unavailableReason: 'The audio file is missing.', problem: { kind: 'failed', text: 'The voice service stopped.' } }),
+      take(2, { playable: false }),
+      take(1, { durationMs: null, direction: '' }),
+    ]
+    render(TakeStack, { props: { takes, chosenId: 't1', onchoose: () => {} } })
+    const [t5, t4, t3, t2, t1] = screen.getAllByRole('listitem')
+    expect(t5).toHaveAccessibleDescription("This take didn't finish.")
+    expect(t4).toHaveAccessibleDescription("Stale We can't confirm this take was saved.")
+    expect(t3).toHaveAccessibleDescription('The voice service stopped. The audio file is missing.')
+    expect(t2).toHaveAccessibleDescription("There's no audio for Take 2 yet.")
+    expect(t1).toHaveAccessibleDescription('Chosen')
+  })
+
   it('a Stop click stops that take and plays nothing', async () => {
     const user = userEvent.setup()
     const onplay = vi.fn(), onstop = vi.fn()
@@ -357,12 +377,20 @@ describe('TakeStack (#189)', () => {
     }
   })
 
-  // D62: Engine serves no take direction to the kit, so the catalog invents none.
-  it.each(['take-stack', 'perform-takes'])('the %s examples carry no invented direction', (id) => {
+  // D62: Engine serves no take direction to the kit, so the catalog invents none; and
+  // every take name and voice is a host label or built from captured strings.
+  it.each(['take-stack', 'perform-takes'])('no %s example carries an invented direction, name or voice', (id) => {
     const entry = fixtures.find((f) => f.id === id)
-    const rows = entry.examples.slice(0, 2).flatMap((example) => example.props.takes)
+    const rows = entry.examples.flatMap((example) => example.props.takes ?? [])
     expect(rows.length).toBeGreaterThan(0)
     expect(rows.map((t) => t.direction ?? '')).toEqual(rows.map(() => ''))
+    const built = (strings) => strings.join(' ').repeat(3)
+    const characterNames = built(engineCharacters.characters.map((c) => c.name))
+    const voiceNames = built(voicesData.map((v) => v.name))
+    for (const row of rows) {
+      expect(/^Take \d+$/.test(row.name) || characterNames.includes(row.name), row.name).toBe(true)
+      expect(voiceNames.includes(row.voice ?? ''), row.voice).toBe(true)
+    }
   })
 
   it('composes PlayToggle and never a player of its own', () => {

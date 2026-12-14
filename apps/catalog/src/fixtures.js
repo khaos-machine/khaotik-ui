@@ -586,15 +586,20 @@ const takeHandlers = { onGenerate: () => {}, onChoose: () => {}, onDelete: () =>
 // them: newest first, its names, and its accessible names ("AI-generated" is Alpine's
 // word). The length is MEASURED: every clip in public/samples/ is 4.36 s by `afinfo`
 // (2026-12-13). Madison's cast voice is not in the captured catalog, so the voice is
-// the first captured voice with a sample, paired illustratively. The directions are
+// the first captured voice with a sample, paired illustratively. Every direction is
 // blank ("no direction"): no captured Engine data carries a take's direction
-// (apps/catalog/src/data/, 2026-12-14). Stale reasons and failure words are invented
-// to show the shape; Engine serves none of them to the kit.
+// (apps/catalog/src/data/, 2026-12-14), and a script parenthetical is the line's
+// direction, not a take's. The long name and voice example is D62/D74 layout stress,
+// built as the Button stress above is: its name is `buttonStressSpaced` (the committed
+// engine-v0/characters.json names), its voice the voices.json names, joined and
+// sliced. The stale reason, choose reason, failure and uncertain words, and the error
+// message are invented host words to show the shape; Engine serves none of them.
 const stackVoice = voicesData.find((v) => v.sampleURL) ?? null
 const stackTakes = illustrativeTakes.slice(-3).map((take) => ({
   id: take.id, name: take.label, accessibleName: `${take.label}, AI-generated`, durationMs: 4358,
   direction: '', voice: stackVoice?.name ?? '', playable: Boolean(stackVoice?.sampleURL),
 }))
+const stackStressVoice = voicesData.map((v) => v.name).join(' ').slice(0, 120)
 const stackHandlers = { onplay: () => {}, onstop: () => {}, onchoose: () => {}, onfocustake: () => {} }
 const stackCaption = 'Voices are AI-generated.'
 // The Perform diagnostic host's takes: the same three, each on a different bundled
@@ -3598,7 +3603,7 @@ export const fixtures = [
       { label: 'Choosing blocked, with the host’s reason', props: { takes: stackTakes.map((t) => ({ ...t, chooseReason: 'Read the takes before choosing.' })), chosenId: stackTakes[2].id, caption: stackCaption, ...stackHandlers } },
       { label: 'Failed and uncertain, with host actions', props: { takes: stackTakes.map((t, i) => (i === 0 ? { ...t, playable: false, durationMs: null, unavailableReason: "This take didn't finish.", problem: { kind: 'failed', text: "This take didn't finish.", actions: [{ id: 'retry', label: 'Try again', accessibleName: `Try ${t.name} again` }] } } : i === 1 ? { ...t, problem: { kind: 'uncertain', text: "We can't confirm this take was saved.", actions: [{ id: 'check', label: 'Check again' }] } } : t)), caption: stackCaption, ...stackHandlers, onaction: () => {}, ondelete: () => {} } },
       { label: 'Unknown length, no audio', props: { takes: [{ ...stackTakes[0], durationMs: null, playable: false }], caption: stackCaption, ...stackHandlers } },
-      { label: 'Long direction, name and voice', props: { takes: [{ ...stackTakes[0], name: 'Take 12 of the second pass through the cellar scene', direction: 'Slower and lower, holding the pause after "door" until the house settles, then almost a whisper on the last word', voice: 'A long stored voice name that a narrow Takes pane has to wrap' }], caption: stackCaption, ...stackHandlers } },
+      { label: 'Long name and voice', props: { takes: [{ ...stackTakes[0], name: buttonStressSpaced, accessibleName: `${buttonStressSpaced}, AI-generated`, voice: stackStressVoice }], caption: stackCaption, ...stackHandlers } },
       { label: 'No takes', props: { takes: [], caption: stackCaption } },
       { label: 'Reading', props: { status: 'reading', caption: stackCaption } },
       { label: 'Error', props: { status: 'error', message: "Couldn't read this line's takes. Try again in a moment." } },
