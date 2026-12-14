@@ -544,6 +544,16 @@ A Shift range is the selection as it stood when the anchor was set, plus the
 shown rows from the anchor to the target. It decides only those shown rows, so
 a range never removes a row hidden by the filters. After ⌘A, or once you
 replace `selection` yourself, that selection is the one the next range adds to.
+A Select all of your own that equals the current selection does not reset the
+range base the way ⌘A does.
+
+You may echo `selection` back late, after the user's next gestures, as long as
+the echoes keep the order of the reports. Each gesture builds on the table's
+own latest report, not on a `selection` you have not echoed yet. A `selection`
+that matches no unechoed report is your own replacement, and that includes an
+earlier report echoed after a later one. If you delete rows, you may drop their
+ids from `selection` in the same update; the table treats that as a prune, not
+a replacement.
 
 Filter with `filter` or `rowFilter`, not by passing fewer `rows`. A row a filter
 hides keeps its selection. An id that leaves `rows` is pruned through

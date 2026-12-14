@@ -59,7 +59,7 @@
    * @property {string} [uiId] The `data-ui-id` prefix (audit §3.14).
    * @property {boolean} [multiselect] Turns on multi-selection (khaotik-ui#192): `selection` and `focused` replace `selected`, which is then ignored. Off, the table is single-select as before.
    * @property {ReadonlySet<string>} [selection] Multi-select: the selected ids, owned by the host. Drawn as the neutral selected fill with `aria-selected`; rows hidden by a filter stay selected.
-   * @property {(selection: Set<string>) => void} [onselection] Multi-select: asked with the whole next selection. Click selects a row alone, Shift extends from the anchor, ⌘-click (Ctrl off a Mac) toggles, a scene header selects its scene, ↑ ↓ PageUp PageDown Home End and type-ahead select the destination alone (with Shift they extend), and ⌘A selects every row passing the filters. Ranges and ⌘A run over the body rows only: pinned rows join by click, ⌘-click or a plain move, and a Shift move never enters them. There is no keyboard toggle for one row. A Shift range is the selection as it stood when the anchor was set (or after ⌘A or a host replacement) plus the shown rows from the anchor to the target; a range never removes a row hidden by the filters. Ids that leave `rows` are pruned once a read has loaded.
+   * @property {(selection: Set<string>) => void} [onselection] Multi-select: asked with the whole next selection. Click selects a row alone, Shift extends from the anchor, ⌘-click (Ctrl off a Mac) toggles, a scene header selects its scene, ↑ ↓ PageUp PageDown Home End and type-ahead select the destination alone (with Shift they extend), and ⌘A selects every row passing the filters. Ranges and ⌘A run over the body rows only: pinned rows join by click, ⌘-click or a plain move, and a Shift move never enters them. There is no keyboard toggle for one row. A Shift range is the selection as it stood when the anchor was set (or after ⌘A or a host replacement) plus the shown rows from the anchor to the target; a range never removes a row hidden by the filters. Ids that leave `rows` are pruned once a read has loaded. The host may echo `selection` back late, as long as the echoes keep the order of the reports: each gesture builds on the table's latest report. A `selection` matching no unechoed report is the host's own replacement (an earlier report echoed after a later one included); one that only drops ids leaving `rows` in the same update is a prune. A host Select all equal to the current selection does not reset the range base the way ⌘A does.
    * @property {string} [focused] Multi-select: the focused row's id, owned by the host. It takes the keyboard, Space and Return, and is drawn by the focus ring, or a quieter outline while the grid lacks DOM focus.
    * @property {(id: string) => void} [onfocuschange] Multi-select: asked with the row focus moves to, including off a row a filter hid (the next shown row in story order, else the last).
    * @property {(row: any) => boolean} [rowFilter] Hides the rows it rejects as `filter` does, while they stay in the collection, so a host's own filters keep their selection.
@@ -358,15 +358,20 @@
   let anchor = ''
   /** The selection as it stood once the anchor was set, adjusted by ⌘A, host changes and prunes. */
   let base = /** @type {Set<string>} */ (new Set())
-  /** The selection the kit last reported. `selection` arriving as anything else is the host's own. */
-  let reported = /** @type {ReadonlySet<string> | null} */ (null)
+  // A host may echo `selection` back late, so every gesture computes from the working selection:
+  // the kit's latest report until the host has echoed every report, then the host's `selection`.
+  /** The selection every gesture computes from. */
+  let working = /** @type {ReadonlySet<string>} */ (new Set())
+  /** The reports the host has not echoed yet, oldest first. */
+  let unechoed = /** @type {Set<string>[]} */ ([])
   /** @param {ReadonlySet<string>} a @param {ReadonlySet<string>} b */
   const sameIds = (a, b) => a.size === b.size && [...a].every((id) => b.has(id))
   /** The body rows' ids in displayed order: the row model every range and ⌘A runs over. */
   const rowIds = $derived(rowItems.map((i) => keyAt(i)))
   /** @param {Set<string>} next */
   function report(next) {
-    reported = next
+    working = next
+    unechoed.push(next)
     onselection?.(next)
   }
   /** Sets the anchor, capturing the base as the selection after the gesture. @param {string} id @param {ReadonlySet<string>} after */
@@ -376,7 +381,7 @@
   }
   /** An anchor that left the shown rows falls back to the focused row, else `id`. @param {string} id */
   function ensureAnchor(id) {
-    if (!rowIds.includes(anchor)) setAnchor(rowIds.includes(focusId) ? focusId : id, selection)
+    if (!rowIds.includes(anchor)) setAnchor(rowIds.includes(focusId) ? focusId : id, working)
     return anchor
   }
   /** @param {string} id */
@@ -390,11 +395,11 @@
     const from = ensureAnchor(id)
     const shownIds = new Set(rowIds)
     const hidden = new Set(rows.map((row) => rowKey(row)).filter((key) => !shownIds.has(key)))
-    report(shiftSelection(base, rangeIds(rowIds, from, id), selection, hidden))
+    report(shiftSelection(base, rangeIds(rowIds, from, id), working, hidden))
   }
   /** ⌘: removes `ids` if all are selected, otherwise adds them. @param {string[]} ids @param {string} at The new anchor. */
   function toggle(ids, at) {
-    const next = toggleIds(selection, ids)
+    const next = toggleIds(working, ids)
     setAnchor(at, next)
     report(next)
   }
@@ -477,26 +482,58 @@
     void reveal(to)
   }
 
-  // A selection the kit did not report is the host's own (a Select all, a replacement): it becomes
-  // the base, and the anchor stays. The echo of the kit's own report changes nothing.
+  // An incoming `selection` is one of three things, told apart by its ids, so a host may echo a copy.
+  // - An echo equals an unechoed report (the earliest such): it and every earlier report are
+  //   settled, and once none is left the host's selection is the working one. Echoes must keep the
+  //   order of the reports; an earlier report echoed after a later one matches nothing left, so it
+  //   counts as the host's own.
+  // - A host prune is the working selection minus only ids that have left the rows (a host
+  //   deleting rows and dropping them from `selection` in one update): those ids leave the base and
+  //   the unechoed reports, and the range keeps its base.
+  // - Anything else is the host's own (a Select all, an undo, a replacement): the unechoed reports
+  //   are dropped, and it becomes the working selection and the base. The anchor stays.
+  // One equal to the working selection changes nothing, so a host Select all that matches the
+  // working selection keeps the base, where the kit's ⌘A would reset it.
+  // The effect can re-run on another prop's update with the same `selection`; that one has already
+  // been handled, and taking it again would read a settled echo as a replacement.
+  let arrived = /** @type {ReadonlySet<string> | undefined} */ (undefined)
   $effect(() => {
     if (!multiselect) return
     const now = selection
     untrack(() => {
-      if (reported && sameIds(now, reported)) return
+      if (now === arrived) return
+      arrived = now
+      const echoed = unechoed.findIndex((sent) => sameIds(sent, now))
+      if (echoed >= 0) {
+        unechoed = unechoed.slice(echoed + 1)
+        if (unechoed.length === 0) working = now
+        return
+      }
+      if (sameIds(now, working)) return
+      const present = new Set([...rows, ...pinned].map((row) => rowKey(row)))
+      const dropped = [...working].filter((id) => !now.has(id))
+      if ([...now].every((id) => working.has(id)) && dropped.every((id) => !present.has(id))) {
+        base = pruneSelection(base, present) ?? base
+        unechoed = unechoed.map((sent) => pruneSelection(sent, present) ?? sent)
+        working = now
+        return
+      }
+      unechoed = []
+      working = now
       base = new Set(now)
-      reported = now
     })
   })
   // Ids that leave the collection leave the selection and the base, and the host is told; that
   // report is the kit's own, so it does not replace the base. Not while a read is in flight: a
-  // table re-reading may briefly hold no rows, and that is not the rows leaving.
+  // table re-reading may briefly hold no rows, and that is not the rows leaving. A new `selection`
+  // re-runs it, after the effect above has settled the working selection.
   $effect(() => {
     if (!multiselect || status.kind !== 'loaded') return
     const present = new Set([...rows, ...pinned].map((row) => rowKey(row)))
-    const next = pruneSelection(selection, present)
+    void selection
     untrack(() => {
       base = pruneSelection(base, present) ?? base
+      const next = pruneSelection(working, present)
       if (next) report(next)
     })
   })
