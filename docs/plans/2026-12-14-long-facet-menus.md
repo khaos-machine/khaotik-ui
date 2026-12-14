@@ -1,4 +1,4 @@
-# Plan: khaotik-ui #228, long facet menus (formerly #115 K8), revision 2
+# Plan: khaotik-ui #228, long facet menus (formerly #115 K8), revision 3
 
 When a facet has more than 12 options, FacetMenu gets a filter field. In that
 filtered variant, accents are grouped under their language, and VoiceBrowser
@@ -6,9 +6,28 @@ builds those groups from an accessor the host declares.
 
 - **Issue:** khaos-machine/khaotik-ui#228
 - **Base:** `origin/main` `5e7a1d4` (lib-0.226.0)
-- **Plan branch:** `docs/228-long-facet-menus-plan`. Revision 1 is `88c750a`.
+- **Plan branch:** `docs/228-long-facet-menus-plan`. Revision 1 is `88c750a`; revision 2 is `e3f3efe`.
 - **Role:** planner. The plan-reviewer comes next. Nothing here is built.
 - **Persistence:** this file, `docs/plans/2026-12-14-long-facet-menus.md`, on the plan branch. The commit SHA is the gate verdict's artifact revision.
+
+## Changes from revision 2
+
+Revision 3 applies the plan review of `e3f3efe` (Majors A and B, Minors
+1–5, labelled "PR" below) and the designer's no-match ruling (2026-12-14).
+
+- **PR-A:** one local `openMenu()` does the reset-on-open. Both
+  `onOpenChange` and the ↓ handler call it, because zag sends a controlled
+  `open = true` through `CONTROLLED.OPEN` without calling `onOpenChange`.
+  Red 7 reopens by ↓ and by click.
+- **PR-B:** the new layering test uses only the portal-tag clauses, factored
+  out of `portalCheck` as `portalTags`, plus `zBearing` false. `portalCheck`
+  requires a z-index rule, which FacetFilterList must not have.
+- **PR Minors:** red 7 asserts that the active row, the status and a pending
+  timer reset; red 2 opens with Space; the CSS acceptance reads "no new
+  colour or length literals other than 0"; `FacetGroup` moves to slice 2;
+  Any, Clear and the no-match row carry no `aria-selected`.
+- **Designer, no-match:** ↓ and ↑ land on the no-match row; Enter and click
+  do nothing on it. Reds 8 and 12 test that.
 
 ## Changes from revision 1
 
@@ -43,6 +62,8 @@ T2's catalog reaches Alpine (issue #228, "Why it matters").
 | khaos-home `docs/research/evidence/2026-12-13-voice-phases/designer-kit-115-answers.md`, Q3 (lines 145–246) | `f7dca5e` | **The binding contract.** The threshold, grouping, matching, layout, keyboard, touch, semantics, empty state and the kit/Alpine split |
 | Same file, "Q3 follow-up (2026-12-14)" | `8bb251b` | **Binding corrections to Q3.** Q-A: Tone follows the >12 rule, flat, with no opt-out. Q-B: Space types in the field; Enter toggles |
 | Same file, "Open items for others" (lines 248–262) | `f7dca5e` | API names belong to UI Lead (planner here). The threshold is recommended as a constant |
+| Same file, "No-match announcement (2026-12-14)" | `48b61ad` | **Binding.** The no-match row stays a disabled option between Any and Clear, with no `aria-selected`; ↓ and ↑ land on it; Enter and click do nothing on it; the status at zero matches reads `noMatch` alone |
+| Plan review of revision 2 | `e3f3efe`, relayed by the kit lead, 2026-12-14 | Majors A (reset on the ↓ open) and B (layering test), Minors 1–5 |
 | `docs/plans/2026-12-13-cast-legibility-kit.md` §4, "Not in this release: long facet menus (formerly K8)" | `origin/docs/2026-12-13-cast-legibility-kit` `a8bb911` | K8 was held back for its own plan and red team. §7 sets the native-harness and evidence rules this plan reuses |
 | khaos-home `docs/research/evidence/2026-12-13-voice-traits/coverage-picks.tsv` and `rulings.md` | `ec325bf` | 100 picks with 31 distinct served accents across 10 language families (counted below). The catalog is "Approve all 144" |
 | Red-team audit of revision 1 | relayed by the kit lead, 2026-12-14 | C1, M1–M6, Minor 1–10, and the confirmed Ark Popover facts below |
@@ -120,6 +141,12 @@ T2's catalog reaches Alpine (issue #228, "Why it matters").
     from outside interaction (Minor 1).
   - The trigger has no `onKeyDown`, so ↓ on it does nothing
     (`popover.connect.mjs:58-89`) (M1).
+  - **`onOpenChange` fires only for TOGGLE and OPEN events** (a trigger
+    click, a dismissal), per the plan review's reading of
+    `popover.machine.mjs:72-89, 282-284`. Setting the controlled `open` to
+    `true` goes through `CONTROLLED.OPEN` (`:53-56`, `:67-69`) and does not
+    call it (PR-A). This plan did not re-read those lines; red 7's ↓ reopen
+    proves the consequence either way.
   - **jsdom:** zag's `getTabbables` finds nothing, because jsdom has no
     layout. So `initialFocusEl` must name the field explicitly for keyboard
     and mouse opens, not rely on auto-focus.
@@ -129,8 +156,13 @@ T2's catalog reaches Alpine (issue #228, "Why it matters").
   (`FacetMenu.test.js:40`). This plan calls that wait `frames2()`.
 - **Layering gate:** `apps/catalog/src/layering.test.js` lists FacetMenu as
   `overlay: true` (`:253`) and checks its own source's z-index values and
-  `<BodyPortal>` (`:345-355`). It never reads a new `internal/` file unless
-  told to (M5).
+  `<BodyPortal>` (`:345-355`) through `portalCheck` (`:323-343`).
+  `portalCheck` asserts the `BodyPortal` import and the bare
+  `<BodyPortal>…</BodyPortal>` tags (`:324-329`), then **requires at least
+  one z-index rule** (`:330-331`). So it cannot be pointed at a file that
+  declares no z-index. `zBearing` (`:96-100`) reports whether a source
+  declares any z-index above 0. The gate never reads a new `internal/` file
+  unless told to (M5, PR-B).
 - **Catalog data:** the captured `voices.json` (371 voices) has 7 accents,
   7 language codes and 55 distinct tones. The 55 come from multi-provider
   fixture data (Q-A). The 30 Gemini voices (`traitVoices`,
@@ -149,7 +181,8 @@ T2's catalog reaches Alpine (issue #228, "Why it matters").
 | `matchCount` | `(n: number) => string` | `"1 option"` / `"{n} options"` | The polite status for one or more matches (Alpine: "12 accents") |
 
 - `FacetGroup` is `{ label: string, options: readonly string[] }`. It is a
-  new typedef in `lib/types.js`.
+  new typedef in `lib/types.js`, added in slice 2 with the `groups` prop
+  (PR Minor 4).
 - **Normalising `groups` (Minor 9).** FacetMenu flattens the groups in the
   given order and keeps each value only the first time it appears. A value
   repeated under a later group is dropped from that group, and a group left
@@ -233,8 +266,9 @@ popover, under the trigger button.
     - the "Clear" option.
   - **`aria-selected` follows the checked state, never the active row
     (M3).** A value option is `aria-selected="true"` when it is in
-    `values`, otherwise `"false"`. Any and Clear are always
-    `aria-selected="false"`; they are actions. The active row is marked by
+    `values`, otherwise `"false"`. Any, Clear and the no-match row carry
+    **no** `aria-selected` (PR Minor 5): they cannot be selected, and
+    `"false"` would be read as "not selected". The active row is marked by
     `aria-activedescendant` and a `data-active` attribute for styling.
   - A visually hidden `role="status"` sits in the content from the moment
     it opens. It is empty until typing settles.
@@ -247,7 +281,8 @@ popover, under the trigger button.
   content carries the existing `facet-menu__content` class, so its
   `z-index: 40` comes from FacetMenu's existing `:global` rule. FacetFilterList
   declares no z-index of its own. `layering.test.js` gains a check that
-  `internal/FacetFilterList.svelte` imports and renders a bare `<BodyPortal>`.
+  `internal/FacetFilterList.svelte` imports and renders a bare `<BodyPortal>`
+  and declares no z-index (PR-B; see slice 2).
 - **Layout:**
   - A modifier class `facet-menu__content--filtered` turns the content into
     a flex column, still capped by `--available-height` and
@@ -258,7 +293,7 @@ popover, under the trigger button.
   - The active row is never hidden under a sticky heading. Rows get a
     `scroll-margin-top` equal to the heading's height, written as a `calc()`
     of the same tokens that set the heading's line height and padding.
-  - No new design values.
+  - No new colour or length literals other than 0 (PR Minor 3).
 - **Matching:** this is the pure helper `filterFacetGroups(groups, query)` in
   `lib/facet-filter.js`.
   - Both sides are folded the same way, headings included:
@@ -273,9 +308,18 @@ popover, under the trigger button.
   - Any and Clear call `onselect([])`, close the popover, and return focus
     to the trigger, as the menu variant does.
 - **Open:**
-  - On every open (`onOpenChange` with `open: true`), the filter text, the
-    active row and the status are emptied, and any pending status timer is
-    cancelled. The reset is on open, so every close path is covered.
+  - **One open path, `openMenu()` (PR-A).** FacetFilterList has one local
+    function that empties the filter text, the active row and the status,
+    cancels any pending status timer, and then sets `open = true`. Every
+    open goes through it:
+    - `onOpenChange(d)` calls `openMenu()` when `d.open` is true, and sets
+      `open = false` otherwise. This covers a trigger click, Enter and
+      Space;
+    - the ↓ handler (below) calls `openMenu()`. Zag does not call
+      `onOpenChange` when the controlled `open` becomes true, so a reset
+      kept only in `onOpenChange` would never run on a ↓ open.
+
+    The reset is on open, so every close path is covered.
   - **Which element takes focus.** FacetFilterList tracks how the trigger
     was last used, in `pointerType`:
     - the trigger's `pointerdown` sets it to the event's `pointerType`;
@@ -289,15 +333,17 @@ popover, under the trigger button.
   - **↓ on the trigger (M1).** Ark's trigger has no `keydown` handler, so
     FacetFilterList adds one: when the key is `ArrowDown` and the popover is
     closed, it calls `preventDefault()`, sets `pointerType = 'keyboard'`,
-    and sets `open = true`. `initialFocusEl` then focuses the field.
+    and calls `openMenu()`. `initialFocusEl` then focuses the field.
 - **Keys in the field:**
   - Printable keys type into it, **Space included** (Q-B). Typing clears the
     active row.
-  - ↓ and ↑ move the active row over Any, the value options and Clear. They
-    skip headings and the no-match row, and they stop at the ends: ↓ on
-    Clear and ↑ on Any change nothing. The active row scrolls into view.
+  - ↓ and ↑ move the active row over Any, the value options, the no-match
+    row when it shows, and Clear. They skip headings, which are not options,
+    and they stop at the ends: ↓ on Clear and ↑ on Any change nothing. The
+    active row scrolls into view.
   - **Enter** toggles the active value option, or runs Any or Clear. It does
-    nothing when no row is active. A value toggle leaves the popover open
+    nothing when no row is active or the no-match row is active. A value
+    toggle leaves the popover open
     (Q3 "Keyboard"; the existing `closeOnSelect={false}`).
   - **Esc**, through `onEscapeKeyDown`: when the field has text, it calls
     `preventDefault()`, clears the text, empties the status and cancels its
@@ -309,7 +355,8 @@ popover, under the trigger button.
     `preventDefault()`, closes the popover, and focuses the trigger. Without
     it, Ark would move focus to the trigger and leave the popover open.
 - **Pointer:** rows prevent default on `pointerdown`, so a tap or click
-  never moves focus. A click toggles the row.
+  never moves focus. A click toggles the row. A click on the no-match row
+  does nothing.
 - **No match (Minor 3).** When nothing matches, one
   `role="option" aria-disabled="true"` row holds `noMatch`, between Any and
   Clear. This departs from the kit's precedent of an empty line outside the
@@ -319,11 +366,12 @@ popover, under the trigger button.
   - A disabled option is valid listbox content, and a screen reader's
     reading cursor reaches it.
 
-  ↓ and ↑ skip it, so a keyboard user would not hear it from the active
-  row. The status covers that: at zero matches the status reads `noMatch`
-  rather than a count.
+  ↓ and ↑ land on it; Enter and click do nothing on it. It carries no
+  `aria-selected`. (Designer, "No-match announcement (2026-12-14)": APG
+  keeps disabled listbox options focusable.)
 - **Status:** 500 ms after the last keystroke, the status text becomes
-  `matchCount(n)` when n ≥ 1, or `noMatch` when n is 0. n is the number of
+  `matchCount(n)` when n ≥ 1, or the host's `noMatch` alone, with no count,
+  when n is 0 (kit default "No options match.", full stop kept). n is the number of
   matching value options. Each keystroke restarts the 500 ms timer. Nothing
   is announced on open.
 - **Touch:** the field and the rows keep the 32px minimum under
@@ -446,6 +494,8 @@ the file, and no run may pass `-u` or `--update`. The reviewer checks that
      true, the popover opens, and after `frames2()` the combobox has focus.
    - Close, focus the trigger, press Enter: after `frames2()` the combobox
      has focus.
+   - Close, focus the trigger, press Space: after `frames2()` the combobox
+     has focus (PR Minor 2).
    - Close, then a `pointerdown` with `pointerType: 'mouse'` and a click:
      after `frames2()` the combobox has focus.
 3. **Filter and keep choices.**
@@ -462,7 +512,8 @@ the file, and no run may pass `-u` or `--update`. The reviewer checks that
 5. **`aria-selected` is the checked state (M3).**
    - The listbox has `aria-multiselectable="true"`.
    - With `values: ['Warm']`, Warm is `aria-selected="true"`, every other
-     value option is `"false"`, and Any and Clear are `"false"`.
+     value option is `"false"`, and Any and Clear have no `aria-selected`
+     attribute (PR Minor 5).
    - Press ↓ three times: no option's `aria-selected` changes.
 6. **Esc, and Shift+Tab (Minor 1, Minor 4).**
    - Type `zzz`, let the status settle (fake timers per the timing rules),
@@ -471,9 +522,21 @@ the file, and no run may pass `-u` or `--update`. The reviewer checks that
    - Esc when empty closes it, and focus returns to the trigger.
    - Reopen, then Shift+Tab in the field: the popover is closed, and focus
      is on the trigger.
-7. **Reset on every open (M2).** For each close path, type `fir`, close,
-   reopen with ↓, and assert an empty field and every option shown:
-   - Esc twice;
+7. **Reset on every open (M2, PR-A, PR Minor 1).** One `it.each` over
+   every close path × each reopen (↓ on the trigger; a `pointerdown` with
+   `pointerType: 'mouse'` and a click). Open first, then fake timers. Before
+   closing, build all four kinds of state:
+   - type `fi`, advance 500 ms: the status reads `matchCount(n)`;
+   - type `r`, and do not advance: a status timer is pending;
+   - press ↓: `aria-activedescendant` names a row.
+
+   Close by the path, reopen, wait `frames2()`, then assert: the field is
+   empty, every option shows, the combobox has no `aria-activedescendant`
+   (or an empty one) and no row has `data-active`, and the status is empty.
+   Advance 500 ms: the status is still empty (the pending timer was
+   cancelled). The close paths:
+   - Esc twice. The first Esc already clears the text and the status, so
+     here the active row is what tells a working reset from a missing one;
    - a `pointerdown` on a button rendered outside the FacetMenu;
    - choosing Any;
    - Tab, with a button rendered after the FacetMenu, through
@@ -481,11 +544,17 @@ the file, and no run may pass `-u` or `--update`. The reviewer checks that
      (its tabbables come from layout), the builder keeps that output as
      evidence and drops only this case from jsdom. The native keyboard
      check covers Tab-then-reopen unconditionally.
-8. **No match and status (Minor 3, Minor 5).** Open first, then fake timers.
-   - Type `zzz`: one `aria-disabled` option holds the host's `noMatch`, and
-     Any and Clear remain.
+
+   The ↓ reopen is the case a reset kept only in `onOpenChange` fails.
+8. **No match and status (Minor 3, Minor 5, designer).** Open first, then
+   fake timers.
+   - Type `zzz`: one `aria-disabled` option holds the host's `noMatch`, with
+     no `aria-selected`, and Any and Clear remain.
+   - Type `zzz`, press ↓ twice: the active descendant is the no-match row;
+     Enter does not call `onselect`; ↓ again: the active descendant is
+     Clear. A click on the no-match row does not call `onselect`.
    - The status is empty before 500 ms. At 500 ms it reads the host's
-     `noMatch`.
+     `noMatch` alone.
    - Clear the field, type `w`, advance 400 ms, type `a`, advance 400 ms:
      the status is still empty (the timer restarts). Advance 100 ms: it
      reads `matchCount(n)` for `wa`.
@@ -498,19 +567,28 @@ the file, and no run may pass `-u` or `--update`. The reviewer checks that
 11. **Keyboard after touch (Minor 9).** A trigger `pointerdown` with
     `pointerType: 'touch'` and no click, then focus the trigger and press ↓,
     then `frames2()`: the combobox has focus.
-12. **Arrow ends and skips (Minor 5).**
+12. **Arrow ends and the no-match row (Minor 5, designer).**
     - From the field, ↑ makes Any active, and ↑ again keeps Any active.
     - ↓ through to Clear, then ↓ again keeps Clear active.
-    - Type `zzz`, then ↓ twice: `aria-activedescendant` names Clear, never
-      the no-match row.
+    - Type `zzz`, ↓ three times (Clear), then ↑: `aria-activedescendant`
+      names the no-match row. ↑ lands on it as ↓ does (red 8); skipping it
+      in either direction fails.
 13. **Check icon (Minor 5).** With `values: ['Warm']`, the Warm row contains
     the `check` Icon and an unchecked row does not. The builder takes the
     selector from `Icon.svelte`'s rendered class.
 
-Plus, in `apps/catalog/src/layering.test.js` (M5): a test
-`FacetMenu's filtered part renders inside a bare <BodyPortal> (#228)` that
-calls `portalCheck(read('internal/FacetFilterList.svelte'))`. On the parent
-the file does not exist, so it fails.
+Plus, in `apps/catalog/src/layering.test.js` (M5, PR-B):
+
+- Factor the first clauses of `portalCheck` (`:324-329`: the `BodyPortal`
+  import regex and the bare `<BodyPortal>…</BodyPortal>` tags) into
+  `portalTags(source)`, which returns `{ markup, open, close }`.
+  `portalCheck` calls it first and keeps its z-index clauses unchanged, so
+  every existing layering test runs the same assertions.
+- Add a test `FacetMenu's filtered part renders inside a bare <BodyPortal>
+  (#228)`: with `source = read('internal/FacetFilterList.svelte')`, it calls
+  `portalTags(source)` and asserts `zBearing(source)` is false. It does not
+  call `portalCheck`, which requires a z-index rule. On the parent the file
+  does not exist, so `read` throws and the test fails.
 
 The existing FacetMenu tests are unchanged and stay green. They use two
 options, so they keep the menu variant.
@@ -532,7 +610,9 @@ another primitive.
 
 - `components/svelte/FacetMenu.svelte`;
 - `components/svelte/internal/FacetFilterList.svelte` (new);
-- the generated `.svelte.d.ts` for both;
+- `components/svelte/lib/types.js` (`FacetGroup`, for the `groups` prop;
+  PR Minor 4);
+- the generated `.svelte.d.ts` for both components, and `lib/types.d.ts`;
 - `apps/catalog/src/components/FacetMenu.test.js`;
 - `apps/catalog/src/components/__snapshots__/facet-menu-short.html` (new,
   generated on the parent);
@@ -546,9 +626,11 @@ another primitive.
 
 - All 13 reds, the snapshot test and the layering test are green.
 - `npm run check-types` is clean.
-- No new token, colour or size; a source-read test asserts that the new CSS
-  uses only `var(--…)` tokens and the existing `eyebrow` class, and that
-  `FacetFilterList.svelte` declares no `z-index`.
+- No new token, and no new colour or length literals other than 0
+  (PR Minor 3). A source-read test asserts that the new CSS holds no colour
+  literal (hex, `rgb`/`hsl` function or named colour) and no length literal
+  other than `0`, and reuses the existing `eyebrow` class. The layering test
+  above asserts that `FacetFilterList.svelte` declares no `z-index`.
 - The snapshot file is unchanged since the red commit.
 
 **Native (harness below):**
@@ -620,9 +702,9 @@ another primitive.
 The menu branch is not changed. FacetFilterList renders a `role="group"`
 with a sticky heading for each labelled group.
 
-**Files:** `FacetMenu.svelte`, `internal/FacetFilterList.svelte`,
-`lib/types.js` (`FacetGroup`), the generated declarations,
-`FacetMenu.test.js`, and `fixtures.js`. Add one FacetMenu example, "Grouped,
+**Files:** `FacetMenu.svelte`, `internal/FacetFilterList.svelte`, the
+generated declarations, `FacetMenu.test.js`, and `fixtures.js`.
+(`FacetGroup` landed in slice 2.) Add one FacetMenu example, "Grouped,
 long (illustrative state)", reusing the slice 4 placeholder values.
 
 **Acceptance:** the reds are green. Slice 2's tests and the snapshot are
@@ -776,7 +858,8 @@ tests only.
 | Field pinned, headings stick, Any and Clear never filtered | S2 native (pinned), S3 native and WebKit (sticky), S2 red 8 |
 | Hidden choices stay chosen; filter resets on open | S2 reds 3 and 7 |
 | No-match line, host copy, Any and Clear stay | S2 red 8, S4 red 4 |
-| Keyboard: ↓, Enter or Space on the trigger opens into the field; ↓/↑ skip headings and stop at the ends; Space types and Enter toggles and stays open (Q-B); Esc twice; Tab moves on; Shift+Tab returns to the trigger | S2 reds 2, 4, 6, 7 and 12, S3 red 2, S2 native keyboard |
+| Keyboard: ↓, Enter or Space on the trigger opens into the field; ↓/↑ skip headings, land on the no-match row, and stop at the ends; Space types and Enter toggles and stays open (Q-B); Esc twice; Tab moves on; Shift+Tab returns to the trigger | S2 reds 2, 4, 6, 7, 8 and 12, S3 red 2, S2 native keyboard |
+| No-match row: disabled option between Any and Clear, no `aria-selected`; Enter and click do nothing; status reads `noMatch` alone (designer, 2026-12-14) | S2 reds 5, 8 and 12 |
 | Touch: no field focus, 32px rows | S2 reds 10 and 11, S2 native touch |
 | Not a menu; filter field controls a multi-select listbox; selection is the checked state; groups labelled; active option exposed; polite count | S2 reds 1, 3, 5 and 8, S3 red 2, the accessibility-tree native checks |
 | Kit/Alpine split: an ungrouped heading, first voice wins | S4 reds 1 and 2 |
@@ -790,9 +873,12 @@ tests only.
 2. **Ark Popover in jsdom and the ↓ trigger.** The red team confirmed Esc
    prevention, `initialFocusEl`, Tab and Shift+Tab at the locked versions.
    What remains:
-   - **↓ on the trigger (M1)** is our handler, not Ark's. It sets the
-     controlled `open`. If the popover opens but `initialFocusEl` is not
-     applied on that path, red 2 fails; stop and report.
+   - **↓ on the trigger (M1)** is our handler, not Ark's. It calls
+     `openMenu()`, which resets and sets the controlled `open`; zag does not
+     call `onOpenChange` on that path (PR-A), so the reset must not move
+     back into `onOpenChange` alone (red 7 fails if it does). If the
+     popover opens but `initialFocusEl` is not applied on that path, red 2
+     fails; stop and report.
    - `initialFocusEl` names its element explicitly, because jsdom finds no
      tabbables. A refactor to rely on auto-focus fails reds 2 and 10.
    - Ark's Tab dismissal may not fire under jsdom (red 7's Tab case). The
