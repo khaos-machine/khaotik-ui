@@ -918,6 +918,31 @@ describe('offsets and seeks on the one owner (#210)', () => {
     expect(owner.state).toEqual(stopped)
   })
 
+  // Chrome and WebKit, measured: loadedmetadata comes first, then play() rejects with
+  // AbortError because the past-end offset already released the element.
+  it("A4: in the engines' order (metadata, then play rejected with AbortError), a past-end first item is skipped without onadvance", async () => {
+    const { owner, media } = harness(), callbacks = spies()
+    const resolveUrl = vi.fn(urlOf), gapAfter = vi.fn(() => 0)
+    const run = owner.playSequence(lines, { startMs: 9000, gapAfter, resolveUrl, ...callbacks })
+    const audio = media[0]
+    await flush()
+    metadata(audio)
+    expect(gapAfter).toHaveBeenCalledExactlyOnceWith(0)
+    audio.plays[0].reject(Object.assign(new Error('The play() request was interrupted by a call to pause().'), { name: 'AbortError' }))
+    await flush()
+    expect(callbacks.onadvance).not.toHaveBeenCalled()
+    expect(callbacks.onerror).not.toHaveBeenCalled()
+    expect(audio.srcs).toEqual(['local-test:l1', 'local-test:l2'])
+    audio.plays[1].resolve(); await flush()
+    metadata(audio)
+    expect(audio.currentTime).toBe(0)
+    expect(indices(callbacks.onadvance)).toEqual([1])
+    audio.emit('ended'); await run
+    expect(callbacks.onend).toHaveBeenCalledOnce()
+    expect(callbacks.onerror).not.toHaveBeenCalled()
+    expect(owner.state).toEqual(stopped)
+  })
+
   it("A5: playSequence's startMs reaches items[0] only, and is discarded when items[0] is skipped", async () => {
     const { owner, media } = harness()
     const run = owner.playSequence(lines, { startMs: 1500, resolveUrl: urlOf })

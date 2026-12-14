@@ -468,9 +468,12 @@ Engine V2/narrator persistence nor provider/Alpine listening acceptance.
 
 **Offsets and seeks (#210).** `play(id, url, { startMs })` and
 `playSequence(items, { startMs, ... })` start that many milliseconds in. The
-offset is applied once the media's metadata has loaded, before the owner
-reports the duration; until then `elapsedMs` reads the requested offset. A
-sequence's `startMs` applies to `items[0]` only; if that item is skipped, the
+offset is applied once the media's metadata has loaded. The duration can be
+reported before that: browsers fire `durationchange` first, so a snapshot can
+carry `durationMs` while the offset is still pending. Until the offset is
+applied, `elapsedMs` reads the requested offset, and it keeps that value if
+the attempt ends first (`unavailable`, or `error` from a failed URL, play or
+load). A sequence's `startMs` applies to `items[0]` only; if that item is skipped, the
 next one starts at 0. To start mid-story, slice the list. `seek(ms)` moves the
 playing item and returns `true`. It returns `false`, touching nothing, when
 nothing is playing: stopped, failed, unavailable, resolving a URL, in a gap or
@@ -480,7 +483,9 @@ disposed. Before metadata, a seek replaces the pending offset. An invalid
 
 An offset or seek **at or past the item's duration is a natural end**: a
 single play stops, and a sequence waits its gap and moves on. To mean "the end
-of this item", clamp to `durationMs`.
+of this item", clamp to `durationMs`. An item whose `startMs` is past its end
+is skipped without `onadvance`: it ends at its metadata, before it starts
+playing.
 
 The owner has no pause. **Pause is stop plus resume:** read `elapsedMs`
 *before* `stop()` (the stopped snapshot reports 0), then resume with
