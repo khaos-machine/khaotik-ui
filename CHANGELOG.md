@@ -22,6 +22,15 @@ current pin.
 
 ### Added
 
+- `VoiceBrief`'s brief takes `facts` (#199), for Engine's brief: each fact is `{ label, value, basis?, scenes? }`,
+  drawn as a property row in the order given. Values wrap and are never truncated. The basis and the scenes follow the
+  value on its line ("Male · stated, scene 4", "30s · shown, scenes 2, 9"). Scene numbers are mono, and each is a link
+  named "Scene {n}" when its `{ n, href }` has an `href`, plain text otherwise. A brief without `facts` draws no rows.
+- `VoiceBrief`'s read takes `{ kind: 'none', message }` (#199), for a role the analysis does not describe: it draws only
+  the host's message, with no rows and no alert.
+- `VoiceBrief` takes `lines` (#199, default `true`): when `false`, the audition lines are not drawn, for a host that
+  shows them elsewhere. Everything else in the brief is drawn as before.
+- `VoiceBrief` takes `suggestedTitle` (#199), the heading over what the analysis suggests beyond the script.
 - `TakeStack` is generalised for a line's auditions and a scene's reads (#200, KR2), additively: every new field and
   prop is optional, and its absence draws what 0.229.0 draws, so a KP5 caller such as Alpine Perform (`takes`,
   `chosenId`, `onchoose`) compiles and renders as before, apart from the change below. `takes` is not renamed.
@@ -41,10 +50,17 @@ current pin.
     sets `playing`, and the button then reads `stopLabel` (default "Stop playing in turn") and stops. With nothing
     playable it stays focusable, `aria-disabled` and described by "Nothing here can be played."; it is described by
     the caption whenever one is given.
-- The catalog adds TakeStack "Auditions, play in turn (KR2)" (#200).
+- The catalog adds VoiceBrief "Engine's facts: MADISON (captured analysis; scene links illustrative)", "Engine's facts,
+  lines shown elsewhere (lines: false)" and "No analysis (design copy)" (#199), and TakeStack "Auditions, play in turn
+  (KR2)" (#200).
 
 ### Changed
 
+- **Behaviour change:** `VoiceBrief` heads what the analysis suggests "Beyond the script (suggested)" by default
+  (#199), where it said "The analysis also suggests, beyond the script". This reaches every host that does not pass
+  `suggestedTitle`, `CharacterSide` and `Voices`' studio brief included.
+- `VoiceBrief`'s brief `description` is optional (#199): Engine's brief has none. A brief without one draws no "From
+  the script" description, as an empty one already did.
 - **Visible change for Alpine Perform:** a `TakeStack` row with no measured length reads "length not known" in
   secondary italic body text, where it showed a mono "–:––" with a hidden "Duration unknown" (#200, KR2 ruling D1).
   This applies to every host; the words are plain metadata, read when browsing the row and not in its description.
